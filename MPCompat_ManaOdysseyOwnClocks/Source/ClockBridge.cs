@@ -1,0 +1,131 @@
+using System;
+using System.Reflection;
+using HarmonyLib;
+using RimworldMultiplayer.Api;
+using Verse;
+
+namespace MPCompat_ManaOdysseyOwnClocks
+{
+    internal static class ClockBridge
+    {
+        private static bool initialized;
+        private static bool hasClocksApi;
+
+        private static Func<bool> getHost;
+        private static Func<int> getWorldNow;
+        private static MethodInfo clockOfMap;
+        private static FieldInfo mapClockOn;
+        private static FieldInfo mapClockTicks;
+        private static Func<bool> getHasClocks;
+        private static Func<int, int?> appliedTick;
+        private static Func<int, int?> tickOfMap;
+
+        internal static bool HasClocksBridge => hasClocksApi;
+
+        internal static bool IsClient => Multiplayer.InSession && !Multiplayer.IsHost;
+
+        internal static void Init()
+        {
+            if (initialized) return;
+            initialized = true;
+
+            try
+            {
+                Type clocksType = AccessTools.TypeByName("ColonyTogether.ColonyClocks");
+                Type mapClockType = AccessTools.TypeByName("ColonyTogether.MapClock");
+                if (clocksType != null && mapClockType != null)
+                {
+                    MethodInfo hostGetter = AccessTools.PropertyGetter(clocksType, "Host");
+                    if (hostGetter != null)
+                        getHost = (Func<bool>)Delegate.CreateDelegate(typeof(Func<bool>), hostGetter);
+
+                    MethodInfo worldNowGetter = AccessTools.PropertyGetter(clocksType, "WorldNow");
+                    if (worldNowGetter != null)
+                        getWorldNow = (Func<int>)Delegate.CreateDelegate(typeof(Func<int>), worldNowGetter);
+
+                    clockOfMap = AccessTools.Method(clocksType, "Of", new[] { typeof(Map) });
+                    mapClockOn = AccessTools.Field(mapClockType, "On");
+                    mapClockTicks = AccessTools.Field(mapClockType, "Ticks");
+                }
+
+                Type viewType = AccessTools.TypeByName("ColonyTogether.ColonyClockView");
+                if (viewType != null)
+                {
+                    MethodInfo hasClocksGetter = AccessTools.PropertyGetter(viewType, "HasClocks");
+                    if (hasClocksGetter != null)
+                        getHasClocks = (Func<bool>)Delegate.CreateDelegate(typeof(Func<bool>), hasClocksGetter);
+
+                    MethodInfo appliedMethod = AccessTools.Method(viewType, "AppliedTick", new[] { typeof(int) });
+                    if (appliedMethod != null)
+                        appliedTick = (Func<int, int?>)Delegate.CreateDelegate(typeof(Func<int, int?>), appliedMethod);
+
+                    MethodInfo tickOfMapMethod = AccessTools.Method(viewType, "TickOfMap", new[] { typeof(int) });
+                    if (tickOfMapMethod != null)
+                        tickOfMap = (Func<int, int?>)Delegate.CreateDelegate(typeof(Func<int, int?>), tickOfMapMethod);
+                }
+
+                hasClocksApi = clocksType != null || viewType != null;
+            }
+            catch (Exception ex)
+            {
+                Log.ErrorOnce($"[MPCompat_ManaOdysseyOwnClocks] Optional OwnClocks bridge unavailable; falling back to Find.TickManager.TicksGame with clamping: {ex}", 0x4D4F4301);
+                hasClocksApi = false;
+                getHost = null;
+                getWorldNow = null;
+                clockOfMap = null;
+                mapClockOn = null;
+                mapClockTicks = null;
+                getHasClocks = null;
+                appliedTick = null;
+                tickOfMap = null;
+            }
+        }
+
+        internal static int NowFor(ThingComp comp)
+        {
+            if (hasClocksApi && Multiplayer.InSession)
+            {
+                try
+                {
+                    Map map = comp?.parent?.MapHeld;
+                    if (map != null && map.IsPocketMap)
+                    {
+                        Map src = map.PocketMapParent?.sourceMap;
+                        if (src != null && !src.IsPocketMap) map = src;
+                    }
+
+                    if (getHost != null && getHost())
+                    {
+                        if (map != null && clockOfMap != null && mapClockOn != null && mapClockTicks != null)
+                        {
+                            object mc = clockOfMap.Invoke(null, new object[] { map });
+                            if (mc != null && (bool)mapClockOn.GetValue(mc))
+                                return (int)mapClockTicks.GetValue(mc);
+                        }
+                        if (getWorldNow != null)
+                            return getWorldNow();
+                    }
+                    else if (getHasClocks != null && getHasClocks())
+                    {
+                        if (map != null)
+                        {
+                            int? t = appliedTick?.Invoke(map.uniqueID) ?? tickOfMap?.Invoke(map.uniqueID);
+                            if (t.HasValue) return t.Value;
+                        }
+                        else
+                        {
+                            int? t = tickOfMap?.Invoke(-1);
+                            if (t.HasValue) return t.Value;
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Log.ErrorOnce($"[MPCompat_ManaOdysseyOwnClocks] Error resolving OwnClocks tick: {ex}", 0x4D4F4302);
+                }
+            }
+
+            return Find.TickManager?.TicksGame ?? 0;
+        }
+    }
+}

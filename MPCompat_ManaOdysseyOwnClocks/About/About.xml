@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>[MPCompat] Mana Odyssey - OwnClocks</name>
+  <author>Local Fix</author>
+  <packageId>mpcompat.manaodyssey.ownclocks</packageId>
+  <modVersion>1.0.0</modVersion>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <description>Rimworld Multiplayer compatibility add-on for Mana Odyssey under OwnClocks. Uses RimworldMultiplayer.Api v11 for host/client gating (never mutating client save-load state), clamps CompManaCast mana to [0, MaxMana] with non-negative elapsed ticks, and optionally resolves per-colony OwnClocks ticks so mana and cooldowns do not drift across colony clocks.</description>
+  <modDependencies>
+    <li>
+      <packageId>brrainz.harmony</packageId>
+      <displayName>Harmony</displayName>
+      <steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl>
+      <downloadUrl>https://github.com/pardeike/HarmonyRimWorld/releases/latest</downloadUrl>
+    </li>
+  </modDependencies>
+  <loadAfter>
+    <li>brrainz.harmony</li>
+    <li>Ludeon.RimWorld</li>
+    <li>Rimworld.Multiplayer</li>
+    <li>JellyCreative.AManaOdyssey</li>
+  </loadAfter>
+</ModMetaData>

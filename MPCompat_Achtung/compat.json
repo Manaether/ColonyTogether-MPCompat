@@ -1,0 +1,8 @@
+{
+  "mod": "Achtung!",
+  "workshop": "730936602",
+  "status": "partial",
+  "covers": "Routes Achtung! forced-work lightning-bolt orders (including radius drag) through a validated RimworldMultiplayer.Api host action with per-pawn ControlRefusal, multi-colony ColonyScope, deterministic host-only target expansion/contraction, immediate ForcedWork WorldComponent sync (SendNow), and client Pawn_AchtungThinker replica refresh.",
+  "missing": "Not yet qualified on a 3-seat (host + guest + observer) live run with save/reload and late join.",
+  "packageId": "mpcompat.achtung"
+}

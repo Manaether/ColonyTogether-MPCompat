@@ -1,0 +1,8 @@
+{
+  "mod": "[LFS] UI Rethemed - History",
+  "workshop": "3830774158",
+  "status": "partial",
+  "covers": "Swaps StatsRecord counts during StatisticsPage.Cards with ColonyHistoryStats.View(), applies ColonyNotifications archive filtering during ArchivePage.Draw, swaps ColonyTales during GraphPage.Draw and StatisticsPage.Build, filters CombatRecord.Shown by persisted colony map ownership (LfsHistoryColonyData), and scopes WorkRecord.GameComponentTick per player colony on the host.",
+  "missing": "Uses an optional internal reflection bridge for ColonyHistoryStats/ColonyFactions/ColonyNotifications/ColonyTales because RimworldMultiplayer.Api v11 does not yet expose those APIs; LFS OwnGraph GameComponents (IdeoligionRecord/RelationsRecord) remain global aggregates; not yet verified on a live multi-seat session.",
+  "packageId": "mpcompat.lfs.history"
+}

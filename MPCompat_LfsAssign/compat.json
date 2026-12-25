@@ -1,0 +1,8 @@
+{
+  "mod": "[LFS] UI Rethemed - Assign",
+  "workshop": "3852278467",
+  "status": "compatible",
+  "covers": "Filters PolicyKind.Policies across ApparelKind, FoodKind, DrugKind, and ReadingKind through ColonyPolicyVisibility/ColonyPolicies via an optional runtime reflection bridge so each colony only sees its own policies, and registers AssignHelp as a local window.",
+  "missing": "Uses an optional internal reflection bridge for ColonyPolicyVisibility/ColonyPolicies because RimworldMultiplayer.Api v11 does not yet expose policy visibility query APIs; not yet verified on a live multi-seat session.",
+  "packageId": "mpcompat.lfs.assign"
+}

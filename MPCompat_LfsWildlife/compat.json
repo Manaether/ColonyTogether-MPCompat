@@ -1,0 +1,8 @@
+{
+  "mod": "[LFS] UI Rethemed - Wildlife",
+  "workshop": "3828731834",
+  "status": "partial",
+  "covers": "Routes Hunt/Tame toggles in WildlifeActions.Mark through a validated RimworldMultiplayer.Api host action (SetWildlifeMark), displays instant optimistic Hunt/Tame state in WildlifeData.Read without dropping rapid toggles, and calls WildlifeData.SetDirty when Hunt/Tame designations arrive.",
+  "missing": "Not yet qualified on a 3-seat (host + guest + observer) live run with save/reload and late join.",
+  "packageId": "mpcompat.lfs.wildlife"
+}

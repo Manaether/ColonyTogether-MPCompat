@@ -1,0 +1,8 @@
+{
+  "mod": "[LFS] UI Rethemed - Animals",
+  "workshop": "3831602102",
+  "status": "compatible",
+  "covers": "Registers AnimalsHelp, AutoSlaughterWindow, and RenameWindow as local windows and transpiles FoodRestrictionDatabase.AllFoodRestrictions calls in Animals UI classes through ColonyPolicyVisibility/ColonyPolicies via an optional runtime reflection bridge.",
+  "missing": "Uses an optional internal reflection bridge for ColonyPolicyVisibility/ColonyPolicies because RimworldMultiplayer.Api v11 does not yet expose policy visibility query APIs; not yet verified on a live multi-seat session.",
+  "packageId": "mpcompat.lfs.animals"
+}

@@ -1,0 +1,8 @@
+{
+  "mod": "[LFS] UI Rethemed - Core",
+  "workshop": "3832843406",
+  "status": "compatible",
+  "covers": "Registers every concrete non-MainTabWindow Window/ThemedPopup subclass across loaded UIRethemed assemblies as a local window via RimworldMultiplayer.Api.RegisterWindowRule, preventing GenericWindowMirror from stripping delegate fields and causing ChoiceMenu.Draw NullReferenceExceptions across the LFS suite.",
+  "missing": "Not yet verified on a live multi-seat session.",
+  "packageId": "mpcompat.lfs.core"
+}

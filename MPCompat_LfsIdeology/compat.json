@@ -1,0 +1,8 @@
+{
+  "mod": "[LFS] UI Rethemed - Ideology",
+  "workshop": "3834172773",
+  "status": "partial",
+  "covers": "Registers GridPicker as a local window and transpiles Find.Maps calls in IdeoData (Places, Styles, Rituals, AnytimeTarget) to exclude other players' colony maps.",
+  "missing": "IdeoHistory (TrendBook) ritual records and believer events remain global aggregates; not yet verified on a live multi-seat session.",
+  "packageId": "mpcompat.lfs.ideology"
+}

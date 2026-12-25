@@ -1,0 +1,80 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using HarmonyLib;
+using RimWorld;
+using RimworldMultiplayer.Api;
+using Verse;
+
+namespace MPCompat_LfsColonistCard
+{
+    [StaticConstructorOnStartup]
+    public static class Startup
+    {
+        private const string HarmonyId = "mpcompat.lfs.colonistcard";
+        private const string TargetPackageId = "LazyFridayStudio.UIRethemed.ColonistCard";
+
+        private static MethodInfo policyOfMethod;
+
+        static Startup()
+        {
+            if (!Multiplayer.Available)
+                return;
+
+            Type pawnPoliciesType = AccessTools.TypeByName("UIRethemed.ColonistCard.PawnPolicies");
+            if (pawnPoliciesType == null)
+                return;
+
+            Multiplayer.RegisterCompatibilityFor(typeof(Startup), TargetPackageId);
+
+            PolicyBridge.Init();
+            if (!PolicyBridge.HasBridge)
+            {
+                Log.Warning("[MPCompat_LfsColonistCard] ColonyTogether policy bridge unavailable; policy filter was not installed.");
+                return;
+            }
+
+            MethodInfo allMethod = AccessTools.Method(pawnPoliciesType, "All", new[] { typeof(string) });
+            policyOfMethod = AccessTools.Method(pawnPoliciesType, "Of", new[] { typeof(Pawn), typeof(string) });
+
+            if (allMethod == null)
+            {
+                Log.Error("[MPCompat_LfsColonistCard] PawnPolicies.All(string) missing; policy filter was not installed.");
+                return;
+            }
+
+            var harmony = new Harmony(HarmonyId);
+            harmony.Patch(allMethod, postfix: new HarmonyMethod(typeof(Startup), nameof(All_Postfix)));
+            Log.Message("[MPCompat_LfsColonistCard] Per-colony PawnPolicies filter installed.");
+        }
+
+        private static string MapPartToKind(string part)
+        {
+            switch (part)
+            {
+                case "Apparel": return "apparel";
+                case "Food": return "food";
+                case "Drugs": return "drug";
+                case "Reading": return "reading";
+                default: return null;
+            }
+        }
+
+        private static void All_Postfix(string part, ref IEnumerable<Policy> __result)
+        {
+            if (__result == null || !PolicyBridge.IsFilteringActive)
+                return;
+
+            string kind = MapPartToKind(part);
+            if (kind == null)
+                return;
+
+            Pawn selected = Find.Selector?.SingleSelectedThing as Pawn;
+            Policy current = (selected != null && policyOfMethod != null)
+                ? policyOfMethod.Invoke(null, new object[] { selected, part }) as Policy
+                : null;
+
+            __result = PolicyBridge.FilterPolicies(__result, kind, selected, current);
+        }
+    }
+}

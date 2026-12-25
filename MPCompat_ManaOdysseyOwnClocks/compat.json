@@ -1,0 +1,8 @@
+{
+  "mod": "MANA ODYSSEY",
+  "workshop": "3846855664",
+  "status": "partial",
+  "covers": "Clamps CompManaCast mana to [0, MaxMana] with non-negative elapsed ticks, repairs already-negative saved mana on host/singleplayer load (never on clients), and resolves per-map OwnClocks ticks for mana and spell cooldowns.",
+  "missing": "Uses an optional internal ColonyTogether clock bridge because RimworldMultiplayer.Api v11 does not expose per-colony OwnClocks ticks yet. Does not replace the official ManaOdysseyMultiplayer add-on (Spellforge/Council/windows).",
+  "packageId": "mpcompat.manaodyssey.ownclocks"
+}

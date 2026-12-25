@@ -1,0 +1,7 @@
+**/Source/obj/
+**/Source/bin/
+*.user
+.vs/
+.idea/
+Thumbs.db
+.DS_Store

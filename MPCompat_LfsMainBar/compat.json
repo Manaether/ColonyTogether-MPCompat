@@ -1,0 +1,8 @@
+{
+  "mod": "[LFS] UI Rethemed - Main Bar",
+  "workshop": "3826865706",
+  "status": "compatible",
+  "covers": "Registers ButtonColorPicker, IconPicker, ScenarioWindow, and SearchCard as local windows, patches BarControls.get_CurrentSpeed via an optional reflection bridge to ColonyClockOwnSpeed.Speed() so OwnClocks mode displays each colony's own speed, and transpiles GenDate.DaysPassed in DateCard.Set and BarControls.DateTip to use DaysPassedSinceSettle.",
+  "missing": "Uses an optional internal reflection bridge for ColonyClockOwnSpeed.Speed() because RimworldMultiplayer.Api v11 does not yet expose own-clock speed read APIs; not yet verified on a live multi-seat session.",
+  "packageId": "mpcompat.lfs.mainbar"
+}
