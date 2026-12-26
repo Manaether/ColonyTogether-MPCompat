@@ -132,7 +132,7 @@ namespace MPCompat_Achtung
                 exposeDataMethod,
                 gameUpdatePlayPostfix);
 
-            Log.Message("[MPCompat_Achtung] Public RimworldMultiplayer.Api forced-work hooks installed.");
+            Log.Message("[MPCompat_Achtung] Public RimworldMultiplayer.Api forced-work hooks and draft-state relay installed.");
         }
 
         private static bool ResolveMembers(
@@ -244,6 +244,8 @@ namespace MPCompat_Achtung
             MethodInfo gameUpdatePlayPostfix)
         {
             var harmony = new Harmony(HarmonyId);
+
+            DraftOrderSync.Install(harmony);
 
             harmony.Patch(activateForceActionMethod,
                 prefix: new HarmonyMethod(typeof(Startup), nameof(ActivateForceAction_Prefix)));
@@ -425,6 +427,11 @@ namespace MPCompat_Achtung
                 using (Multiplayer.ColonyScope(pawn.Faction))
                 using (Multiplayer.MessagesFor(player))
                 {
+                    if (pawn.Drafted && pawn.drafter != null)
+                    {
+                        pawn.drafter.Drafted = false;
+                    }
+
                     anyApplied |= (bool)applyForceWorkMethod.Invoke(
                         null,
                         new object[] { pawn, scanner, clickedCell, initialExpansionCount, clampedRadius });

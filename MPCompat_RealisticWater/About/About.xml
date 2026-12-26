@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>[MPCompat] Realistic Water</name>
+  <author>Local Fix</author>
+  <packageId>mpcompat.realisticwater</packageId>
+  <modVersion>1.0.0</modVersion>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <description>Rimworld Multiplayer compatibility add-on for Realistic Water. Uses RimworldMultiplayer.Api v11 to keep MapComponent_Rivers client render/build state and ActiveHostMap local so server deltas cannot clear client water textures, rebuilds local water textures after replica load or missing-texture recovery, forwards client terrain mesh invalidations into dirtyCells, and gates Unblend to host/singleplayer.</description>
+  <modDependencies>
+    <li>
+      <packageId>brrainz.harmony</packageId>
+      <displayName>Harmony</displayName>
+      <steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</downloadUrl>
+      <downloadUrl>https://github.com/pardeike/HarmonyRimWorld/releases/latest</downloadUrl>
+    </li>
+  </modDependencies>
+  <loadAfter>
+    <li>brrainz.harmony</li>
+    <li>Ludeon.RimWorld</li>
+    <li>Rimworld.Multiplayer</li>
+    <li>HoloceneHorror.RealisticRivers</li>
+  </loadAfter>
+</ModMetaData>
