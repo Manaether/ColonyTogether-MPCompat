@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using HarmonyLib;
+using RimWorld;
 using RimworldMultiplayer.Api;
 using UnityEngine;
 using Verse;
@@ -49,8 +50,13 @@ namespace MPCompat_LfsColonistPortrait
             "color"
         };
 
+        private delegate void OwnColonyBeforeLayoutDelegate(ref int groupsCount);
+
         private static string setDraftedBatchActionId;
         private static string saveGroupsActionId;
+
+        private static OwnColonyBeforeLayoutDelegate ownColonyBeforeLayout;
+        private static Func<bool> portraitBarOnGetter;
 
         private static FieldInfo groupMembersField;
         private static FieldInfo sectionItemsField;
@@ -112,6 +118,17 @@ namespace MPCompat_LfsColonistPortrait
             RegisterLocalWindow("UIRethemed.ColonistPortrait.GroupNameWindow");
             RegisterLocalWindow("UIRethemed.ColonistPortrait.GroupIconPicker");
 
+            var harmony = new Harmony(HarmonyId);
+
+            RegisterLocalStaticFields(typeof(PortraitGroupsSyncController), new[] { "runtime" });
+            RegisterLocalStaticFields(AccessTools.TypeByName("UIRethemed.ColonistPortrait.BarLayout"), new[] { "Tucked" });
+            RegisterLocalStaticFields(AccessTools.TypeByName("UIRethemed.ColonistPortrait.BarDrawer"), new[] { "lastMap", "lastPressMap", "counted" });
+            RegisterLocalStaticFields(AccessTools.TypeByName("UIRethemed.ColonistPortrait.PortraitCard"), new[] { "nameRooms" });
+            RegisterLocalStaticFields(AccessTools.TypeByName("UIRethemed.ColonistPortrait.PawnStatus"), new[] { "stale" });
+
+            InstallOwnColonyBarBridge(harmony);
+            PawnOrderSync.Install(harmony);
+
             PortraitGroupSerializer.Init(colonistGroupsType, colonistGroupType, titleColorType);
             if (PortraitGroupSerializer.IsReady)
             {
@@ -124,6 +141,10 @@ namespace MPCompat_LfsColonistPortrait
                 if (string.IsNullOrEmpty(saveGroupsActionId))
                 {
                     Log.Warning("[MPCompat_LfsColonistPortrait] Failed to register SavePortraitGroupsAction.");
+                }
+                else
+                {
+                    InstallPersistencePatches(harmony, colonistGroupsType);
                 }
             }
 
@@ -170,7 +191,6 @@ namespace MPCompat_LfsColonistPortrait
                 return;
             }
 
-            var harmony = new Harmony(HarmonyId);
             if (groupSections != null)
             {
                 harmony.Patch(groupSections, postfix: new HarmonyMethod(typeof(Startup), nameof(GroupSections_Postfix)));
@@ -180,7 +200,7 @@ namespace MPCompat_LfsColonistPortrait
                 harmony.Patch(looseSections, postfix: new HarmonyMethod(typeof(Startup), nameof(LooseSections_Postfix)));
             }
 
-            Log.Message("[MPCompat_LfsColonistPortrait] Local group/item fields, local menu methods, window rules, and draft batch relay installed.");
+            Log.Message("[MPCompat_LfsColonistPortrait] Local group/item fields, local statics, local menu methods, window rules, own-colony bar layout bridge, pawn order relay, and draft batch relay installed.");
         }
 
         private static void RegisterLocalFields(Type type, string[] fieldNames)
@@ -196,6 +216,70 @@ namespace MPCompat_LfsColonistPortrait
                     Log.Warning($"[MPCompat_LfsColonistPortrait] Could not mark {type.Name}.{fieldName} local: {res}");
                 }
             }
+        }
+
+        private static void RegisterLocalStaticFields(Type type, string[] fieldNames)
+        {
+            if (type == null || fieldNames == null)
+                return;
+
+            foreach (string fieldName in fieldNames)
+            {
+                if (AccessTools.Field(type, fieldName) == null)
+                    continue;
+
+                string res = Multiplayer.RegisterLocalStaticField(type, fieldName);
+                if (!string.IsNullOrEmpty(res) && res.StartsWith("refused|", StringComparison.OrdinalIgnoreCase))
+                {
+                    Log.Warning($"[MPCompat_LfsColonistPortrait] Could not mark {type.Name}.{fieldName} local static: {res}");
+                }
+            }
+        }
+
+        private static void InstallOwnColonyBarBridge(Harmony harmony)
+        {
+            Type ownColonyBarType = AccessTools.TypeByName("ColonyTogether.OwnColonyPawnBar");
+            MethodInfo beforeLayoutMethod = ownColonyBarType != null
+                ? AccessTools.Method(ownColonyBarType, "BeforeLayout", new[] { typeof(int).MakeByRefType() })
+                : null;
+            Type portraitPartType = AccessTools.TypeByName("UIRethemed.ColonistPortrait.PortraitPart");
+            MethodInfo barOnMethod = portraitPartType != null
+                ? AccessTools.PropertyGetter(portraitPartType, "BarOn")
+                : null;
+            MethodInfo calculateDrawLocs = AccessTools.Method(
+                typeof(ColonistBarDrawLocsFinder),
+                "CalculateDrawLocs",
+                new[] { typeof(List<Vector2>), typeof(float).MakeByRefType(), typeof(int) });
+
+            if (beforeLayoutMethod == null || barOnMethod == null || calculateDrawLocs == null)
+            {
+                Log.Warning("[MPCompat_LfsColonistPortrait] Own-colony bar layout bridge targets missing; bridge was not installed.");
+                return;
+            }
+
+            ownColonyBeforeLayout = (OwnColonyBeforeLayoutDelegate)Delegate.CreateDelegate(
+                typeof(OwnColonyBeforeLayoutDelegate),
+                beforeLayoutMethod);
+            portraitBarOnGetter = (Func<bool>)Delegate.CreateDelegate(
+                typeof(Func<bool>),
+                barOnMethod);
+
+            var prefix = new HarmonyMethod(typeof(Startup), nameof(CalculateDrawLocs_OwnColonyBridge_Prefix))
+            {
+                priority = Priority.First + 100
+            };
+            harmony.Patch(calculateDrawLocs, prefix: prefix);
+        }
+
+        private static void CalculateDrawLocs_OwnColonyBridge_Prefix(ref int groupsCount)
+        {
+            if (!Multiplayer.InSession || ownColonyBeforeLayout == null || portraitBarOnGetter == null)
+                return;
+
+            if (!portraitBarOnGetter())
+                return;
+
+            ownColonyBeforeLayout(ref groupsCount);
         }
 
         private static void RegisterLocalMethod(Type type, string methodName, Type[] parameterTypes)
@@ -409,11 +493,83 @@ namespace MPCompat_LfsColonistPortrait
             store.SetLayout(playerKey, payload);
         }
 
-        internal static void RequestSavePortraitGroups(string payload, Action<bool, string> completed)
+        private static void InstallPersistencePatches(Harmony harmony, Type colonistGroupsType)
+        {
+            MethodInfo exposeData = AccessTools.Method(colonistGroupsType, "ExposeData", Type.EmptyTypes);
+            MethodInfo changed = AccessTools.Method(colonistGroupsType, "Changed", Type.EmptyTypes);
+            MethodInfo toggleFrameFold = AccessTools.Method(colonistGroupsType, "ToggleFrameFold", new[] { typeof(string) });
+            MethodInfo setTitleColor = AccessTools.Method(colonistGroupsType, "SetTitleColor", new[] { typeof(Pawn), typeof(string) });
+            MethodInfo rootPlayUpdate = AccessTools.Method(typeof(Root_Play), "Update", Type.EmptyTypes);
+
+            if (exposeData != null)
+            {
+                harmony.Patch(exposeData, postfix: new HarmonyMethod(typeof(Startup), nameof(ColonistGroups_ExposeData_Postfix)));
+            }
+            else
+            {
+                Log.Warning("[MPCompat_LfsColonistPortrait] ColonistGroups.ExposeData not found; persistence restore guard not installed.");
+            }
+
+            if (changed != null)
+            {
+                harmony.Patch(changed, postfix: new HarmonyMethod(typeof(Startup), nameof(ColonistGroups_Mutated_Postfix)));
+            }
+            else
+            {
+                Log.Warning("[MPCompat_LfsColonistPortrait] ColonistGroups.Changed not found; immediate save hook not installed.");
+            }
+
+            if (toggleFrameFold != null)
+            {
+                harmony.Patch(toggleFrameFold, postfix: new HarmonyMethod(typeof(Startup), nameof(ColonistGroups_Mutated_Postfix)));
+            }
+            else
+            {
+                Log.Warning("[MPCompat_LfsColonistPortrait] ColonistGroups.ToggleFrameFold not found; frame fold save hook not installed.");
+            }
+
+            if (setTitleColor != null)
+            {
+                harmony.Patch(setTitleColor, postfix: new HarmonyMethod(typeof(Startup), nameof(ColonistGroups_Mutated_Postfix)));
+            }
+            else
+            {
+                Log.Warning("[MPCompat_LfsColonistPortrait] ColonistGroups.SetTitleColor not found; title color save hook not installed.");
+            }
+
+            if (rootPlayUpdate != null)
+            {
+                harmony.Patch(rootPlayUpdate, postfix: new HarmonyMethod(typeof(Startup), nameof(Root_Play_Update_Postfix)));
+            }
+            else
+            {
+                Log.Warning("[MPCompat_LfsColonistPortrait] Root_Play.Update not found; portrait group sync loop not installed.");
+            }
+        }
+
+        private static void ColonistGroups_ExposeData_Postfix()
+        {
+            if (Scribe.mode == LoadSaveMode.PostLoadInit)
+            {
+                PortraitGroupsSyncController.OnColonistGroupsLoaded();
+            }
+        }
+
+        private static void ColonistGroups_Mutated_Postfix()
+        {
+            PortraitGroupsSyncController.OnLocalMutation();
+        }
+
+        private static void Root_Play_Update_Postfix()
+        {
+            PortraitGroupsSyncController.OnRootPlayUpdate();
+        }
+
+        internal static void RequestSavePortraitGroups(string payload, Action<ActionStatus, string> completed)
         {
             if (string.IsNullOrEmpty(saveGroupsActionId))
             {
-                completed?.Invoke(false, "Save action unavailable.");
+                completed?.Invoke(ActionStatus.Rejected, "Save action unavailable.");
                 return;
             }
 
@@ -421,11 +577,7 @@ namespace MPCompat_LfsColonistPortrait
                 saveGroupsActionId,
                 1,
                 new object[] { payload },
-                (status, _, reason) =>
-                {
-                    bool ok = status != ActionStatus.Rejected && status != ActionStatus.Faulted;
-                    completed?.Invoke(ok, reason);
-                });
+                (status, _, reason) => completed?.Invoke(status, reason));
         }
     }
 }
