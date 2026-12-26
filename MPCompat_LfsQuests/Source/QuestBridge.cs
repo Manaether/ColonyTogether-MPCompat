@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 using RimWorld;
@@ -21,6 +22,7 @@ namespace MPCompat_LfsQuests
         public static bool HasBridge { get; private set; }
         public static MethodInfo OwnOnlySetterInfo { get; private set; }
         public static MethodInfo OverviewFilterPostfixInfo { get; private set; }
+        public static MethodInfo QuestSelectionRefreshInfo { get; private set; }
 
         public static void Init()
         {
@@ -88,6 +90,15 @@ namespace MPCompat_LfsQuests
             if (overviewFilterType != null)
             {
                 OverviewFilterPostfixInfo = AccessTools.Method(overviewFilterType, "Postfix", new[] { typeof(Rect) });
+            }
+
+            Type questSelectionType = AccessTools.TypeByName("ColonyTogether.GenericQuestSelection");
+            if (questSelectionType != null)
+            {
+                QuestSelectionRefreshInfo = AccessTools.Method(
+                    questSelectionType,
+                    "Refresh",
+                    new[] { typeof(IReadOnlyList<Quest>) });
             }
 
             HasBridge = true;

@@ -16,6 +16,7 @@ namespace MPCompat_LfsColonistPortrait
         private const string HarmonyId = "mpcompat.lfs.colonistportrait";
         private const string TargetPackageId = "LazyFridayStudio.UIRethemed.ColonistPortrait";
         private const int MaxBatchPawns = 256;
+        private const int MaxLayoutPayloadLength = 16000;
 
         private static readonly string[] LocalGroupFields =
         {
@@ -28,7 +29,28 @@ namespace MPCompat_LfsColonistPortrait
             "titleColorOf"
         };
 
+        private static readonly string[] LocalGroupItemFields =
+        {
+            "id",
+            "name",
+            "icon",
+            "color",
+            "customColor",
+            "folded",
+            "hidden",
+            "ownFrame",
+            "nameIcon",
+            "members"
+        };
+
+        private static readonly string[] LocalTitleColorFields =
+        {
+            "pawn",
+            "color"
+        };
+
         private static string setDraftedBatchActionId;
+        private static string saveGroupsActionId;
 
         private static FieldInfo groupMembersField;
         private static FieldInfo sectionItemsField;
@@ -45,6 +67,10 @@ namespace MPCompat_LfsColonistPortrait
             Type colonistGroupsType = AccessTools.TypeByName("UIRethemed.ColonistPortrait.ColonistGroups");
             Type barMenusType = AccessTools.TypeByName("UIRethemed.ColonistPortrait.BarMenus");
             Type colonistGroupType = AccessTools.TypeByName("UIRethemed.ColonistPortrait.ColonistGroup");
+            Type titleColorType = AccessTools.TypeByName("UIRethemed.ColonistPortrait.TitleColor");
+            Type clusterType = AccessTools.TypeByName("UIRethemed.ColonistPortrait.Cluster");
+            Type groupEditorType = AccessTools.TypeByName("UIRethemed.ColonistPortrait.GroupEditor");
+            Type groupCaravanType = AccessTools.TypeByName("UIRethemed.ColonistPortrait.GroupCaravan");
             Type colonistWidgetsType = AccessTools.TypeByName("UIRethemed.ColonistPortrait.ColonistWidgets");
             Type choiceSectionType = AccessTools.TypeByName("UIRethemed.Core.ChoiceSection");
             Type choiceItemType = AccessTools.TypeByName("UIRethemed.Core.ChoiceItem");
@@ -54,17 +80,52 @@ namespace MPCompat_LfsColonistPortrait
 
             Multiplayer.RegisterCompatibilityFor(typeof(Startup), TargetPackageId);
 
-            foreach (string fieldName in LocalGroupFields)
+            RegisterLocalFields(colonistGroupsType, LocalGroupFields);
+            RegisterLocalFields(colonistGroupType, LocalGroupItemFields);
+            RegisterLocalFields(titleColorType, LocalTitleColorFields);
+
+            if (barMenusType != null)
             {
-                string res = Multiplayer.RegisterLocalField(colonistGroupsType, fieldName);
-                if (!string.IsNullOrEmpty(res) && res.StartsWith("refused|", StringComparison.OrdinalIgnoreCase))
+                RegisterLocalMethod(barMenusType, "ForColonist", new[] { typeof(Pawn) });
+                if (colonistGroupType != null)
                 {
-                    Log.Warning($"[MPCompat_LfsColonistPortrait] Could not mark {fieldName} local: {res}");
+                    RegisterLocalMethod(barMenusType, "ForGroup", new[] { colonistGroupType, typeof(Map) });
                 }
+                if (clusterType != null)
+                {
+                    RegisterLocalMethod(barMenusType, "ForLoose", new[] { clusterType });
+                }
+                RegisterLocalMethod(barMenusType, "ForHidden", Type.EmptyTypes);
+                RegisterLocalMethod(barMenusType, "PickTitleColour", new[] { typeof(List<Pawn>), typeof(string) });
+            }
+
+            if (groupEditorType != null)
+            {
+                RegisterLocalMethod(groupEditorType, "GroupMenu", new[] { typeof(Pawn) });
+            }
+
+            if (groupCaravanType != null)
+            {
+                RegisterLocalMethod(groupCaravanType, "Open", new[] { typeof(List<Pawn>), typeof(Map), typeof(bool) });
             }
 
             RegisterLocalWindow("UIRethemed.ColonistPortrait.GroupNameWindow");
             RegisterLocalWindow("UIRethemed.ColonistPortrait.GroupIconPicker");
+
+            PortraitGroupSerializer.Init(colonistGroupsType, colonistGroupType, titleColorType);
+            if (PortraitGroupSerializer.IsReady)
+            {
+                saveGroupsActionId = Multiplayer.RegisterAction(
+                    typeof(Startup),
+                    nameof(SavePortraitGroupsAction),
+                    version: 1,
+                    policy: ActionPolicy.CancelNullArguments);
+
+                if (string.IsNullOrEmpty(saveGroupsActionId))
+                {
+                    Log.Warning("[MPCompat_LfsColonistPortrait] Failed to register SavePortraitGroupsAction.");
+                }
+            }
 
             if (barMenusType == null || colonistGroupType == null || colonistWidgetsType == null
                 || choiceSectionType == null || choiceItemType == null)
@@ -119,7 +180,41 @@ namespace MPCompat_LfsColonistPortrait
                 harmony.Patch(looseSections, postfix: new HarmonyMethod(typeof(Startup), nameof(LooseSections_Postfix)));
             }
 
-            Log.Message("[MPCompat_LfsColonistPortrait] Local group state, window rules, and draft batch relay installed.");
+            Log.Message("[MPCompat_LfsColonistPortrait] Local group/item fields, local menu methods, window rules, and draft batch relay installed.");
+        }
+
+        private static void RegisterLocalFields(Type type, string[] fieldNames)
+        {
+            if (type == null || fieldNames == null)
+                return;
+
+            foreach (string fieldName in fieldNames)
+            {
+                string res = Multiplayer.RegisterLocalField(type, fieldName);
+                if (!string.IsNullOrEmpty(res) && res.StartsWith("refused|", StringComparison.OrdinalIgnoreCase))
+                {
+                    Log.Warning($"[MPCompat_LfsColonistPortrait] Could not mark {type.Name}.{fieldName} local: {res}");
+                }
+            }
+        }
+
+        private static void RegisterLocalMethod(Type type, string methodName, Type[] parameterTypes)
+        {
+            if (type == null || string.IsNullOrEmpty(methodName))
+                return;
+
+            MethodInfo method = AccessTools.Method(type, methodName, parameterTypes);
+            if (method == null)
+            {
+                Log.Warning($"[MPCompat_LfsColonistPortrait] Method not found for local registration: {type.FullName}.{methodName}");
+                return;
+            }
+
+            string res = Multiplayer.RegisterLocalMethod(method);
+            if (!string.IsNullOrEmpty(res) && res.StartsWith("refused|", StringComparison.OrdinalIgnoreCase))
+            {
+                Log.Warning($"[MPCompat_LfsColonistPortrait] Could not mark {type.Name}.{methodName} local: {res}");
+            }
         }
 
         private static void RegisterLocalWindow(string typeName)
@@ -290,6 +385,46 @@ namespace MPCompat_LfsColonistPortrait
                     {
                         Log.Warning("[MPCompat_LfsColonistPortrait] Group draft action refused: " + reason);
                     }
+                });
+        }
+
+        private static void SavePortraitGroupsAction(string payload)
+        {
+            int playerSlot = Multiplayer.CurrentPlayer;
+            MpPlayer caller = Multiplayer.Players.FirstOrDefault(p => p.Slot == playerSlot);
+            if (caller != null && caller.IsSpectator)
+                throw new InvalidOperationException("Spectators cannot save portrait groups.");
+
+            if (payload == null || payload.Length > MaxLayoutPayloadLength || !payload.StartsWith("v1|", StringComparison.Ordinal))
+                throw new InvalidOperationException("Invalid portrait groups payload.");
+
+            string playerKey = Multiplayer.PlayerKey(playerSlot);
+            if (string.IsNullOrEmpty(playerKey))
+                throw new InvalidOperationException("Player key unavailable.");
+
+            LfsPortraitGroupsStore store = LfsPortraitGroupsStore.CurrentStore;
+            if (store == null)
+                throw new InvalidOperationException("Portrait groups store unavailable.");
+
+            store.SetLayout(playerKey, payload);
+        }
+
+        internal static void RequestSavePortraitGroups(string payload, Action<bool, string> completed)
+        {
+            if (string.IsNullOrEmpty(saveGroupsActionId))
+            {
+                completed?.Invoke(false, "Save action unavailable.");
+                return;
+            }
+
+            Multiplayer.RequestAction(
+                saveGroupsActionId,
+                1,
+                new object[] { payload },
+                (status, _, reason) =>
+                {
+                    bool ok = status != ActionStatus.Rejected && status != ActionStatus.Faulted;
+                    completed?.Invoke(ok, reason);
                 });
         }
     }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -35,6 +36,14 @@ namespace MPCompat_LfsQuests
         private static MethodInfo selectedGetter;
         private static Action<Quest> selectQuestAction;
         private static FieldInfo questInfoQuestField;
+        private static AccessTools.FieldRef<MainTabWindow_Quests, Quest> windowSelectedField;
+        private static FieldInfo questsTabWindowField;
+        private static FieldInfo questsTabLastSelectedField;
+        private static FieldInfo questListScrollToField;
+        private static FieldInfo questListPressedField;
+        private static FieldInfo questFilterShownField;
+        private static FieldInfo detailsPanelFlowField;
+        private static FieldInfo detailsFlowColumnShowsField;
 
         static Startup()
         {
@@ -145,9 +154,31 @@ namespace MPCompat_LfsQuests
             questInfoNameGetter = AccessTools.PropertyGetter(questInfoType, "Name");
             questInfoQuestField = AccessTools.Field(questInfoType, "quest");
 
+            if (AccessTools.Field(typeof(MainTabWindow_Quests), "selected") != null)
+            {
+                windowSelectedField = AccessTools.FieldRefAccess<MainTabWindow_Quests, Quest>("selected");
+            }
+            questsTabWindowField = AccessTools.Field(questsTabType, "window");
+            questsTabLastSelectedField = AccessTools.Field(questsTabType, "lastSelected");
+            questListScrollToField = AccessTools.Field(questListType, "scrollTo");
+            questListPressedField = AccessTools.Field(questListType, "pressed");
+
+            Type questFilterType = AccessTools.TypeByName("UIRethemed.Quests.QuestFilter");
+            if (questFilterType != null)
+            {
+                questFilterShownField = AccessTools.Field(questFilterType, "shown");
+            }
+
             if (detailsPanelType != null)
             {
                 dismissButtonMethod = AccessTools.Method(detailsPanelType, "DismissButton", new[] { typeof(Rect), typeof(Quest) });
+                detailsPanelFlowField = AccessTools.Field(detailsPanelType, "flow");
+            }
+
+            Type detailsFlowType = AccessTools.TypeByName("UIRethemed.Core.DetailsFlow");
+            if (detailsFlowType != null)
+            {
+                detailsFlowColumnShowsField = AccessTools.Field(detailsFlowType, "columnShows");
             }
             dismissMethod = AccessTools.Method(questsTabType, "Dismiss", new[] { typeof(Quest) });
             flipDismissedMethod = AccessTools.Method(questsTabType, "FlipDismissed", new[] { typeof(Quest) });
@@ -203,6 +234,18 @@ namespace MPCompat_LfsQuests
             {
                 harmony.Patch(QuestBridge.OverviewFilterPostfixInfo,
                     prefix: new HarmonyMethod(typeof(Startup), nameof(VanillaOverviewFilter_Prefix)));
+            }
+
+            if (QuestBridge.QuestSelectionRefreshInfo != null)
+            {
+                harmony.Patch(QuestBridge.QuestSelectionRefreshInfo,
+                    postfix: new HarmonyMethod(typeof(Startup), nameof(GenericQuestSelectionRefresh_Postfix)));
+            }
+
+            if (selectedGetter != null && windowSelectedField != null && questsTabWindowField != null && questFilterShownField != null)
+            {
+                harmony.Patch(selectedGetter,
+                    postfix: new HarmonyMethod(typeof(Startup), nameof(QuestsTabSelected_Postfix)));
             }
 
             harmony.Patch(questInfoNameGetter,
@@ -362,6 +405,101 @@ namespace MPCompat_LfsQuests
 
             quests = allowed;
             return true;
+        }
+
+        private static void GenericQuestSelectionRefresh_Postfix(IReadOnlyList<Quest> quests)
+        {
+            try
+            {
+                setDirtyAction?.Invoke();
+
+                if (quests == null || quests.Count == 0)
+                    return;
+
+                RebindStaticQuestField(questsTabLastSelectedField, quests);
+                RebindStaticQuestField(questListScrollToField, quests);
+                RebindStaticQuestField(questListPressedField, quests);
+
+                if (detailsPanelFlowField != null && detailsFlowColumnShowsField != null)
+                {
+                    object flow = detailsPanelFlowField.GetValue(null);
+                    if (flow != null && detailsFlowColumnShowsField.GetValue(flow) is Quest currentFlowQuest)
+                    {
+                        Quest replacement = FindUniqueQuestById(quests, currentFlowQuest.id);
+                        if (replacement != null && !ReferenceEquals(replacement, currentFlowQuest))
+                        {
+                            detailsFlowColumnShowsField.SetValue(flow, replacement);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.ErrorOnce("[MPCompat_LfsQuests] Error refreshing quest selection after replica reload: " + ex.Message, 0x4C465108);
+            }
+        }
+
+        private static void RebindStaticQuestField(FieldInfo field, IReadOnlyList<Quest> quests)
+        {
+            if (field == null)
+                return;
+
+            if (field.GetValue(null) is Quest current)
+            {
+                Quest replacement = FindUniqueQuestById(quests, current.id);
+                if (replacement != null && !ReferenceEquals(replacement, current))
+                {
+                    field.SetValue(null, replacement);
+                }
+            }
+        }
+
+        private static Quest FindUniqueQuestById(IReadOnlyList<Quest> quests, int questId)
+        {
+            Quest found = null;
+            for (int i = 0; i < quests.Count; i++)
+            {
+                Quest q = quests[i];
+                if (q != null && q.id == questId)
+                {
+                    if (found != null)
+                        return null;
+                    found = q;
+                }
+            }
+            return found;
+        }
+
+        private static void QuestsTabSelected_Postfix(ref object __result)
+        {
+            if (!Multiplayer.InSession || Multiplayer.IsHost)
+                return;
+
+            var win = questsTabWindowField.GetValue(null) as MainTabWindow_Quests;
+            if (win == null)
+                return;
+
+            Quest target = windowSelectedField(win);
+            if (target == null)
+                return;
+
+            if (__result != null && ReferenceEquals(questInfoQuestField.GetValue(__result), target))
+                return;
+
+            var shown = questFilterShownField.GetValue(null) as IList;
+            if (shown == null)
+                return;
+
+            int targetId = target.id;
+            for (int i = 0; i < shown.Count; i++)
+            {
+                object item = shown[i];
+                if (item != null && questInfoQuestField.GetValue(item) is Quest q && q.id == targetId)
+                {
+                    __result = item;
+                    return;
+                }
+            }
         }
     }
 }

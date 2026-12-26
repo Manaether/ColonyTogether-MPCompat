@@ -22,6 +22,8 @@ namespace MPCompat_LfsInspectorTabs
         private const int OpCancelItem = 4;
 
         private static readonly string[] HealthFoldLocalFields = { "pawns", "pawnKeys", "pawnValues" };
+        private static readonly string[] HealthPawnFoldsLocalFields = { "parts", "partKeys", "partValues" };
+        private static readonly string[] HealthPartFoldLocalFields = { "seen" };
 
         private static string gearStripActionId;
 
@@ -57,26 +59,60 @@ namespace MPCompat_LfsInspectorTabs
                 return;
 
             Type healthFoldsType = AccessTools.TypeByName("UIRethemed.InspectorTabs.HealthFolds");
+            Type healthPawnFoldsType = AccessTools.TypeByName("UIRethemed.InspectorTabs.HealthFolds+PawnFolds");
+            Type healthPartFoldType = AccessTools.TypeByName("UIRethemed.InspectorTabs.HealthFolds+PartFold");
+            Type healthTabType = AccessTools.TypeByName("UIRethemed.InspectorTabs.HealthTab");
+            Type gearTabType = AccessTools.TypeByName("UIRethemed.InspectorTabs.GearTab");
+            Type bioTabType = AccessTools.TypeByName("UIRethemed.InspectorTabs.BioTab");
+            Type socialTabType = AccessTools.TypeByName("UIRethemed.InspectorTabs.SocialTab");
+            Type careChoiceDefType = AccessTools.TypeByName("UIRethemed.InspectorTabs.CareChoiceDef");
+            Type careChoiceType = AccessTools.TypeByName("UIRethemed.InspectorTabs.CareChoice");
+            Type policyReadingType = AccessTools.TypeByName("UIRethemed.InspectorTabs.GearTab+PolicyReading");
             Type gearStripType = AccessTools.TypeByName("UIRethemed.InspectorTabs.GearStrip");
             gearStripItemsType = AccessTools.TypeByName("UIRethemed.InspectorTabs.GearStripItems");
             gearStripKindType = AccessTools.TypeByName("UIRethemed.InspectorTabs.GearStripKind");
             Type gearCompareWindowType = AccessTools.TypeByName("UIRethemed.InspectorTabs.GearCompareWindow");
 
-            if (healthFoldsType == null && gearStripType == null)
+            if (healthFoldsType == null && gearStripType == null && healthTabType == null)
                 return;
 
             Multiplayer.RegisterCompatibilityFor(typeof(Startup), TargetPackageId);
 
-            if (healthFoldsType != null)
+            RegisterLocalFields(healthFoldsType, HealthFoldLocalFields);
+            RegisterLocalFields(healthPawnFoldsType, HealthPawnFoldsLocalFields);
+            RegisterLocalFields(healthPartFoldType, HealthPartFoldLocalFields);
+
+            if (healthTabType != null)
             {
-                foreach (string fieldName in HealthFoldLocalFields)
+                RegisterLocalMethod(healthTabType, "OpenOperationsMenu", new[] { typeof(Pawn), typeof(Thing) });
+                RegisterLocalMethod(healthTabType, "OpenFoodMenu", new[] { typeof(Pawn), typeof(FoodPolicy) });
+                RegisterLocalMethod(healthTabType, "OpenMedicineMenu", new[] { typeof(Pawn) });
+                RegisterLocalMethod(healthTabType, "OpenCareMenu", new[] { typeof(Pawn), typeof(List<Hediff>) });
+                if (careChoiceDefType != null && careChoiceType != null)
                 {
-                    string res = Multiplayer.RegisterLocalField(healthFoldsType, fieldName);
-                    if (!string.IsNullOrEmpty(res) && res.StartsWith("refused|", StringComparison.OrdinalIgnoreCase))
-                    {
-                        Log.Warning($"[MPCompat_LfsInspectorTabs] Could not mark HealthFolds.{fieldName} local: {res}");
-                    }
+                    RegisterLocalMethod(healthTabType, "OpenCareChoiceMenu", new[] { typeof(Pawn), careChoiceDefType, careChoiceType });
                 }
+            }
+
+            if (gearTabType != null)
+            {
+                if (policyReadingType != null)
+                {
+                    RegisterLocalMethod(gearTabType, "OpenPolicyMenu", new[] { typeof(Pawn), policyReadingType });
+                }
+                RegisterLocalMethod(gearTabType, "OpenSlotMenu", new[] { typeof(Pawn), typeof(int) });
+                RegisterLocalMethod(gearTabType, "OpenPawnActions", new[] { typeof(Pawn) });
+            }
+
+            if (bioTabType != null)
+            {
+                RegisterLocalMethod(bioTabType, "OpenRenounceTitleMenu", new[] { typeof(Pawn) });
+                RegisterLocalMethod(bioTabType, "BuildChips", new[] { typeof(Pawn) });
+            }
+
+            if (socialTabType != null)
+            {
+                RegisterLocalMethod(socialTabType, "OpenRoleRitual", new[] { typeof(Precept_Ritual), typeof(TargetInfo), typeof(Pawn), typeof(Precept_Role) });
             }
 
             if (gearCompareWindowType != null && !gearCompareWindowType.IsAbstract && typeof(Window).IsAssignableFrom(gearCompareWindowType))
@@ -142,7 +178,6 @@ namespace MPCompat_LfsInspectorTabs
             PolicyBridge.Init();
             if (PolicyBridge.HasBridge && AllFoodRestrictionsGetter != null && VisibleFoodPoliciesMethod != null)
             {
-                Type healthTabType = AccessTools.TypeByName("UIRethemed.InspectorTabs.HealthTab");
                 MethodInfo openFoodMenu = healthTabType != null
                     ? AccessTools.Method(healthTabType, "OpenFoodMenu", new[] { typeof(Pawn), typeof(FoodPolicy) })
                     : null;
@@ -156,7 +191,41 @@ namespace MPCompat_LfsInspectorTabs
                 }
             }
 
-            Log.Message("[MPCompat_LfsInspectorTabs] Local HealthFolds, window rule, GearStrip relay, and food policy filter installed.");
+            Log.Message("[MPCompat_LfsInspectorTabs] Local HealthFolds, local menu methods, window rule, GearStrip relay, and food policy filter installed.");
+        }
+
+        private static void RegisterLocalFields(Type type, string[] fieldNames)
+        {
+            if (type == null || fieldNames == null)
+                return;
+
+            foreach (string fieldName in fieldNames)
+            {
+                string res = Multiplayer.RegisterLocalField(type, fieldName);
+                if (!string.IsNullOrEmpty(res) && res.StartsWith("refused|", StringComparison.OrdinalIgnoreCase))
+                {
+                    Log.Warning($"[MPCompat_LfsInspectorTabs] Could not mark {type.Name}.{fieldName} local: {res}");
+                }
+            }
+        }
+
+        private static void RegisterLocalMethod(Type type, string methodName, Type[] parameterTypes)
+        {
+            if (type == null || string.IsNullOrEmpty(methodName))
+                return;
+
+            MethodInfo method = AccessTools.Method(type, methodName, parameterTypes);
+            if (method == null)
+            {
+                Log.Warning($"[MPCompat_LfsInspectorTabs] Method not found for local registration: {type.FullName}.{methodName}");
+                return;
+            }
+
+            string res = Multiplayer.RegisterLocalMethod(method);
+            if (!string.IsNullOrEmpty(res) && res.StartsWith("refused|", StringComparison.OrdinalIgnoreCase))
+            {
+                Log.Warning($"[MPCompat_LfsInspectorTabs] Could not mark {type.Name}.{methodName} local: {res}");
+            }
         }
 
         private static Faction ResolveCallerColony(int playerSlot)

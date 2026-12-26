@@ -11,6 +11,10 @@ namespace MPCompat_LfsHistory
         private List<int> ownerKeys;
         private List<int> ownerValues;
 
+        private Dictionary<int, int> threatOwners = new Dictionary<int, int>();
+        private List<int> threatOwnerKeys;
+        private List<int> threatOwnerValues;
+
         public LfsHistoryColonyData(Game game)
         {
         }
@@ -20,10 +24,53 @@ namespace MPCompat_LfsHistory
         public override void ExposeData()
         {
             Scribe_Collections.Look(ref mapOwners, "mapOwners", LookMode.Value, LookMode.Value, ref ownerKeys, ref ownerValues);
+            Scribe_Collections.Look(ref threatOwners, "threatOwners", LookMode.Value, LookMode.Value, ref threatOwnerKeys, ref threatOwnerValues);
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
                 mapOwners = mapOwners ?? new Dictionary<int, int>();
+                threatOwners = threatOwners ?? new Dictionary<int, int>();
+                Startup.OnColonyDataLoaded();
             }
+        }
+
+        public void RecordMapOwner(int mapId, int ownerFactionId)
+        {
+            if (mapId < 0 || ownerFactionId <= 0)
+                return;
+
+            if (!mapOwners.TryGetValue(mapId, out int existing) || existing != ownerFactionId)
+            {
+                mapOwners[mapId] = ownerFactionId;
+                if (Multiplayer.InSession && Multiplayer.IsHost)
+                {
+                    Multiplayer.SendNow(this);
+                }
+            }
+        }
+
+        public void RecordThreatOwner(int threatId, int ownerFactionId)
+        {
+            if (threatId <= 0 || ownerFactionId <= 0)
+                return;
+
+            if (!threatOwners.TryGetValue(threatId, out int existing) || existing != ownerFactionId)
+            {
+                threatOwners[threatId] = ownerFactionId;
+                if (Multiplayer.InSession && Multiplayer.IsHost)
+                {
+                    Multiplayer.SendNow(this);
+                }
+            }
+        }
+
+        public static bool TryGetThreatOwner(int threatId, out int ownerFactionId)
+        {
+            ownerFactionId = -1;
+            if (threatId <= 0)
+                return false;
+
+            LfsHistoryColonyData store = CurrentStore;
+            return store != null && store.threatOwners.TryGetValue(threatId, out ownerFactionId);
         }
 
         public void RecordCurrentMaps()
@@ -73,6 +120,9 @@ namespace MPCompat_LfsHistory
                     }
                 }
             }
+
+            if (HistoryBridge.TryGetSettlementMapOwner(mapId, out ownerFactionId))
+                return true;
 
             LfsHistoryColonyData store = CurrentStore;
             return store != null && store.mapOwners.TryGetValue(mapId, out ownerFactionId);
