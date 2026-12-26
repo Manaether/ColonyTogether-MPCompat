@@ -86,9 +86,23 @@ namespace MPCompat_LfsPlants
 
             var harmony = new Harmony("mpcompat.lfs.plants");
 
-            harmony.Patch(
-                processInputMethod,
-                prefix: new HarmonyMethod(typeof(Startup), nameof(ProcessInput_Prefix)) { priority = 900 });
+            var processInputPrefix = new HarmonyMethod(typeof(Startup), nameof(ProcessInput_Prefix)) { priority = 900 };
+            harmony.Patch(processInputMethod, prefix: processInputPrefix);
+
+            foreach (Type subclass in GenTypes.AllSubclasses(typeof(Command_SetPlantToGrow)))
+            {
+                if (subclass == null || subclass.IsAbstract || subclass.IsGenericTypeDefinition)
+                    continue;
+
+                MethodInfo overrideMethod = AccessTools.DeclaredMethod(
+                    subclass,
+                    nameof(Command_SetPlantToGrow.ProcessInput),
+                    new[] { typeof(Event) });
+                if (overrideMethod != null && !overrideMethod.IsAbstract)
+                {
+                    harmony.Patch(overrideMethod, prefix: processInputPrefix);
+                }
+            }
 
             var getPlantPostfix = new HarmonyMethod(typeof(Startup), nameof(GetPlantDefToGrow_Postfix))
             {
@@ -179,7 +193,9 @@ namespace MPCompat_LfsPlants
                 if (!IsMapAllowedForPlayer(zone.Map, player))
                     throw new InvalidOperationException("This growing zone belongs to another colony.");
 
-                if (!PlantUtility.CanSowOnGrower(plantDef, settable) || !Command_SetPlantToGrow.IsPlantAvailable(plantDef, zone.Map))
+                bool isAvailable = false;
+                Multiplayer.AsPlayer(slot, () => isAvailable = Command_SetPlantToGrow.IsPlantAvailable(plantDef, zone.Map));
+                if (!PlantUtility.CanSowOnGrower(plantDef, settable) || !isAvailable)
                     continue;
 
                 settable.SetPlantDefToGrow(plantDef);
@@ -210,7 +226,9 @@ namespace MPCompat_LfsPlants
                 if (!(thing is IPlantToGrowSettable settable) || thing.MapHeld == null)
                     continue;
 
-                if (!PlantUtility.CanSowOnGrower(plantDef, settable) || !Command_SetPlantToGrow.IsPlantAvailable(plantDef, thing.MapHeld))
+                bool isAvailable = false;
+                Multiplayer.AsPlayer(slot, () => isAvailable = Command_SetPlantToGrow.IsPlantAvailable(plantDef, thing.MapHeld));
+                if (!PlantUtility.CanSowOnGrower(plantDef, settable) || !isAvailable)
                     continue;
 
                 settable.SetPlantDefToGrow(plantDef);
@@ -242,7 +260,7 @@ namespace MPCompat_LfsPlants
                     settables.Add(__instance.settable);
 
                 if (settables.Count == 0 || settables[0].Map == null)
-                    return true;
+                    return false;
 
                 using (Multiplayer.LocalScope())
                 {
@@ -255,7 +273,13 @@ namespace MPCompat_LfsPlants
                     }
 
                     if (available.Count == 0)
-                        return true;
+                    {
+                        string emptyMsg = settables[0].GetPlantDefToGrow() != null
+                            ? "No other plants are available to grow here."
+                            : "No available plants to grow here.";
+                        Messages.Message(emptyMsg, MessageTypeDefOf.RejectInput, historical: false);
+                        return false;
+                    }
 
                     available.SortBy(x => -PriorityOf(__instance, x), x => x.label);
 
