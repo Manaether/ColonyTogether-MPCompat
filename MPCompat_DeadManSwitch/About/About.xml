@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>[MPCompat] The Dead Man's Switch</name>
+  <author>Local Fix</author>
+  <packageId>mpcompat.deadmanswitch</packageId>
+  <modVersion>1.0.0</modVersion>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <description>Rimworld Multiplayer compatibility add-on for The Dead Man's Switch stack (Core, Expedition + VGE, AncientCorps, Exosuit Framework, and Fortified Features Framework). Bridges supported RWMT [SyncMethod] actions to RimworldMultiplayer.Api v11; relays DMS Lifter launch/landing, Lifter/Shuttle permits, Supply Pod actions, Selectable Raid Group menu, Blast Scanner ignite, Deviant Extradition choices, and Occultech renounce dialog; relays Exosuit drone config, Ejector Bay launches, and Maintenance Bay boarding; relays Fortified paint requests, SubTurret controls, RepairSelf menu, and all 5 Fortified royal permits; fixes multi-colony Faction.OfPlayer checks in DMS (Secondary Gestation, Supply Pod spawn, Weapon Case, CanBeDormant NPCChance), DMSE_VGE_Patch (PointDefence and StartingShipVGE), DMSE (CompLandFillable, Huntdown alert cache, ImpactTimeline guard, crater hostility), and AncientCorps (SetHostileToPlayer, DisableMechs).</description>
+  <modDependencies>
+    <li>
+      <packageId>brrainz.harmony</packageId>
+      <displayName>Harmony</displayName>
+      <steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl>
+      <downloadUrl>https://github.com/pardeike/HarmonyRimWorld/releases/latest</downloadUrl>
+    </li>
+  </modDependencies>
+  <loadAfter>
+    <li>brrainz.harmony</li>
+    <li>Ludeon.RimWorld</li>
+    <li>Rimworld.Multiplayer</li>
+    <li>AOBA.Framework</li>
+    <li>Aoba.Exosuit.Framework</li>
+    <li>Aoba.DeadManSwitch.Core</li>
+    <li>Aoba.DeadManSwitch.Expedition</li>
+    <li>Aoba.DeadManSwitch.AncientCorps</li>
+    <li>Cephalopod.DeadManSwitch.Synthriada</li>
+  </loadAfter>
+</ModMetaData>

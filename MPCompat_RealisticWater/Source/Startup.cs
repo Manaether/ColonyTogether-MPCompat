@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using HarmonyLib;
 using RimWorld;
 using RimworldMultiplayer.Api;
@@ -39,7 +40,19 @@ namespace MPCompat_RealisticWater
         private static FieldInfo dirtyCellsField;
         private static FieldInfo suppressingDirtyField;
         private static FieldInfo mapRemovedField;
-        private static FieldInfo activeGlobalsMapField;
+        private static FieldInfo bedTexField;
+        private static FieldInfo anyRiverField;
+        private static FieldInfo floodFlowField;
+
+        // A failed GPU upload must not trigger an endless build loop.
+        private sealed class Recovery
+        {
+            public bool Attempted;
+            public bool Warned;
+            public float RetryAfter;
+        }
+
+        private static readonly ConditionalWeakTable<MapComponent, Recovery> recoveries = new();
         private static FieldInfo mapDrawerMapField;
 
         private static MethodInfo markDirtyMethod;
@@ -108,7 +121,9 @@ namespace MPCompat_RealisticWater
             dirtyCellsField = AccessTools.Field(mapCompType, "dirtyCells");
             suppressingDirtyField = AccessTools.Field(mapCompType, "suppressingDirty");
             mapRemovedField = AccessTools.Field(mapCompType, "mapRemoved");
-            activeGlobalsMapField = AccessTools.Field(mapCompType, "activeGlobalsMap");
+            bedTexField = AccessTools.Field(mapCompType, "bed");
+            anyRiverField = AccessTools.Field(mapCompType, "anyRiver");
+            floodFlowField = AccessTools.Field(mapCompType, "prevHasFlowFlood");
             mapDrawerMapField = AccessTools.Field(typeof(MapDrawer), "map");
 
             markDirtyMethod = AccessTools.Method(mapCompType, "MarkDirty", Type.EmptyTypes);
@@ -268,6 +283,7 @@ namespace MPCompat_RealisticWater
         {
             if (component is MapComponent mc && mapCompType.IsInstanceOfType(mc))
             {
+                recoveries.Remove(mc);
                 ForceFullRebuild(mc);
             }
         }
@@ -294,11 +310,7 @@ namespace MPCompat_RealisticWater
             lastBuildField.SetValue(comp, ForceBuildTime);
             globalsDirtyField.SetValue(comp, true);
 
-            if (activeGlobalsMapField != null && ReferenceEquals(activeGlobalsMapField.GetValue(null), comp))
-            {
-                activeGlobalsMapField.SetValue(null, null);
-            }
-
+            // Native wet-to-dry cleanup needs the previous global owner.
             markDirtyMethod.Invoke(comp, null);
         }
 
@@ -317,6 +329,8 @@ namespace MPCompat_RealisticWater
             if (dirtyCells.Add(index))
             {
                 dirtyField.SetValue(comp, true);
+                if (recoveries.TryGetValue(comp, out var state))
+                    state.Attempted = false;
             }
         }
 
@@ -325,18 +339,52 @@ namespace MPCompat_RealisticWater
             return mapRemovedField != null && (bool)mapRemovedField.GetValue(comp);
         }
 
+        private static bool Missing(MapComponent comp, FieldInfo field)
+        {
+            if (field == null)
+                return false;
+            var tex = field.GetValue(comp) as Texture2D;
+            return tex == null || (comp.map != null &&
+                (tex.width != comp.map.Size.x || tex.height != comp.map.Size.z));
+        }
+
         private static bool IsCoreTextureMissing(MapComponent comp)
         {
-            if (fieldTexField.GetValue(comp) as UnityEngine.Object == null)
-                return true;
+            // PaintAndIceCore releases flow for still water and keeps it during floods.
+            bool needsFlow = anyRiverField?.GetValue(comp) is true || floodFlowField?.GetValue(comp) is true;
+            return Missing(comp, fieldTexField) || Missing(comp, cellsTexField)
+                || Missing(comp, bedTexField) || (needsFlow && Missing(comp, flowTexField));
+        }
 
-            if (flowTexField != null && flowTexField.GetValue(comp) as UnityEngine.Object == null)
-                return true;
+        private static void CheckRecovery(MapComponent comp, float now)
+        {
+            if (buildJobField?.GetValue(comp) != null || (bool)dirtyField.GetValue(comp)
+                || hasBuiltOnceField?.GetValue(comp) is false)
+                return;
 
-            if (cellsTexField != null && cellsTexField.GetValue(comp) as UnityEngine.Object == null)
-                return true;
+            if (!(bool)anyWaterField.GetValue(comp) || !IsCoreTextureMissing(comp))
+            {
+                if (recoveries.Remove(comp))
+                    globalsDirtyField.SetValue(comp, true);
+                return;
+            }
 
-            return false;
+            var state = recoveries.GetOrCreateValue(comp);
+            if (now < state.RetryAfter)
+                return;
+            if (state.Attempted)
+            {
+                if (!state.Warned)
+                {
+                    state.Warned = true;
+                    Log.Warning($"[MPCompat_RealisticWater] Water textures still incomplete on map {comp.map.uniqueID} after rebuild. Waiting for terrain or replica changes.");
+                }
+                return;
+            }
+
+            state.Attempted = true;
+            state.RetryAfter = now + 5f;
+            ForceFullRebuild(comp);
         }
 
         private static bool Unblend_Prefix()
@@ -361,12 +409,7 @@ namespace MPCompat_RealisticWater
                 lastBuildField.SetValue(__instance, ForceBuildTime);
             }
 
-            if ((bool)anyWaterField.GetValue(__instance)
-                && (buildJobField == null || buildJobField.GetValue(__instance) == null)
-                && IsCoreTextureMissing(__instance))
-            {
-                ForceFullRebuild(__instance);
-            }
+            CheckRecovery(__instance, Time.realtimeSinceStartup);
         }
 
         private static void MapComponentUpdate_Finalizer(bool __state)
@@ -389,7 +432,7 @@ namespace MPCompat_RealisticWater
 
             bool hasBuilt = hasBuiltOnceField != null && (bool)hasBuiltOnceField.GetValue(__instance);
             bool needsRecovery = (bool)anyWaterField.GetValue(__instance)
-                && (fieldTexField.GetValue(__instance) as UnityEngine.Object == null);
+                && IsCoreTextureMissing(__instance);
 
             if (!hasBuilt || needsRecovery)
             {

@@ -2,7 +2,7 @@
   "mod": "Achtung!",
   "workshop": "730936602",
   "status": "partial",
-  "covers": "Routes Achtung! forced-work lightning-bolt orders (including radius drag and auto-undrafting drafted pawns before applying forced work) and draft-state changes (opposite-draft FloatMenu commands chained after host draft confirmation, Alt+drag drafting, and Escape cancel-drafting) through validated RimworldMultiplayer.Api host actions with per-pawn ControlRefusal, multi-colony ColonyScope, deterministic host-only target expansion/contraction, immediate ForcedWork WorldComponent sync (SendNow), and client Pawn_AchtungThinker replica refresh.",
-  "missing": "Not yet qualified on a 3-seat (host + guest + observer) live run with save/reload and late join.",
+  "covers": "Routes Achtung! forced-work lightning-bolt orders (including map-bound radius drag, host eligibility rechecks and draft restoration on failure) and draft-state changes (opposite-draft FloatMenu commands chained after host draft confirmation, Alt+drag drafting, and Escape cancel-drafting) through validated RimworldMultiplayer.Api host actions with per-pawn ControlRefusal, multi-colony ColonyScope, deterministic host-only target expansion/contraction, immediate ForcedWork WorldComponent sync (SendNow), and client Pawn_AchtungThinker replica refresh. Preserves started and cancelled flags across saves. Enables native eligibility checks for Clean Room, Fight Fire and portal entry with host actions for local menus.",
+  "missing": "Movement uses ColonyTogether ordered jobs. Host simulation settings remain authoritative. Client settings and menu previews can differ. Not yet qualified on a 3-seat (host + guest + observer) live run with save/reload and late join.",
   "packageId": "mpcompat.achtung"
 }

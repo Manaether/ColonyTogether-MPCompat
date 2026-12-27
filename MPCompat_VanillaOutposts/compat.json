@@ -1,0 +1,8 @@
+{
+  "mod": "Vanilla Outposts Expanded",
+  "workshop": "2688941031",
+  "status": "partial",
+  "covers": "Defers Outpost.ExposeData RecachePawnTraits until PostLoadIniter.DoAllPostLoadInits finishes so pawn genes/skills cross-refs and Outpost_ChooseResult.choice are resolved before IsCapable runs (eliminating server load NREs and client baseline-log sync warnings, and avoiding RecachePawnTraits during Saving/GenericWorld sweeps); opens Dialog_CreateCamp locally on clients and relays outpost creation directly to the host via RimworldMultiplayer.Api.v11 with checks against the original tile, caravan membership and selected inventory.",
+  "missing": "Client-only Dev: Produce now / DEV: Generate gizmos (gated by host DebugSettings.ShowDevGizmos) and OutpostsMod.Settings sync between client and server.",
+  "packageId": "mpcompat.vanillaoutposts"
+}

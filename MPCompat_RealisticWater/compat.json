@@ -1,8 +1,8 @@
 {
   "mod": "Realistic Water",
   "workshop": "3836456822",
-  "status": "full",
-  "covers": "Marks MapComponent_Rivers client render/build state fields and ActiveHostMap as local via RimworldMultiplayer.Api v11 so ColonyTogether GenericModUnsaved never overwrites client water state from the server; triggers a clean local water rebuild on replica load and missing-texture recovery; forwards client terrain updates into dirtyCells; keeps Unblend host-only.",
-  "missing": "",
+  "status": "partial",
+  "covers": "Marks MapComponent_Rivers client render/build state fields and ActiveHostMap as local via RimworldMultiplayer.Api v11 so ColonyTogether GenericModUnsaved never overwrites client water state from the server; triggers a clean local water rebuild on replica load and bounded recovery of missing or incorrectly sized field, cell, bed and river or flood flow textures; forwards client terrain updates into dirtyCells; keeps Unblend host-only.",
+  "missing": "Live river shading, map transitions and flood recovery still require visual testing.",
   "packageId": "mpcompat.realisticwater"
 }

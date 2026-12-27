@@ -1,0 +1,24 @@
+<Solution>
+  <Project Path="MPCompat_Achtung/Source/MPCompat_Achtung.csproj" />
+  <Project Path="MPCompat_DeadManSwitch/Source/MPCompat_DeadManSwitch.csproj" />
+  <Project Path="MPCompat_LfsAnimals/Source/MPCompat_LfsAnimals.csproj" />
+  <Project Path="MPCompat_LfsAssign/Source/MPCompat_LfsAssign.csproj" />
+  <Project Path="MPCompat_LfsColonistCard/Source/MPCompat_LfsColonistCard.csproj" />
+  <Project Path="MPCompat_LfsColonistPortrait/Source/MPCompat_LfsColonistPortrait.csproj" />
+  <Project Path="MPCompat_LfsCore/Source/MPCompat_LfsCore.csproj" />
+  <Project Path="MPCompat_LfsFactions/Source/MPCompat_LfsFactions.csproj" />
+  <Project Path="MPCompat_LfsHistory/Source/MPCompat_LfsHistory.csproj" />
+  <Project Path="MPCompat_LfsIdeology/Source/MPCompat_LfsIdeology.csproj" />
+  <Project Path="MPCompat_LfsInspectorTabs/Source/MPCompat_LfsInspectorTabs.csproj" />
+  <Project Path="MPCompat_LfsMainBar/Source/MPCompat_LfsMainBar.csproj" />
+  <Project Path="MPCompat_LfsNotifications/Source/MPCompat_LfsNotifications.csproj" />
+  <Project Path="MPCompat_LfsPlants/Source/MPCompat_LfsPlants.csproj" />
+  <Project Path="MPCompat_LfsQuests/Source/MPCompat_LfsQuests.csproj" />
+  <Project Path="MPCompat_LfsResearch/Source/MPCompat_LfsResearch.csproj" />
+  <Project Path="MPCompat_LfsWildlife/Source/MPCompat_LfsWildlife.csproj" />
+  <Project Path="MPCompat_LfsWork/Source/MPCompat_LfsWork.csproj" />
+  <Project Path="MPCompat_ManaOdysseyOwnClocks/Source/MPCompat_ManaOdysseyOwnClocks.csproj" />
+  <Project Path="MPCompat_RealisticWater/Source/MPCompat_RealisticWater.csproj" />
+  <Project Path="MPCompat_VanillaOutposts/Source/MPCompat_VanillaOutposts.csproj" />
+  <Project Path="MPCompat_WH40k/Source/MPCompat_WH40k.csproj" />
+</Solution>

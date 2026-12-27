@@ -28,7 +28,8 @@ namespace MPCompat_LfsFactions
             Type factionDataType = AccessTools.TypeByName("UIRethemed.Factions.FactionData");
             Type factionListType = AccessTools.TypeByName("UIRethemed.Factions.FactionList");
             Type factionsTabType = AccessTools.TypeByName("UIRethemed.Factions.FactionsTab");
-            if (factionDataType == null && factionListType == null && factionsTabType == null)
+            Type factionCentreType = AccessTools.TypeByName("UIRethemed.Factions.FactionCentre");
+            if (factionCentreType == null && factionDataType == null && factionListType == null && factionsTabType == null)
                 return;
 
             if (FactionIsPlayerGetter == null || IsOwnColonyMethod == null)
@@ -43,7 +44,7 @@ namespace MPCompat_LfsFactions
             var transpiler = new HarmonyMethod(typeof(Startup), nameof(ReplaceIsPlayer_Transpiler));
             int patchedMethods = 0;
 
-            foreach (Type type in new[] { factionDataType, factionListType, factionsTabType })
+            foreach (Type type in new[] { factionDataType, factionListType, factionsTabType, factionCentreType })
             {
                 if (type == null)
                     continue;
@@ -51,6 +52,9 @@ namespace MPCompat_LfsFactions
                 foreach (MethodInfo method in AccessTools.GetDeclaredMethods(type))
                 {
                     if (method == null || method.GetMethodBody() == null)
+                        continue;
+
+                    if (type == factionCentreType && method.Name != "BuildRelations")
                         continue;
 
                     if (!CallsIsPlayer(method))

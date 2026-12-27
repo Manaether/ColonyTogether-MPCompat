@@ -135,7 +135,7 @@ namespace MPCompat_LfsResearch
                 version: 1,
                 policy: ActionPolicy.None);
 
-            if (string.IsNullOrEmpty(queueActionId))
+            if (string.IsNullOrEmpty(queueActionId) || queueActionId.StartsWith("refused|", StringComparison.OrdinalIgnoreCase))
             {
                 Log.Error("[MPCompat_LfsResearch] Failed to register ResearchQueueAction.");
                 return;
@@ -236,6 +236,9 @@ namespace MPCompat_LfsResearch
             if (store == null)
                 return true;
 
+            // Capture the native owner before switching to any other colony.
+            if (store.EnsurePrimaryFactionId() < 0)
+                return false; // Never tick multiple colonies against the same native queue.
             int ticksGame = Find.TickManager?.TicksGame ?? 0;
             tickingColonies = true;
             try
@@ -304,6 +307,31 @@ namespace MPCompat_LfsResearch
             }
         }
 
+        private static bool CanUseDevResearch(int player)
+        {
+            // API v11 has no per-player cheat query. Check the same rule as native commands.
+            Type bridge = AccessTools.TypeByName("ColonyTogether.Bridge");
+            object host = bridge == null ? null : AccessTools.Field(bridge, "Host")?.GetValue(null);
+            if (host == null)
+                return false;
+
+            var members = AccessTools.Property(host.GetType(), "Members")?.GetValue(host) as System.Collections.IEnumerable;
+            Type access = AccessTools.TypeByName("ColonyTogether.CheatAccess");
+            if (members == null || access == null)
+                return false;
+
+            foreach (object member in members)
+            {
+                if (member == null || !Equals(AccessTools.Field(member.GetType(), "Id")?.GetValue(member), player))
+                    continue;
+
+                MethodInfo allowed = AccessTools.Method(access, "Allowed", new[] {
+                    host.GetType(), member.GetType(), typeof(Map), typeof(IntVec3?), typeof(IEnumerable<Thing>) });
+                return allowed?.Invoke(null, new object[] { host, member, null, null, Array.Empty<Thing>() }) is true;
+            }
+            return false;
+        }
+
         private static void ResearchQueueAction(int opInt, string defOrKey, int arg)
         {
             if (!Enum.IsDefined(typeof(QueueOp), opInt))
@@ -311,26 +339,23 @@ namespace MPCompat_LfsResearch
 
             var op = (QueueOp)opInt;
             int playerSlot = Multiplayer.CurrentPlayer;
-            MpPlayer caller = Multiplayer.Players.FirstOrDefault(p => p.Slot == playerSlot);
-            if (caller != null && caller.IsSpectator)
-                throw new InvalidOperationException("Spectators cannot modify research queues.");
+            MpPlayer caller = Multiplayer.Player(playerSlot);
+            if (caller == null || caller.IsSpectator)
+                throw new InvalidOperationException("A participating player is required to modify research queues.");
 
             if (op == QueueOp.DevFinish || op == QueueOp.DevResearch || op == QueueOp.DevApplyTechprint)
             {
-                if (!Prefs.DevMode)
-                    throw new InvalidOperationException("Developer research commands require Dev Mode.");
+                if (!Prefs.DevMode || !CanUseDevResearch(playerSlot))
+                    throw new InvalidOperationException("Developer research requires Dev Mode and cheat permission for this colony.");
             }
 
-            Faction colony = null;
-            if (caller != null && caller.Colony > 0 && Find.FactionManager != null)
-            {
-                colony = Find.FactionManager.AllFactionsListForReading
-                    .FirstOrDefault(f => f != null && f.IsPlayer && f.loadID == caller.Colony);
-            }
-            if (colony == null)
-            {
-                colony = Faction.OfPlayerSilentFail;
-            }
+            // ColonyTogether enters the caller's faction before invoking the action.
+            // MpPlayer.Colony identifies a settlement group, not a faction load ID.
+            Faction colony = Faction.OfPlayerSilentFail
+                ?? throw new InvalidOperationException("No colony for the research queue.");
+
+            if (!(LfsResearchColonyQueues.CurrentStore?.EnsurePrimaryFactionId() >= 0))
+                throw new InvalidOperationException("Research queue ownership is not ready.");
 
             ResearchProjectDef project = null;
             if (op != QueueOp.Clear)

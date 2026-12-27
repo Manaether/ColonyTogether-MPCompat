@@ -2,7 +2,7 @@
   "mod": "[LFS] UI Rethemed - Work",
   "workshop": "3835296643",
   "status": "partial",
-  "covers": "Routes work priority writes from Hours.Write, Hours.WriteDay, Hours.Restore, and Priorities.Rescale through a validated RimworldMultiplayer.Api host action with optimistic client-side display and rapid-click preservation. Also keeps WorkTemplate.MadeFrom local on clients.",
+  "covers": "Relays 24-hour work schedules, whole-day priorities, removal, undo and rescaling through a host action that checks the previous schedule. Pending edits are previewed locally. Also keeps WorkTemplate.MadeFrom local on clients.",
   "missing": "Not yet qualified on a 3-seat (host + guest + observer) live run with save/reload and late join.",
   "packageId": "mpcompat.lfs.work"
 }

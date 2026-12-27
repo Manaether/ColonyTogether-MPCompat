@@ -3,6 +3,6 @@
   "workshop": "3854696459",
   "status": "partial",
   "covers": "Registers PlantPicker as a local window, opens PlantPicker directly on clients from Command_SetPlantToGrow.ProcessInput (preserving IsPlantAvailable and Progression: Agriculture filtering), dispatches crop changes through validated host actions (SetPlantForZones / SetPlantForThings), and updates GetPlantDefToGrow optimistically on clients.",
-  "missing": "Not yet qualified on a 3-seat (host + guest + observer) live run with save/reload and late join.",
+  "missing": "Uses internal ColonyTogether ownership checks for zone editing. Not yet qualified on a 3-seat (host + guest + observer) live run with save/reload and late join.",
   "packageId": "mpcompat.lfs.plants"
 }

@@ -13,7 +13,15 @@ namespace MPCompat_Achtung
 {
     internal static class DraftOrderSync
     {
-        private const int MaxBatchPawns = 256;
+        internal const int MaxBatchPawns = 128; // ColonyTogether ModActionValues list limit.
+
+        internal static bool ExceedsBatchLimit(int count)
+        {
+            if (count <= MaxBatchPawns)
+                return false;
+            Messages.Message($"Achtung orders are limited to {MaxBatchPawns} pawns in multiplayer. Select a smaller group.", MessageTypeDefOf.RejectInput, false);
+            return true;
+        }
 
         private static string setDraftStatusActionId;
         private static string cancelDraftingActionId;
@@ -68,7 +76,7 @@ namespace MPCompat_Achtung
                 version: 1,
                 policy: ActionPolicy.CancelNullArguments);
 
-            if (string.IsNullOrEmpty(setDraftStatusActionId) || string.IsNullOrEmpty(cancelDraftingActionId))
+            if (NativeOrders.Refused(setDraftStatusActionId) || NativeOrders.Refused(cancelDraftingActionId))
             {
                 Log.Error("[MPCompat_Achtung] Failed to register draft-state host actions.");
                 return;
@@ -199,8 +207,8 @@ namespace MPCompat_Achtung
                 pawns.Add(pawn);
                 flags.Add(originalDraft ? "1" : "0");
 
-                if (pawns.Count >= MaxBatchPawns)
-                    break;
+                if (ExceedsBatchLimit(pawns.Count))
+                    return false;
             }
 
             if (pawns.Count == 0)
@@ -254,7 +262,7 @@ namespace MPCompat_Achtung
         {
             int player = Multiplayer.CurrentPlayer;
             MpPlayer caller = Multiplayer.Player(player);
-            if (caller != null && caller.IsSpectator)
+            if (caller == null || caller.IsSpectator)
                 return false;
 
             if (pawn == null || !pawn.Spawned || pawn.Dead || pawn.Downed || pawn.drafter == null)
@@ -283,7 +291,7 @@ namespace MPCompat_Achtung
         {
             int player = Multiplayer.CurrentPlayer;
             MpPlayer caller = Multiplayer.Player(player);
-            if (caller != null && caller.IsSpectator)
+            if (caller == null || caller.IsSpectator)
                 return false;
 
             if (pawns == null || pawns.Count == 0 || pawns.Count > MaxBatchPawns || string.IsNullOrEmpty(originalFlagsCsv))
@@ -293,14 +301,13 @@ namespace MPCompat_Achtung
             if (parts.Length != pawns.Count)
                 return false;
 
+            if (Array.Exists(parts, flag => flag != "0" && flag != "1"))
+                return false;
+
             bool anyUpdated = false;
             for (int i = 0; i < pawns.Count; i++)
             {
-                string flag = parts[i];
-                if (flag != "0" && flag != "1")
-                    return false;
-
-                bool originalDraft = flag == "1";
+                bool originalDraft = parts[i] == "1";
                 Pawn pawn = pawns[i];
                 if (pawn == null || !pawn.Spawned || pawn.Dead || pawn.Downed || pawn.drafter == null)
                     continue;

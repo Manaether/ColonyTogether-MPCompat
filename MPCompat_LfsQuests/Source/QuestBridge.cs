@@ -190,23 +190,22 @@ namespace MPCompat_LfsQuests
 
         public static bool CanDismiss(Quest quest)
         {
-            if (!IsColonyFactionsActive || quest == null)
-                return true;
+            if (!HasBridge || quest == null)
+                return false;
 
             try
             {
-                if (canManageMethod != null && !canManageMethod(quest))
-                    return false;
+                // UI visibility may fall back to unfiltered. A destructive action needs a positive decision.
+                if (!colonyFactionsActiveGetter())
+                    return true;
 
-                if (mayDismissMethod != null && actingColonyGetter != null)
-                    return mayDismissMethod(quest, actingColonyGetter());
-
-                return true;
+                return canManageMethod != null && mayDismissMethod != null && actingColonyGetter != null
+                    && canManageMethod(quest) && mayDismissMethod(quest, actingColonyGetter());
             }
             catch (Exception ex)
             {
                 Log.ErrorOnce("[MPCompat_LfsQuests] Error checking quest dismiss permission: " + ex.Message, 0x4C465106);
-                return true;
+                return false;
             }
         }
     }

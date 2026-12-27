@@ -2,7 +2,7 @@
   "mod": "[LFS] UI Rethemed - Factions",
   "workshop": "3832850311",
   "status": "partial",
-  "covers": "Transpiles Faction.IsPlayer checks in FactionData, FactionList, and FactionsTab to compare against Faction.OfPlayerSilentFail during multiplayer sessions so other players' colonies appear in the factions list and relations view.",
+  "covers": "Transpiles Faction.IsPlayer checks in FactionData, FactionList, FactionsTab and FactionCentre.BuildRelations to compare against Faction.OfPlayerSilentFail during multiplayer sessions so other players' colonies appear in the factions list and relations view.",
   "missing": "Custom multi-colony diplomacy buttons from ColonyTogether's vanilla Factions tab transpiler are not yet re-drawn inside the LFS layout; not yet verified on a live multi-seat session.",
   "packageId": "mpcompat.lfs.factions"
 }

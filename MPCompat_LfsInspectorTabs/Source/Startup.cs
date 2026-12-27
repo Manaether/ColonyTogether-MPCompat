@@ -52,6 +52,9 @@ namespace MPCompat_LfsInspectorTabs
         private static MethodInfo stripTargetOfMethod;
         private static MethodInfo stripPawnOfMethod;
         private static MethodInfo stripGearMethod;
+        private static MethodInfo stripWhyNotMethod;
+        private static MethodInfo stripTakesMethod;
+        private static object everythingKind;
 
         static Startup()
         {
@@ -138,9 +141,14 @@ namespace MPCompat_LfsInspectorTabs
             stripPawnOfMethod = AccessTools.Method(gearStripType, "PawnOf", new[] { typeof(Thing) });
             stripGearMethod = AccessTools.Method(gearStripType, "Gear", new[] { typeof(Pawn) });
 
+            stripWhyNotMethod = AccessTools.Method(gearStripType, "WhyNot", new[] { typeof(Pawn) });
+            stripTakesMethod = AccessTools.Method(gearStripType, "Takes", new[] { typeof(Pawn), typeof(Thing), gearStripKindType });
+            if (Enum.IsDefined(gearStripKindType, "Everything"))
+                everythingKind = Enum.Parse(gearStripKindType, "Everything");
+
             if (stripOrderMethod == null || stripCancelMethod == null || stripOrderItemMethod == null
                 || stripCancelItemMethod == null || stripTargetOfMethod == null || stripPawnOfMethod == null
-                || stripGearMethod == null)
+                || stripGearMethod == null || stripWhyNotMethod == null || stripTakesMethod == null || everythingKind == null)
             {
                 Log.Warning("[MPCompat_LfsInspectorTabs] Expected GearStrip methods missing; strip relay was not installed.");
                 return;
@@ -230,19 +238,13 @@ namespace MPCompat_LfsInspectorTabs
 
         private static Faction ResolveCallerColony(int playerSlot)
         {
-            MpPlayer caller = Multiplayer.Players.FirstOrDefault(p => p.Slot == playerSlot);
-            if (caller != null && caller.IsSpectator)
-                throw new InvalidOperationException("Spectators cannot modify strip orders.");
+            MpPlayer caller = Multiplayer.Player(playerSlot);
+            if (caller == null || caller.IsSpectator)
+                throw new InvalidOperationException("A participating player is required to modify strip orders.");
 
-            if (caller != null && caller.Colony > 0 && Find.FactionManager != null)
-            {
-                Faction colony = Find.FactionManager.AllFactionsListForReading
-                    .FirstOrDefault(f => f != null && f.IsPlayer && f.loadID == caller.Colony);
-                if (colony != null)
-                    return colony;
-            }
-
-            return Faction.OfPlayerSilentFail;
+            // ColonyTogether has already entered the acting player's faction.
+            return Faction.OfPlayerSilentFail
+                ?? throw new InvalidOperationException("No colony for the strip order.");
         }
 
         private static void SendStripItemsNow()
@@ -264,7 +266,7 @@ namespace MPCompat_LfsInspectorTabs
                 throw new InvalidOperationException("Strip target is no longer on a map.");
 
             Faction mapOwner = target.MapHeld.ParentFaction;
-            if (mapOwner != null && mapOwner.IsPlayer && colony != null && mapOwner != colony)
+            if (mapOwner != null && mapOwner.IsPlayer && mapOwner != colony)
                 throw new InvalidOperationException("Cannot change strip orders on another colony's map.");
 
             bool previous = executingHostAction;
@@ -273,12 +275,32 @@ namespace MPCompat_LfsInspectorTabs
             {
                 using (Multiplayer.ColonyScope(colony))
                 {
+                    var pawn = stripPawnOfMethod.Invoke(null, new object[] { target }) as Pawn;
+                    if (pawn == null || !ReferenceEquals(target, stripTargetOfMethod.Invoke(null, new object[] { pawn })))
+                        throw new InvalidOperationException("Strip target has changed.");
+
+                    // A carried target still has MapHeld. Only new orders need a spawned target.
+                    if (op == OpOrder || op == OpOrderItem)
+                    {
+                        if (!target.Spawned || target.Map == null)
+                            throw new InvalidOperationException("Strip target is no longer spawned.");
+                        if (stripWhyNotMethod.Invoke(null, new object[] { pawn }) is string refusal)
+                            throw new InvalidOperationException(refusal);
+                    }
+
                     if (op == OpOrder || op == OpCancel)
                     {
                         if (!Enum.IsDefined(gearStripKindType, kindInt))
                             throw new InvalidOperationException("Invalid strip kind.");
 
                         object kind = Enum.ToObject(gearStripKindType, kindInt);
+                        if (op == OpOrder)
+                        {
+                            var currentGear = stripGearMethod.Invoke(null, new object[] { pawn }) as IEnumerable<Thing>;
+                            if (kind.ToString() == "Items" || currentGear == null || !currentGear.Any(t =>
+                                t != null && !t.Destroyed && (bool)stripTakesMethod.Invoke(null, new[] { pawn, t, kind })))
+                                throw new InvalidOperationException("No eligible gear remains for this order.");
+                        }
                         MethodInfo method = op == OpOrder ? stripOrderMethod : stripCancelMethod;
                         method.Invoke(null, new[] { target, kind });
                         return;
@@ -286,14 +308,12 @@ namespace MPCompat_LfsInspectorTabs
 
                     if (op == OpOrderItem || op == OpCancelItem)
                     {
-                        var pawn = stripPawnOfMethod.Invoke(null, new object[] { target }) as Pawn;
-                        if (pawn == null)
-                            throw new InvalidOperationException("Strip target pawn could not be resolved.");
-
                         var gear = stripGearMethod.Invoke(null, new object[] { pawn }) as IEnumerable<Thing>;
                         Thing item = gear?.FirstOrDefault(t => t != null && t.thingIDNumber == itemId);
-                        if (item == null)
+                        if (item == null || item.Destroyed)
                             throw new InvalidOperationException("Target gear item could not be found.");
+                        if (op == OpOrderItem && !(bool)stripTakesMethod.Invoke(null, new[] { pawn, item, everythingKind }))
+                            throw new InvalidOperationException("This item can no longer be stripped.");
 
                         MethodInfo method = op == OpOrderItem ? stripOrderItemMethod : stripCancelItemMethod;
                         method.Invoke(null, new object[] { pawn, item });

@@ -57,12 +57,6 @@ namespace MPCompat_LfsQuests
             Multiplayer.RegisterCompatibilityFor(typeof(Startup), TargetPackageId);
 
             QuestBridge.Init();
-            if (!QuestBridge.HasBridge)
-            {
-                Log.Warning("[MPCompat_LfsQuests] ColonyTogether quest overview bridge unavailable; hooks were not installed.");
-                return;
-            }
-
             if (!ResolveLfsMembers(
                 questListType,
                 out MethodInfo drawMethod,
@@ -88,7 +82,10 @@ namespace MPCompat_LfsQuests
                 flipDismissedMethod,
                 deleteMethod);
 
-            Log.Message("[MPCompat_LfsQuests] Quests filter and ownership hooks installed.");
+            if (QuestBridge.HasBridge)
+                Log.Message("[MPCompat_LfsQuests] Quests filter and ownership hooks installed.");
+            else
+                Log.Warning("[MPCompat_LfsQuests] Quest overview bridge unavailable. Multiplayer dismiss and delete controls are disabled.");
         }
 
         private static bool ResolveLfsMembers(
@@ -215,6 +212,19 @@ namespace MPCompat_LfsQuests
         {
             var harmony = new Harmony(HarmonyId);
 
+            var guardDismiss = new HarmonyMethod(typeof(Startup), nameof(GuardDismiss_Prefix));
+            if (dismissButtonMethod != null)
+                harmony.Patch(dismissButtonMethod, prefix: guardDismiss);
+            if (dismissMethod != null)
+                harmony.Patch(dismissMethod, prefix: guardDismiss);
+            if (flipDismissedMethod != null)
+                harmony.Patch(flipDismissedMethod, prefix: guardDismiss);
+            if (deleteMethod != null)
+                harmony.Patch(deleteMethod, prefix: new HarmonyMethod(typeof(Startup), nameof(GuardDelete_Prefix)));
+
+            if (!QuestBridge.HasBridge)
+                return;
+
             harmony.Patch(drawMethod,
                 transpiler: new HarmonyMethod(typeof(Startup), nameof(QuestListDraw_Transpiler)));
 
@@ -250,16 +260,6 @@ namespace MPCompat_LfsQuests
 
             harmony.Patch(questInfoNameGetter,
                 postfix: new HarmonyMethod(typeof(Startup), nameof(QuestInfoName_Postfix)));
-
-            var guardDismiss = new HarmonyMethod(typeof(Startup), nameof(GuardDismiss_Prefix));
-            if (dismissButtonMethod != null)
-                harmony.Patch(dismissButtonMethod, prefix: guardDismiss);
-            if (dismissMethod != null)
-                harmony.Patch(dismissMethod, prefix: guardDismiss);
-            if (flipDismissedMethod != null)
-                harmony.Patch(flipDismissedMethod, prefix: guardDismiss);
-            if (deleteMethod != null)
-                harmony.Patch(deleteMethod, prefix: new HarmonyMethod(typeof(Startup), nameof(GuardDelete_Prefix)));
         }
 
         private static string GetToggleLabel()
@@ -391,13 +391,15 @@ namespace MPCompat_LfsQuests
 
         private static bool GuardDismiss_Prefix(Quest quest)
         {
-            return !ShowOwnColonyToggle() || QuestBridge.CanDismiss(quest);
+            return !Multiplayer.InSession || QuestBridge.CanDismiss(quest);
         }
 
         private static bool GuardDelete_Prefix(ref List<Quest> quests)
         {
-            if (!ShowOwnColonyToggle() || quests == null)
+            if (!Multiplayer.InSession)
                 return true;
+            if (quests == null)
+                return false;
 
             List<Quest> allowed = quests.Where(QuestBridge.CanDismiss).ToList();
             if (allowed.Count == 0)

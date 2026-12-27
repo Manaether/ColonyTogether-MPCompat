@@ -12,6 +12,7 @@ namespace MPCompat_LfsPlants
     [StaticConstructorOnStartup]
     public static class Startup
     {
+        private const int MaxBatchSize = 128; // ModActionValues list limit
         private const long OptimisticTtlMs = 5000L;
 
         private sealed class OptimisticPlant
@@ -125,34 +126,77 @@ namespace MPCompat_LfsPlants
             Log.Message("[MPCompat_LfsPlants] Public RimworldMultiplayer.Api PlantPicker hooks installed.");
         }
 
-        private static bool IsMapAllowedForPlayer(Map map, MpPlayer player)
+        // API v11 has no zone or land permission query. Ask the same rules as native settings
+        // and designations on the host. A missing bridge never grants access to a foreign map.
+        private static class Ownership
         {
-            if (map == null || player == null || player.IsHost || player.Colony <= 0)
-                return true;
+            private static readonly MethodInfo GetData = AccessTools.PropertyGetter("ColonyTogether.ColonyProgression:Data");
+            private static readonly MethodInfo Active = AccessTools.PropertyGetter("ColonyTogether.SettlementData:Active");
+            private static readonly MethodInfo MapFaction = AccessTools.Method("ColonyTogether.ColonyFactions:MapFaction");
+            private static readonly MethodInfo ColonyOf = AccessTools.Method("ColonyTogether.ColonyFactions:ColonyOf");
+            private static readonly MethodInfo Allows = AccessTools.Method("ColonyTogether.SettlementData:Allows");
+            private static readonly MethodInfo Permits = AccessTools.Method("ColonyTogether.OwnershipRule:Permits");
+            private static readonly MethodInfo TargetRule = AccessTools.Method("ColonyTogether.OwnershipRule:MaySet");
 
-            bool sawOther = false;
-            foreach (Pawn pawn in map.mapPawns.FreeColonistsSpawned)
+            internal static bool Allowed(Map map, MpPlayer player, Zone zone)
             {
-                int colony = Multiplayer.ThingColony(pawn);
-                if (colony == player.Colony || colony == 0)
-                    return true;
-                if (colony > 0)
-                    sawOther = true;
-            }
+                if (map == null || player == null || player.IsSpectator || !Find.Maps.Contains(map))
+                    return false;
 
-            if (!sawOther && map.listerBuildings != null)
-            {
-                foreach (Building building in map.listerBuildings.allBuildingsColonist)
+                // ColonyTogether enters the acting player's faction before invoking the action.
+                Faction acting = Faction.OfPlayerSilentFail;
+                if (acting == null)
+                    return false;
+
+                Faction owner = MapFaction?.Invoke(null, new object[] { map }) as Faction ?? map.ParentFaction;
+                int actor = player.Colony;
+                object data = GetData?.Invoke(null, null);
+                // A zero settlement slot is normal only when separate settlements are disabled.
+                if (actor <= 0 && data != null && Active?.Invoke(data, null) is true)
+                    return false;
+                if (owner?.def?.isPlayer == true)
                 {
-                    int colony = Multiplayer.ThingColony(building);
-                    if (colony == player.Colony || colony == 0)
-                        return true;
-                    if (colony > 0)
-                        sawOther = true;
+                    if (owner != acting && !Shared(data, actor, owner, "Zones"))
+                        return false;
                 }
+                else if (actor > 0 && !HasPresence(map, acting))
+                {
+                    return false;
+                }
+
+                // Thing growers have already passed ControlRefusal.
+                if (zone == null || actor <= 0)
+                    return true;
+                return data != null && TargetRule?.Invoke(null, new object[]
+                    { data, actor, "zone", map.uniqueID, zone.ID })?.ToString() == "None";
             }
 
-            return !sawOther;
+            private static bool HasPresence(Map map, Faction acting)
+            {
+                foreach (Pawn pawn in map.mapPawns.FreeColonistsSpawned)
+                    if (pawn.Faction == acting)
+                        return true;
+                foreach (Building building in map.listerBuildings.allBuildingsColonist)
+                    if (building.Faction == acting)
+                        return true;
+                return false;
+            }
+
+            private static bool Shared(object data, int actor, Faction owner, string grant)
+            {
+                if (data == null || actor <= 0 ||
+                    ColonyOf?.Invoke(null, new object[] { data, owner }) is not int other || other <= 0)
+                    return false;
+
+                if (Allows?.Invoke(data, new object[] { actor, other }) is true)
+                    return true;
+
+                if (Permits?.GetParameters() is not { Length: 4 } parameters)
+                    return false;
+                Type flags = parameters[3].ParameterType;
+                return flags?.IsEnum == true && Enum.TryParse(flags, grant, out object right)
+                    && Permits.Invoke(null, new object[] { data, actor, other, right }) is true;
+            }
         }
 
         private static void CheckRoofWarning(IPlantToGrowSettable settable, ThingDef plantDef, ref bool warnedRoof)
@@ -178,59 +222,75 @@ namespace MPCompat_LfsPlants
         {
             int slot = Multiplayer.CurrentPlayer;
             MpPlayer player = Multiplayer.Player(slot);
-            if (player != null && player.IsSpectator)
+            if (player == null || player.IsSpectator)
                 throw new InvalidOperationException("Spectators cannot change growing zone crops.");
 
             if (plantDef?.plant == null)
                 throw new InvalidOperationException("Invalid plant definition.");
 
-            bool warnedRoof = false;
+            if (zones == null || zones.Count == 0 || zones.Count > MaxBatchSize)
+                throw new InvalidOperationException("Invalid growing zone batch.");
+
             foreach (Zone zone in zones)
             {
-                if (!(zone is IPlantToGrowSettable settable) || zone.Map == null)
-                    continue;
+                if (zone is not IPlantToGrowSettable settable || zone.Map == null
+                    || !zone.Map.zoneManager.AllZones.Contains(zone))
+                    throw new InvalidOperationException("Growing zone is no longer available.");
 
-                if (!IsMapAllowedForPlayer(zone.Map, player))
+                if (!Ownership.Allowed(zone.Map, player, zone))
                     throw new InvalidOperationException("This growing zone belongs to another colony.");
 
-                bool isAvailable = false;
-                Multiplayer.AsPlayer(slot, () => isAvailable = Command_SetPlantToGrow.IsPlantAvailable(plantDef, zone.Map));
-                if (!PlantUtility.CanSowOnGrower(plantDef, settable) || !isAvailable)
-                    continue;
-
-                settable.SetPlantDefToGrow(plantDef);
-                Multiplayer.AsPlayer(slot, () => CheckRoofWarning(settable, plantDef, ref warnedRoof));
+                ValidateCrop(settable, plantDef);
             }
+
+            ApplyCrop(zones, plantDef, slot);
         }
 
         private static void SetPlantForThingsAction(List<Thing> things, ThingDef plantDef)
         {
             int slot = Multiplayer.CurrentPlayer;
             MpPlayer player = Multiplayer.Player(slot);
-            if (player != null && player.IsSpectator)
+            if (player == null || player.IsSpectator)
                 throw new InvalidOperationException("Spectators cannot change plant grower crops.");
 
             if (plantDef?.plant == null)
                 throw new InvalidOperationException("Invalid plant definition.");
 
-            bool warnedRoof = false;
+            if (things == null || things.Count == 0 || things.Count > MaxBatchSize)
+                throw new InvalidOperationException("Invalid plant grower batch.");
+
             foreach (Thing thing in things)
             {
-                if (thing == null)
-                    continue;
+                if (thing is not IPlantToGrowSettable settable || !thing.Spawned || thing.Map == null)
+                    throw new InvalidOperationException("Plant grower is no longer available.");
 
                 string refusal = Multiplayer.ControlRefusal(slot, thing);
                 if (refusal.Length != 0)
                     throw new InvalidOperationException(refusal);
 
-                if (!(thing is IPlantToGrowSettable settable) || thing.MapHeld == null)
-                    continue;
+                if (!Ownership.Allowed(thing.Map, player, null))
+                    throw new InvalidOperationException("This grower belongs to another colony.");
 
-                bool isAvailable = false;
-                Multiplayer.AsPlayer(slot, () => isAvailable = Command_SetPlantToGrow.IsPlantAvailable(plantDef, thing.MapHeld));
-                if (!PlantUtility.CanSowOnGrower(plantDef, settable) || !isAvailable)
-                    continue;
+                ValidateCrop(settable, plantDef);
+            }
 
+            ApplyCrop(things, plantDef, slot);
+        }
+
+        private static void ValidateCrop(IPlantToGrowSettable settable, ThingDef plantDef)
+        {
+            if (!PlantUtility.CanSowOnGrower(plantDef, settable)
+                || !Command_SetPlantToGrow.IsPlantAvailable(plantDef, settable.Map))
+                throw new InvalidOperationException("This crop cannot be grown here.");
+        }
+
+        private static void ApplyCrop<T>(List<T> batch, ThingDef plantDef, int slot)
+        {
+            // Validate every member first so a rejected batch has no partial changes to roll back.
+            bool warnedRoof = false;
+            foreach (T item in batch)
+            {
+                var settable = (IPlantToGrowSettable)(object)item;
                 settable.SetPlantDefToGrow(plantDef);
                 Multiplayer.AsPlayer(slot, () => CheckRoofWarning(settable, plantDef, ref warnedRoof));
             }
@@ -360,49 +420,45 @@ namespace MPCompat_LfsPlants
                     optimisticPlants.Remove(expired[i]);
             }
 
+            var pending = new OptimisticPlant { Plant = plantDef, ExpiresAtMs = expiresAt };
             foreach (IPlantToGrowSettable settable in settables)
             {
-                if (settable == null) continue;
-
-                optimisticPlants[settable] = new OptimisticPlant
-                {
-                    Plant = plantDef,
-                    ExpiresAtMs = expiresAt
-                };
-
                 if (settable is Zone z)
                     zones.Add(z);
                 else if (settable is Thing t)
                     things.Add(t);
+                else
+                    continue;
+                optimisticPlants[settable] = pending;
             }
 
-            if (zones.Count > 0)
+            foreach (List<Zone> batch in Batches(zones))
             {
                 Multiplayer.RequestAction(
                     setPlantForZonesActionId,
                     1,
-                    new object[] { zones, plantDef },
+                    new object[] { batch, plantDef },
                     (status, _, reason) =>
                     {
                         if (status == ActionStatus.Rejected || status == ActionStatus.Faulted)
                         {
-                            ClearOptimistic(zones, plantDef, expiresAt);
+                            ClearOptimistic(batch, pending);
                             Log.Warning("[MPCompat_LfsPlants] Zone plant change refused: " + reason);
                         }
                     });
             }
 
-            if (things.Count > 0)
+            foreach (List<Thing> batch in Batches(things))
             {
                 Multiplayer.RequestAction(
                     setPlantForThingsActionId,
                     1,
-                    new object[] { things, plantDef },
+                    new object[] { batch, plantDef },
                     (status, _, reason) =>
                     {
                         if (status == ActionStatus.Rejected || status == ActionStatus.Faulted)
                         {
-                            ClearOptimistic(things, plantDef, expiresAt);
+                            ClearOptimistic(batch, pending);
                             Log.Warning("[MPCompat_LfsPlants] Grower plant change refused: " + reason);
                         }
                     });
@@ -413,13 +469,19 @@ namespace MPCompat_LfsPlants
                 TutorSystem.Notify_Event(eventKey);
         }
 
-        private static void ClearOptimistic<T>(List<T> items, ThingDef plantDef, long expiresAt)
+        private static IEnumerable<List<T>> Batches<T>(List<T> items)
+        {
+            for (int i = 0; i < items.Count; i += MaxBatchSize)
+                yield return items.GetRange(i, Math.Min(items.Count - i, MaxBatchSize));
+        }
+
+        private static void ClearOptimistic<T>(List<T> items, OptimisticPlant pending)
         {
             for (int i = 0; i < items.Count; i++)
             {
                 if (items[i] is IPlantToGrowSettable settable
                     && optimisticPlants.TryGetValue(settable, out OptimisticPlant cur)
-                    && cur.Plant == plantDef && cur.ExpiresAtMs == expiresAt)
+                    && ReferenceEquals(cur, pending))
                 {
                     optimisticPlants.Remove(settable);
                 }

@@ -15,6 +15,7 @@ namespace MPCompat_LfsColonistCard
         private const string TargetPackageId = "LazyFridayStudio.UIRethemed.ColonistCard";
 
         private static MethodInfo policyOfMethod;
+        [ThreadStatic] private static Pawn policyPawn;
 
         static Startup()
         {
@@ -44,8 +45,26 @@ namespace MPCompat_LfsColonistCard
             }
 
             var harmony = new Harmony(HarmonyId);
+            // The inspected pawn can differ from the map selection.
+            Type menu = AccessTools.TypeByName("UIRethemed.ColonistCard.PolicyMenu");
+            MethodInfo sections = menu == null ? null : AccessTools.DeclaredMethod(menu, "Sections", new[] { typeof(Pawn), typeof(string) });
+            if (sections != null)
+                harmony.Patch(sections,
+                    prefix: new HarmonyMethod(typeof(Startup), nameof(Sections_Prefix)),
+                    finalizer: new HarmonyMethod(typeof(Startup), nameof(Sections_Finalizer)));
             harmony.Patch(allMethod, postfix: new HarmonyMethod(typeof(Startup), nameof(All_Postfix)));
             Log.Message("[MPCompat_LfsColonistCard] Per-colony PawnPolicies filter installed.");
+        }
+
+        private static void Sections_Prefix(Pawn __0, out Pawn __state)
+        {
+            __state = policyPawn;
+            policyPawn = __0;
+        }
+
+        private static void Sections_Finalizer(Pawn __state)
+        {
+            policyPawn = __state;
         }
 
         private static string MapPartToKind(string part)
@@ -69,7 +88,7 @@ namespace MPCompat_LfsColonistCard
             if (kind == null)
                 return;
 
-            Pawn selected = Find.Selector?.SingleSelectedThing as Pawn;
+            Pawn selected = policyPawn ?? Find.Selector?.SingleSelectedThing as Pawn;
             Policy current = (selected != null && policyOfMethod != null)
                 ? policyOfMethod.Invoke(null, new object[] { selected, part }) as Policy
                 : null;

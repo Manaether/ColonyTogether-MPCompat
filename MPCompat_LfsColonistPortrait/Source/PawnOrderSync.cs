@@ -53,7 +53,7 @@ namespace MPCompat_LfsColonistPortrait
             setDisplayOrdersActionId = Multiplayer.RegisterAction(
                 typeof(PawnOrderSync),
                 nameof(SetPawnDisplayOrdersAction),
-                version: 1,
+                version: 2,
                 policy: ActionPolicy.CancelNullArguments);
 
             if (string.IsNullOrEmpty(setDisplayOrdersActionId))
@@ -205,8 +205,11 @@ namespace MPCompat_LfsColonistPortrait
                     + ":"
                     + newOrder.ToString(CultureInfo.InvariantCulture));
 
-                if (confirmedBatch.Count >= MaxBatchPawns)
-                    break;
+                if (confirmedBatch.Count > MaxBatchPawns)
+                {
+                    Log.Warning("[MPCompat_LfsColonistPortrait] Too many pawns to reorder in a single request.");
+                    return;
+                }
             }
 
             if (confirmedBatch.Count == 0)
@@ -222,18 +225,20 @@ namespace MPCompat_LfsColonistPortrait
             Game sentGame = Current.Game;
             Multiplayer.RequestAction(
                 setDisplayOrdersActionId,
-                1,
+                2,
                 new object[] { payload },
-                (status, _, reason) =>
+                (status, result, reason) =>
                 {
-                    if (status == ActionStatus.Completed)
+                    if (status == ActionStatus.Completed && result is string appliedIds)
                     {
                         if (!ReferenceEquals(Current.Game, sentGame) || Current.ProgramState != ProgramState.Playing)
                             return;
 
+                        var applied = new HashSet<string>(appliedIds.Split(','), StringComparer.Ordinal);
                         foreach (KeyValuePair<Pawn, int> kv in confirmedBatch)
                         {
-                            if (kv.Key != null && !kv.Key.Discarded && kv.Key.playerSettings != null)
+                            if (kv.Key != null && !kv.Key.Discarded && kv.Key.playerSettings != null
+                                && applied.Contains(kv.Key.thingIDNumber.ToString(CultureInfo.InvariantCulture)))
                             {
                                 kv.Key.playerSettings.displayOrder = kv.Value;
                             }
@@ -249,7 +254,7 @@ namespace MPCompat_LfsColonistPortrait
                 });
         }
 
-        private static void SetPawnDisplayOrdersAction(string updatesCsv)
+        private static string SetPawnDisplayOrdersAction(string updatesCsv)
         {
             int playerSlot = Multiplayer.CurrentPlayer;
             MpPlayer caller = Multiplayer.Players.FirstOrDefault(p => p.Slot == playerSlot);
@@ -286,7 +291,7 @@ namespace MPCompat_LfsColonistPortrait
                 throw new InvalidOperationException("No valid pawn order updates provided.");
 
             var visited = new HashSet<int>();
-            int updated = 0;
+            var applied = new List<string>();
             int refused = 0;
             string lastRefusal = null;
 
@@ -314,7 +319,7 @@ namespace MPCompat_LfsColonistPortrait
                 {
                     pawn.playerSettings.displayOrder = targetOrder;
                 }
-                updated++;
+                applied.Add(id.ToString(CultureInfo.InvariantCulture));
             }
 
             if (Find.Maps != null)
@@ -365,14 +370,15 @@ namespace MPCompat_LfsColonistPortrait
                 }
             }
 
-            if (updated == 0 && refused > 0)
+            if (applied.Count == 0 && refused > 0)
                 throw new InvalidOperationException(lastRefusal ?? "You cannot reorder those colonists.");
 
-            if (updated > 0)
+            if (applied.Count > 0)
             {
                 Find.ColonistBar?.MarkColonistsDirty();
                 MainTabWindowUtility.NotifyAllPawnTables_PawnsChanged();
             }
+            return string.Join(",", applied);
         }
     }
 }

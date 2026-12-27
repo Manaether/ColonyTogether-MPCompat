@@ -113,34 +113,76 @@ namespace MPCompat_LfsWildlife
             return null;
         }
 
-        private static bool IsMapAllowedForPlayer(Map map, MpPlayer player)
+        // API v11 has no zone or land permission query. Ask the same rules as native settings
+        // and designations on the host. A missing bridge never grants access to a foreign map.
+        private static class Ownership
         {
-            if (map == null || player == null || player.IsHost || player.Colony <= 0)
-                return true;
+            private static readonly MethodInfo GetData = AccessTools.PropertyGetter("ColonyTogether.ColonyProgression:Data");
+            private static readonly MethodInfo Active = AccessTools.PropertyGetter("ColonyTogether.SettlementData:Active");
+            private static readonly MethodInfo MapFaction = AccessTools.Method("ColonyTogether.ColonyFactions:MapFaction");
+            private static readonly MethodInfo ColonyOf = AccessTools.Method("ColonyTogether.ColonyFactions:ColonyOf");
+            private static readonly MethodInfo Allows = AccessTools.Method("ColonyTogether.SettlementData:Allows");
+            private static readonly MethodInfo Permits = AccessTools.Method("ColonyTogether.OwnershipRule:Permits");
+            private static readonly MethodInfo TargetRule = AccessTools.Method("ColonyTogether.OwnershipRule:MayMark");
 
-            bool sawOther = false;
-            foreach (Pawn pawn in map.mapPawns.FreeColonistsSpawned)
+            internal static bool Allowed(Map map, MpPlayer player, Pawn pawn, DesignationDef def)
             {
-                int colony = Multiplayer.ThingColony(pawn);
-                if (colony == player.Colony || colony == 0)
-                    return true;
-                if (colony > 0)
-                    sawOther = true;
-            }
+                if (map == null || player == null || player.IsSpectator || !Find.Maps.Contains(map))
+                    return false;
 
-            if (!sawOther && map.listerBuildings != null)
-            {
-                foreach (Building building in map.listerBuildings.allBuildingsColonist)
+                // ColonyTogether enters the acting player's faction before invoking the action.
+                Faction acting = Faction.OfPlayerSilentFail;
+                if (acting == null)
+                    return false;
+
+                Faction owner = MapFaction?.Invoke(null, new object[] { map }) as Faction ?? map.ParentFaction;
+                int actor = player.Colony;
+                object data = GetData?.Invoke(null, null);
+                // A zero settlement slot is normal only when separate settlements are disabled.
+                if (actor <= 0 && data != null && Active?.Invoke(data, null) is true)
+                    return false;
+                if (owner?.def?.isPlayer == true)
                 {
-                    int colony = Multiplayer.ThingColony(building);
-                    if (colony == player.Colony || colony == 0)
-                        return true;
-                    if (colony > 0)
-                        sawOther = true;
+                    if (owner != acting && !Shared(data, actor, owner, def == DesignationDefOf.Hunt ? "Hunting" : "AnimalHandling"))
+                        return false;
                 }
+                else if (actor > 0 && !HasPresence(map, acting))
+                {
+                    return false;
+                }
+
+                if (actor <= 0)
+                    return true;
+                return data != null && TargetRule?.Invoke(null, new object[]
+                    { data, actor, def.defName, map, pawn.PositionHeld })?.ToString() == "None";
             }
 
-            return !sawOther;
+            private static bool HasPresence(Map map, Faction acting)
+            {
+                foreach (Pawn pawn in map.mapPawns.FreeColonistsSpawned)
+                    if (pawn.Faction == acting)
+                        return true;
+                foreach (Building building in map.listerBuildings.allBuildingsColonist)
+                    if (building.Faction == acting)
+                        return true;
+                return false;
+            }
+
+            private static bool Shared(object data, int actor, Faction owner, string grant)
+            {
+                if (data == null || actor <= 0 ||
+                    ColonyOf?.Invoke(null, new object[] { data, owner }) is not int other || other <= 0)
+                    return false;
+
+                if (Allows?.Invoke(data, new object[] { actor, other }) is true)
+                    return true;
+
+                if (Permits?.GetParameters() is not { Length: 4 } parameters)
+                    return false;
+                Type flags = parameters[3].ParameterType;
+                return flags?.IsEnum == true && Enum.TryParse(flags, grant, out object right)
+                    && Permits.Invoke(null, new object[] { data, actor, other, right }) is true;
+            }
         }
 
         private static void SetWildlifeMarkAction(Pawn pawn, DesignationDef def, bool on)
@@ -153,11 +195,11 @@ namespace MPCompat_LfsWildlife
             if (def != DesignationDefOf.Hunt && def != DesignationDefOf.Tame)
                 throw new InvalidOperationException("Unsupported wildlife designation.");
 
-            Map map = pawn.MapHeld;
-            if (map == null || pawn.Dead || pawn.Destroyed)
+            Map map = pawn?.MapHeld;
+            if (map == null || !pawn.SpawnedOrAnyParentSpawned || pawn.Dead || pawn.Destroyed || pawn.Faction?.def?.isPlayer == true)
                 throw new InvalidOperationException("Target animal is unavailable.");
 
-            if (!IsMapAllowedForPlayer(map, player))
+            if (!Ownership.Allowed(map, player, pawn, def))
                 throw new InvalidOperationException("This map belongs to another colony.");
 
             DesignationManager dm = map.designationManager;
@@ -172,6 +214,8 @@ namespace MPCompat_LfsWildlife
                 throw new InvalidOperationException(isHunt ? "Animal cannot be hunted." : "Animal cannot be tamed.");
 
             DesignationDef opposite = isHunt ? DesignationDefOf.Tame : DesignationDefOf.Hunt;
+            if (dm.DesignationOn(pawn, opposite) != null && !Ownership.Allowed(map, player, pawn, opposite))
+                throw new InvalidOperationException("Cannot replace another colony's wildlife designation.");
             dm.TryRemoveDesignationOn(pawn, opposite);
             if (dm.DesignationOn(pawn, def) == null)
             {

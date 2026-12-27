@@ -4,11 +4,11 @@ Standalone RimWorld **1.7** multiplayer compatibility add-ons for **ColonyTogeth
 
 Each `MPCompat_*` folder is an independent, drop-in mod containing both its prebuilt `Assemblies/*.dll` and sanitized `Source/`. None of these mods take a compile-time dependency on `ColonyTogether.Prototype.dll` or `0MultiplayerAPI.dll`.
 
-## Included Mods (18)
+## Included Mods (22)
 
 | Mod Folder | `packageId` | Target Mod (Workshop) | API Mode | Summary |
 | --- | --- | --- | --- | --- |
-| `MPCompat_Achtung` | `mpcompat.achtung` | Achtung! (`730936602`) | Pure API v11 | Routes forced-work lightning-bolt orders and radius drags through a validated host action with `ControlRefusal`, `ColonyScope`, deterministic host target expansion/contraction, `SendNow`, and client replica refresh. |
+| `MPCompat_Achtung` | `mpcompat.achtung` | Achtung! (`730936602`) | Pure API v11 | Relays map-bound forced work, draft changes, thorough cleaning, firefighting and portal entry. Preserves forced-job state on reload. Movement uses ColonyTogether ordered jobs. |
 | `MPCompat_LfsAnimals` | `mpcompat.lfs.animals` | [LFS] UI Rethemed - Animals (`3831602102`) | API v11 + optional `PolicyBridge.cs` | Registers `AnimalsHelp`, `AutoSlaughterWindow`, and `RenameWindow` as local windows and filters `FoodRestrictionDatabase.AllFoodRestrictions` per colony. |
 | `MPCompat_LfsAssign` | `mpcompat.lfs.assign` | [LFS] UI Rethemed - Assign (`3852278467`) | API v11 + optional `PolicyBridge.cs` | Registers `AssignHelp` as a local window and filters apparel, food, drug, and reading `PolicyKind.Policies` lists per colony. |
 | `MPCompat_LfsColonistCard` | `mpcompat.lfs.colonistcard` | [LFS] UI Rethemed - Colonist Card (`3828206639`) | API v11 + optional `PolicyBridge.cs` | Filters `PawnPolicies.All` (`Apparel`, `Food`, `Drugs`, `Reading`) per colony while keeping the selected pawn's current policy. |
@@ -20,14 +20,20 @@ Each `MPCompat_*` folder is an independent, drop-in mod containing both its preb
 | `MPCompat_LfsInspectorTabs` | `mpcompat.lfs.inspectortabs` | [LFS] UI Rethemed - Inspector Tabs (`3825029855`) | API v11 + optional `PolicyBridge.cs` | Marks `HealthFolds` fields local, registers `GearCompareWindow` as local, relays partial `GearStrip` orders/items via a validated host action with `SendNow`, and filters `HealthTab.OpenFoodMenu` food policies per colony. |
 | `MPCompat_LfsMainBar` | `mpcompat.lfs.mainbar` | [LFS] UI Rethemed - Main Bar (`3826865706`) | API v11 + optional `ClockSpeedBridge.cs` | Registers `ButtonColorPicker`, `IconPicker`, `ScenarioWindow`, and `SearchCard` as local, displays own-colony clock speed via `ColonyClockOwnSpeed.Speed()`, and transpiles `GenDate.DaysPassed` to `DaysPassedSinceSettle`. |
 | `MPCompat_LfsNotifications` | `mpcompat.lfs.notifications` | [LFS] UI Rethemed - Notifications (`3827650605`) | API v11 + optional `NotificationBridge.cs` | Filters Letters, Messages (when `messagesWithAlerts` is enabled), Alerts, and Calendar/Due Soon events per player before LFS priority-800 GUI patches. |
-| `MPCompat_LfsPlants` | `mpcompat.lfs.plants` | [LFS] UI Rethemed - Plants (`3854696459`) | Pure API v11 | Registers `PlantPicker` as local, opens it directly on clients, dispatches zone/thing plant changes through validated host actions, and updates `GetPlantDefToGrow` optimistically. |
+| `MPCompat_LfsPlants` | `mpcompat.lfs.plants` | [LFS] UI Rethemed - Plants (`3854696459`) | API v11 + internal ownership checks | Registers `PlantPicker` as local, opens it directly on clients, dispatches zone/thing plant changes through validated host actions, and updates `GetPlantDefToGrow` optimistically. |
 | `MPCompat_LfsQuests` | `mpcompat.lfs.quests` | [LFS] UI Rethemed - Quests (`3829391880`) | API v11 + optional `QuestBridge.cs` | Adds a themed "My colony" toggle synchronized with `ColonyQuestOverview.OwnOnly`, filters tabs/counts via `ColonyQuestOverview.Visible`, appends affiliation tags, hides the stray vanilla checkbox, and guards dismiss/delete ownership. |
-| `MPCompat_LfsResearch` | `mpcompat.lfs.research` | [LFS] UI Rethemed - Research (`3856674104`) | Pure API v11 | Fixes `MultiplayerCompat.Active` pause gating, registers 6 research popup windows as local, isolates `ResearchQueue` per colony (`LfsResearchColonyQueues`), scopes host ticks, and relays all 13 `QueueActions` via a validated `ColonyScope` host action. |
-| `MPCompat_LfsWildlife` | `mpcompat.lfs.wildlife` | [LFS] UI Rethemed - Wildlife (`3828731834`) | Pure API v11 | Routes Hunt/Tame toggles in `WildlifeActions.Mark` through a validated host action, renders optimistic state in `WildlifeData.Read`, and refreshes via `WildlifeData.SetDirty`. |
-| `MPCompat_LfsWork` | `mpcompat.lfs.work` | [LFS] UI Rethemed - Work (`3835296643`) | Pure API v11 | Routes priority writes (`Hours.Write`, `Hours.WriteDay`, `Hours.Restore`, `Priorities.Rescale`) through a validated host action with optimistic client display, and keeps `WorkTemplate.MadeFrom` local. |
+| `MPCompat_LfsResearch` | `mpcompat.lfs.research` | [LFS] UI Rethemed - Research (`3856674104`) | API v11 + internal host and cheat checks | Fixes `MultiplayerCompat.Active` pause gating, registers 6 research popup windows as local, isolates `ResearchQueue` per colony (`LfsResearchColonyQueues`), scopes host ticks, and relays all 13 `QueueActions` via a validated `ColonyScope` host action. |
+| `MPCompat_LfsWildlife` | `mpcompat.lfs.wildlife` | [LFS] UI Rethemed - Wildlife (`3828731834`) | API v11 + internal ownership checks | Routes Hunt/Tame toggles in `WildlifeActions.Mark` through a validated host action, renders optimistic state in `WildlifeData.Read`, and refreshes via `WildlifeData.SetDirty`. |
+| `MPCompat_LfsWork` | `mpcompat.lfs.work` | [LFS] UI Rethemed - Work (`3835296643`) | Pure API v11 | Validates full 24-hour schedules, removal, undo and rescaling on the host. Previews pending edits locally. |
 | `MPCompat_ManaOdysseyOwnClocks` | `mpcompat.manaodyssey.ownclocks` | MANA ODYSSEY (`3846855664`) | API v11 + optional `ClockBridge.cs` | Clamps `CompManaCast` mana to `[0, MaxMana]` with non-negative elapsed ticks, repairs negative saved mana on host/SP load, and resolves per-map `OwnClocks` ticks for mana and cooldowns. |
+| `MPCompat_RealisticWater` | `mpcompat.realisticwater` | Realistic Water (`3836456822`) | Pure API v11 | Keeps rendering caches local and repairs missing or incorrectly sized client textures. Flow is optional outside rivers and floods. |
+| `MPCompat_DeadManSwitch` | `mpcompat.deadmanswitch` | The Dead Man's Switch (`3819799478`) | API v11 | Relays lifters, permits, Exosuit and Fortified actions and scopes faction-sensitive spawns. |
+| `MPCompat_VanillaOutposts` | `mpcompat.vanillaoutposts` | Vanilla Outposts Expanded (`2688941031`) | API v11 | Defers trait recaching until post-load completes and validates camp creation on the host. |
+| `MPCompat_WH40k` | `mpcompat.wh40k` | MIM - WH40k Core (`3092884094`) | API v11 | Binds pod targeting to a single drop and relays ground and in-flight aircraft missions, crew, bills, paint and requisitions. |
 
 ## Installation (Drop-in)
+
+Use matching builds on every machine. Outpost creation uses action version 3. Achtung forced work, DMS lifter launches and renunciation, WH40k pod drops, LFS Work schedules and portrait reordering use version 2. Update the host and all clients together.
 
 1. Copy the desired `MPCompat_*` folder(s) into your RimWorld `Mods/` directory on **both the server/host and all clients**.
 2. Enable them in your load order **after**:
@@ -49,6 +55,21 @@ dotnet build MPCompat_LfsCore/Source/MPCompat_LfsCore.csproj -c Release `
 ```
 
 Each project references `lib/RimworldMultiplayer.Api.v11.dll` relatively (`..\..\lib\RimworldMultiplayer.Api.v11.dll`) and outputs directly into its mod's `Assemblies/` folder.
+
+## Regression checks
+
+Run from the repository root with .NET 10. Set `RW_GAME` to the RimWorld installation and `RW_WS` to its Steam Workshop content directory (app 294100). The probes load the installed 1.7 target assemblies and ColonyTogether, including the framework mods used by DMS and Outposts.
+
+```powershell
+dotnet build MPCompat.slnx -c Release --no-incremental
+dotnet run --project tests -c Release
+```
+
+To run only the texture cases, append `-- --water` to the second command. For a custom Steam library, supply the same MSBuild overrides to both commands as in the build example above.
+
+The harness patches the multiplayer session checks in its own process. It covers registration contracts, target bindings, selected Harmony hooks, serialized payloads and simulated state transitions. After Workshop updates, inspect changed native methods before updating expected counts. These checks do not launch the game.
+
+For live verification, use a copied save and matching builds on a dedicated host, a second colony and an observer. Compare a river at noon before and after changing maps, flood transitions and reconnect. Verify Achtung formation movement, Clean Room, Fight Fire, portal entry and saving during forced work. Verify future-hour work edits and removal across reload. Try a late drop reply, an obstructed landing and a caravan that moved after its dialog opened. Check guest permissions and UI state again after a late join.
 
 ## License
 

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>[MPCompat] Vanilla Outposts Expanded</name>
+  <author>Local Fix</author>
+  <packageId>mpcompat.vanillaoutposts</packageId>
+  <modVersion>1.0.0</modVersion>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <description>Rimworld Multiplayer compatibility add-on for Vanilla Outposts Expanded (and VOE Additional Outposts). Defers Outpost.ExposeData RecachePawnTraits until PostLoadInit completes to eliminate load-time NullReferenceExceptions and baseline-log sync warnings, and opens Dialog_CreateCamp locally while relaying outpost creation directly to the host to fix first-click refusals.</description>
+  <modDependencies>
+    <li>
+      <packageId>brrainz.harmony</packageId>
+      <displayName>Harmony</displayName>
+      <steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl>
+      <downloadUrl>https://github.com/pardeike/HarmonyRimWorld/releases/latest</downloadUrl>
+    </li>
+  </modDependencies>
+  <loadAfter>
+    <li>brrainz.harmony</li>
+    <li>Ludeon.RimWorld</li>
+    <li>Rimworld.Multiplayer</li>
+    <li>OskarPotocki.VanillaFactionsExpanded.Core</li>
+    <li>VanillaExpanded.Outposts</li>
+    <li>MrHydralisk.VOEAdditionalOutposts</li>
+  </loadAfter>
+</ModMetaData>

@@ -35,7 +35,7 @@ namespace MPCompat_LfsHistory
 
         public void RecordMapOwner(int mapId, int ownerFactionId)
         {
-            if (mapId < 0 || ownerFactionId <= 0)
+            if (mapId < 0 || ownerFactionId < 0)
                 return;
 
             if (!mapOwners.TryGetValue(mapId, out int existing) || existing != ownerFactionId)
@@ -50,7 +50,7 @@ namespace MPCompat_LfsHistory
 
         public void RecordThreatOwner(int threatId, int ownerFactionId)
         {
-            if (threatId <= 0 || ownerFactionId <= 0)
+            if (threatId <= 0 || ownerFactionId < 0)
                 return;
 
             if (!threatOwners.TryGetValue(threatId, out int existing) || existing != ownerFactionId)
@@ -85,6 +85,8 @@ namespace MPCompat_LfsHistory
                     continue;
 
                 int ownerId = map.ParentFaction.loadID;
+                if (ownerId < 0)
+                    continue;
                 if (!mapOwners.TryGetValue(map.uniqueID, out int existing) || existing != ownerId)
                 {
                     mapOwners[map.uniqueID] = ownerId;

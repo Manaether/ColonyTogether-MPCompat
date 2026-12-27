@@ -64,7 +64,13 @@ namespace MPCompat_ManaOdysseyOwnClocks
                         tickOfMap = (Func<int, int?>)Delegate.CreateDelegate(typeof(Func<int, int?>), tickOfMapMethod);
                 }
 
-                hasClocksApi = clocksType != null || viewType != null;
+                hasClocksApi = getHost != null && getWorldNow != null
+                    && clockOfMap?.IsStatic == true && clockOfMap.ReturnType == mapClockType
+                    && mapClockOn?.FieldType == typeof(bool) && !mapClockOn.IsStatic
+                    && mapClockTicks?.FieldType == typeof(int) && !mapClockTicks.IsStatic
+                    && getHasClocks != null && appliedTick != null && tickOfMap != null;
+                if (!hasClocksApi && (clocksType != null || viewType != null))
+                    Log.Warning("[MPCompat_ManaOdysseyOwnClocks] Incomplete clock API. Falling back to game ticks.");
             }
             catch (Exception ex)
             {

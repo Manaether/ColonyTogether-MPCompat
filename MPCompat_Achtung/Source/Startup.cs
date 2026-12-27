@@ -114,10 +114,10 @@ namespace MPCompat_Achtung
             forceWorkActionId = Multiplayer.RegisterAction(
                 typeof(Startup),
                 nameof(ForceWorkAction),
-                version: 1,
+                version: 2,
                 policy: ActionPolicy.CancelNullArguments);
 
-            if (string.IsNullOrEmpty(forceWorkActionId))
+            if (NativeOrders.Refused(forceWorkActionId))
             {
                 Log.Error("[MPCompat_Achtung] Failed to register ForceWorkAction.");
                 return;
@@ -246,6 +246,7 @@ namespace MPCompat_Achtung
             var harmony = new Harmony(HarmonyId);
 
             DraftOrderSync.Install(harmony);
+            NativeOrders.Install(harmony);
 
             harmony.Patch(activateForceActionMethod,
                 prefix: new HarmonyMethod(typeof(Startup), nameof(ActivateForceAction_Prefix)));
@@ -315,7 +316,8 @@ namespace MPCompat_Achtung
             int cellRadius = 0;
             WorkGiverDef def = workgiver.def;
             Action<int> onMove = radius => cellRadius = radius;
-            Action onUp = () => RequestForceWork(validPawns, def, clickedCell, cellRadius);
+            Map origin = validPawns[0].Map;
+            Action onUp = () => RequestForceWork(validPawns, origin, def, clickedCell, cellRadius);
             startDraggingMethod.Invoke(null, new object[] { validPawns[0], clickedCell, onMove, onUp });
 
             __result = true;
@@ -372,32 +374,39 @@ namespace MPCompat_Achtung
             return (bool)canForceWorkMethod.Invoke(null, new object[] { pawn, workgiver, clickedCell });
         }
 
-        private static void RequestForceWork(List<Pawn> pawns, WorkGiverDef workgiverDef, IntVec3 clickedCell, int cellRadius)
+        private static void RequestForceWork(List<Pawn> pawns, Map origin, WorkGiverDef workgiverDef, IntVec3 clickedCell, int cellRadius)
         {
             if (!Multiplayer.InSession || Multiplayer.IsHost)
                 return;
 
+            if (pawns == null || pawns.Count == 0 || DraftOrderSync.ExceedsBatchLimit(pawns.Count))
+                return;
+
             Multiplayer.RequestAction(
                 forceWorkActionId,
-                1,
-                new object[] { pawns, workgiverDef, clickedCell, cellRadius },
-                (status, _, reason) =>
+                2,
+                new object[] { pawns, origin, workgiverDef, clickedCell, cellRadius },
+                (status, result, reason) =>
                 {
-                    if (status == ActionStatus.Rejected || status == ActionStatus.Faulted)
+                    if (status == ActionStatus.Completed && result is false)
+                    {
+                        Messages.Message("No selected pawn could start that forced work.", MessageTypeDefOf.RejectInput, false);
+                    }
+                    else if (status == ActionStatus.Rejected || status == ActionStatus.Faulted)
                     {
                         Log.Warning("[MPCompat_Achtung] Force work request refused: " + reason);
                     }
                 });
         }
 
-        private static bool ForceWorkAction(List<Pawn> pawns, WorkGiverDef workgiverDef, IntVec3 clickedCell, int cellRadius)
+        private static bool ForceWorkAction(List<Pawn> pawns, Map origin, WorkGiverDef workgiverDef, IntVec3 clickedCell, int cellRadius)
         {
             int player = Multiplayer.CurrentPlayer;
             MpPlayer caller = Multiplayer.Player(player);
-            if (caller != null && caller.IsSpectator)
+            if (caller == null || caller.IsSpectator || origin == null || !Find.Maps.Contains(origin))
                 return false;
 
-            if (pawns == null || pawns.Count == 0 || !clickedCell.IsValid)
+            if (pawns == null || pawns.Count == 0 || pawns.Count > DraftOrderSync.MaxBatchPawns || !clickedCell.IsValid)
                 return false;
 
             if (!(workgiverDef?.Worker is WorkGiver_Scanner scanner))
@@ -406,7 +415,7 @@ namespace MPCompat_Achtung
             if (GetForcedWorkInstance() == null)
                 return false;
 
-            List<Pawn> authorized = FilterAuthorizedHostPawns(player, pawns, clickedCell, out string firstRefusal);
+            List<Pawn> authorized = FilterAuthorizedHostPawns(player, pawns, origin, clickedCell, out string firstRefusal);
             if (authorized.Count == 0)
             {
                 if (!string.IsNullOrEmpty(firstRefusal))
@@ -427,14 +436,25 @@ namespace MPCompat_Achtung
                 using (Multiplayer.ColonyScope(pawn.Faction))
                 using (Multiplayer.MessagesFor(player))
                 {
-                    if (pawn.Drafted && pawn.drafter != null)
-                    {
-                        pawn.drafter.Drafted = false;
-                    }
+                    if (!CanForceWork(pawn, scanner, clickedCell))
+                        continue;
 
-                    anyApplied |= (bool)applyForceWorkMethod.Invoke(
-                        null,
-                        new object[] { pawn, scanner, clickedCell, initialExpansionCount, clampedRadius });
+                    bool wasDrafted = pawn.Drafted && pawn.drafter != null;
+                    bool applied = false;
+                    try
+                    {
+                        if (wasDrafted)
+                            pawn.drafter.Drafted = false;
+                        applied = (bool)applyForceWorkMethod.Invoke(
+                            null,
+                            new object[] { pawn, scanner, clickedCell, initialExpansionCount, clampedRadius });
+                        anyApplied |= applied;
+                    }
+                    finally
+                    {
+                        if (!applied && wasDrafted && pawn.drafter != null)
+                            pawn.drafter.Drafted = true;
+                    }
                 }
             }
 
@@ -446,13 +466,13 @@ namespace MPCompat_Achtung
             return anyApplied;
         }
 
-        private static List<Pawn> FilterAuthorizedHostPawns(int player, List<Pawn> pawns, IntVec3 clickedCell, out string firstRefusal)
+        private static List<Pawn> FilterAuthorizedHostPawns(int player, List<Pawn> pawns, Map origin, IntVec3 clickedCell, out string firstRefusal)
         {
             firstRefusal = null;
             var authorized = new List<Pawn>();
 
             IEnumerable<Pawn> candidates = pawns
-                .Where(p => p != null && p.Spawned && p.Map != null && !p.Dead && !p.Downed && clickedCell.InBounds(p.Map))
+                .Where(p => p != null && p.Spawned && p.Map == origin && !p.Dead && !p.Downed && clickedCell.InBounds(p.Map))
                 .Distinct()
                 .OrderBy(p => p.thingIDNumber);
 
@@ -490,12 +510,10 @@ namespace MPCompat_Achtung
                 ? Multiplayer.ColonyScope(pawn.Faction)
                 : null;
 
+            __state.ColonyScope = scope;
             object forcedWork = GetForcedWorkInstance();
             if (forcedWork == null)
-            {
-                __state.ColonyScope = scope;
                 return;
-            }
 
             object jobBefore = getForcedJobMethod.Invoke(forcedWork, new object[] { pawn });
             __state = new ContinueJobState

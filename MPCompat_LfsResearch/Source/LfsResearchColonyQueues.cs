@@ -40,7 +40,8 @@ namespace MPCompat_LfsResearch
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
                 projects = projects ?? new List<ResearchProjectDef>();
-                projects.RemoveAll(p => p == null || p.IsFinished);
+                // Post-load runs outside the owning colony's research scope.
+                projects.RemoveAll(p => p == null);
                 lines = lines ?? new List<ColonyQueueLine>();
                 lines.RemoveAll(l => l == null || string.IsNullOrEmpty(l.key));
                 finished = finished ?? new List<ResearchProjectDef>();
@@ -80,18 +81,39 @@ namespace MPCompat_LfsResearch
             }
         }
 
+        // ColonyTogether can scope OfPlayer to the guest before the first queue tick.
+        private static readonly MethodInfo hostOwn = AccessTools.PropertyGetter("ColonyTogether.ColonyFactions:HostOwn");
+
+        internal static int NativeOwner(Faction host, IEnumerable<Faction> factions)
+        {
+            if (host != null)
+                return host.loadID;
+
+            // Single-colony sessions may have no settlement data.
+            int only = -1;
+            if (factions != null)
+            {
+                foreach (Faction faction in factions)
+                {
+                    if (faction?.def?.isPlayer != true)
+                        continue;
+                    if (only >= 0)
+                        return -1;
+                    only = faction.loadID;
+                }
+            }
+            return only;
+        }
+
         public int EnsurePrimaryFactionId()
         {
-            if (primaryFactionId > 0)
+            if (primaryFactionId >= 0)
                 return primaryFactionId;
 
             if (Multiplayer.IsHost)
             {
-                Faction own = Faction.OfPlayerSilentFail;
-                if (own != null && own.loadID > 0)
-                {
-                    primaryFactionId = own.loadID;
-                }
+                primaryFactionId = NativeOwner(hostOwn?.Invoke(null, null) as Faction,
+                    Find.FactionManager?.AllFactionsListForReading);
             }
 
             return primaryFactionId;
@@ -103,11 +125,13 @@ namespace MPCompat_LfsResearch
                 return primaryNativeQueue;
 
             int primaryId = EnsurePrimaryFactionId();
-            if (factionId <= 0 || factionId == primaryId || primaryId <= 0)
+            if (factionId < 0 || factionId == primaryId || primaryId < 0)
                 return primaryNativeQueue;
 
             if (hydratedRevision != revision)
             {
+                // A refresh restores several colonies under one caller's research context.
+                // Only CaptureFromLive can safely filter completed projects.
                 foreach (KeyValuePair<int, object> pair in liveQueues)
                 {
                     HydrateLive(pair.Key, pair.Value);
@@ -127,7 +151,7 @@ namespace MPCompat_LfsResearch
 
         public void CaptureFromLive(int factionId, object queue)
         {
-            if (factionId <= 0 || queue == null || Startup.QueueProjectsField == null
+            if (factionId < 0 || queue == null || Startup.QueueProjectsField == null
                 || Startup.QueueOthersField == null || Startup.QueueFinishedField == null)
                 return;
 
@@ -201,7 +225,7 @@ namespace MPCompat_LfsResearch
                 projs.Clear();
                 foreach (ResearchProjectDef p in record.projects)
                 {
-                    if (p != null && !p.IsFinished)
+                    if (p != null)
                         projs.Add(p);
                 }
             }
@@ -221,7 +245,7 @@ namespace MPCompat_LfsResearch
                         lineProjs.Clear();
                         foreach (ResearchProjectDef p in line.projects)
                         {
-                            if (p != null && !p.IsFinished)
+                            if (p != null)
                                 lineProjs.Add(p);
                         }
                     }

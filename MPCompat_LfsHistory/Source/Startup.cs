@@ -496,7 +496,7 @@ namespace MPCompat_LfsHistory
             int threatId = threatIdField != null ? (int)threatIdField.GetValue(threat) : -1;
             if (threatId > 0 && LfsHistoryColonyData.TryGetThreatOwner(threatId, out int ownerId))
             {
-                if (ownerId > 0 && ownerId != own.loadID)
+                if (ownerId >= 0 && ownerId != own.loadID)
                 {
                     __result = false;
                 }
@@ -506,14 +506,14 @@ namespace MPCompat_LfsHistory
             int mapId = threatMapIdField != null ? (int)threatMapIdField.GetValue(threat) : -1;
             if (LfsHistoryColonyData.TryGetMapOwner(mapId, out ownerId))
             {
-                if (ownerId > 0 && ownerId != own.loadID)
+                if (ownerId >= 0 && ownerId != own.loadID)
                 {
                     __result = false;
                 }
                 return;
             }
 
-            if (TryInferThreatOwner(threat, threatId, own, out ownerId) && ownerId > 0 && ownerId != own.loadID)
+            if (TryInferThreatOwner(threat, threatId, own, out ownerId) && ownerId >= 0 && ownerId != own.loadID)
             {
                 __result = false;
             }
@@ -529,8 +529,12 @@ namespace MPCompat_LfsHistory
             }
 
             bool settled = threatSettledField != null && (bool)threatSettledField.GetValue(threat);
-            if (settled && threatId > 0 && inferredThreatOwners.TryGetValue(threatId, out ownerId))
-                return ownerId > 0;
+            if (settled && threatId > 0 && inferredThreatOwners.TryGetValue(threatId, out int cachedOwner))
+            {
+                // A failed dictionary lookup must not overwrite the unknown (-1) sentinel with zero.
+                ownerId = cachedOwner;
+                return ownerId >= 0;
+            }
 
             var ids = new HashSet<string>(StringComparer.Ordinal);
             CollectEntryIds(threatCreditsField, creditIdField, threat, ids);
@@ -568,7 +572,7 @@ namespace MPCompat_LfsHistory
             {
                 ownerId = own.loadID;
             }
-            else if (otherPlayerOwner > 0)
+            else if (otherPlayerOwner >= 0)
             {
                 ownerId = otherPlayerOwner;
             }
@@ -578,7 +582,7 @@ namespace MPCompat_LfsHistory
                 inferredThreatOwners[threatId] = ownerId;
             }
 
-            return ownerId > 0;
+            return ownerId >= 0;
         }
 
         private static void CollectEntryIds(FieldInfo listField, FieldInfo idField, object threat, HashSet<string> ids)
@@ -850,7 +854,7 @@ namespace MPCompat_LfsHistory
 
         private static Faction FindFactionById(int loadId)
         {
-            if (loadId <= 0 || Find.FactionManager == null)
+            if (loadId < 0 || Find.FactionManager == null)
                 return null;
 
             List<Faction> factions = Find.FactionManager.AllFactionsListForReading;

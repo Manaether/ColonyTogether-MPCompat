@@ -1,0 +1,8 @@
+{
+  "mod": "The Dead Man's Switch",
+  "workshop": "3819799478",
+  "status": "partial",
+  "covers": "Bridges supported RWMT [SyncMethod] actions in Exosuit and Fortified to RimworldMultiplayer.Api v11; relays DMS Lifter launch/landing, RewardLifter/RewardShuttle permits, CompSupplyRequest AutoDesignate/Deliver, CompSelectableRaidGroup selection menu, CompBlastScanner Ignite, QuestPart_DeviantExtraditionDemand Decide, and Occultech renunciation with confirmed project and eligibility checks. Revalidates remote permit placement on the host; relays Exosuit CompExosuitDrone.ApplyConfig, Building_EjectorBay gizmos, and Building_MaintenanceBay boarding; relays Fortified CompPaintable.RequestPaint, SubTurret target/clear/autofire/remove-weapon actions, FloatMenuOptionProvider_RepairSelf, and all 5 Fortified royal permits (CallAirSupport, CallShuttle_Custom, MechJoin, PawnJoin, Trader); keeps DMS music and pure-FX Fortified components local; fixes multi-colony Faction.OfPlayer scoping in DMS (Building_SecondaryGestation, QuestPart_SpawnSupplyPod, CompWeaponCase, CompCanBeDormant_NPCChance), DMSE_VGE_Patch (PointDefenceCompat, InterceptionRadius patch, StartingShipVGE), DMSE (CompLandFillable toggle, ScenPart_Huntdown local alert cache, ImpactTimeline host-only check, ImpactCraterUtility multi-colony hostility), and AncientCorps (AncientCorpsUltility.SetHostileToPlayer, CompUseEffect_DisableMechs).",
+  "missing": "Custom Fortified Aerocraft/Strike/Missile planning dialogs (beyond ColonyTogether's built-in FortifiedCompatibility), SubTurret ammo selector closure, and full per-colony splitting of global AncientCorps LastPilot check and DMS/DMSE huntdown timers.",
+  "packageId": "mpcompat.deadmanswitch"
+}

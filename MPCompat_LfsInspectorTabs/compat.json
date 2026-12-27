@@ -2,7 +2,7 @@
   "mod": "[LFS] UI Rethemed - Inspector Tabs",
   "workshop": "3825029855",
   "status": "compatible",
-  "covers": "Marks HealthFolds fields local via RegisterLocalField, registers GearCompareWindow as local, routes GearStrip.Order/Cancel/OrderItem/CancelItem through a validated RimworldMultiplayer.Api host action with colony map validation and immediate GearStripItems SendNow replication, and filters HealthTab.OpenFoodMenu food policies per colony via an optional ColonyPolicyVisibility bridge.",
+  "covers": "Marks HealthFolds fields local via RegisterLocalField, registers GearCompareWindow as local, routes GearStrip.Order/Cancel/OrderItem/CancelItem through a validated RimworldMultiplayer.Api host action with colony map, spawn and gear eligibility checks and immediate GearStripItems SendNow replication, and filters HealthTab.OpenFoodMenu food policies per colony via an optional ColonyPolicyVisibility bridge.",
   "missing": "Uses an optional internal reflection bridge for ColonyPolicyVisibility/ColonyPolicies because RimworldMultiplayer.Api v11 does not yet expose policy visibility query APIs; not yet verified on a live multi-seat session.",
   "packageId": "mpcompat.lfs.inspectortabs"
 }

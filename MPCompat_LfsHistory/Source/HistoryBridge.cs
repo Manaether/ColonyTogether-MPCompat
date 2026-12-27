@@ -131,7 +131,7 @@ namespace MPCompat_LfsHistory
                         continue;
 
                     int factionId = (int)siteFactionIdField.GetValue(site);
-                    if (factionId > 0)
+                    if (factionId >= 0)
                     {
                         ownerFactionId = factionId;
                         return true;
