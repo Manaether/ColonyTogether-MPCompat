@@ -3,11 +3,11 @@
   <name>[MPCompat] UI Rethemed - Colonist Portrait</name>
   <author>Local Fix</author>
   <packageId>mpcompat.lfs.colonistportrait</packageId>
-  <modVersion>1.0.0</modVersion>
+  <modVersion>1.1.0</modVersion>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
-  <description>Rimworld Multiplayer compatibility add-on for [LFS] UI Rethemed - Colonist Portrait. Keeps ColonistGroups fields local per player so host sync does not wipe portrait groups, registers popup windows as local, and routes group Draft All / Undraft All actions through a validated RimworldMultiplayer.Api host action.</description>
+  <description>Rimworld Multiplayer compatibility add-on for [LFS] UI Rethemed - Colonist Portrait. Keeps personal portrait groups and personal display order by persistent player identity. Order v3 is stored on the host without writing the shared pawn displayOrder. Also relays group Draft All / Undraft All.</description>
   <modDependencies>
     <li>
       <packageId>brrainz.harmony</packageId>

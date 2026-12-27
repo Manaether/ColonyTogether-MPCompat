@@ -8,8 +8,8 @@
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <OutputPath>..\Assemblies\</OutputPath>
-    <AssemblyName>MPCompat_VanillaOutposts</AssemblyName>
-    <RootNamespace>MPCompat_VanillaOutposts</RootNamespace>
+    <AssemblyName>MPCompat_LfsPlayerPreferences</AssemblyName>
+    <RootNamespace>MPCompat_LfsPlayerPreferences</RootNamespace>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
     <GenerateDependencyFile>false</GenerateDependencyFile>
     <AllowedReferenceRelatedFileExtensions>none</AllowedReferenceRelatedFileExtensions>

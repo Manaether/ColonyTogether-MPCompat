@@ -8,3 +8,8 @@ Thumbs.db
 graphify-out/
 /tests/bin/
 /tests/obj/
+
+**/Tests/bin/
+**/Tests/obj/
+**/tests/bin/
+**/tests/obj/

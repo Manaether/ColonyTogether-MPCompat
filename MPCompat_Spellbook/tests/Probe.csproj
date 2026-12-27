@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings><Nullable>disable</Nullable></PropertyGroup><ItemGroup><Reference Include="MRK.Spellbook" HintPath="C:\Program Files (x86)\Steam\steamapps\workshop\content\294100\3727983758\1.7\Assemblies\MRK.Spellbook.dll"/>
+<Reference Include="Assembly-CSharp" HintPath="$(RimWorldDir)\Assembly-CSharp.dll"/>
+<Reference Include="UnityStubs" HintPath="$(RimWorldDir)\UnityStubs.dll"/>
+<Reference Include="0Harmony" HintPath="$(HarmonyDll)"/>
+<Reference Include="RimworldMultiplayer.Api.v11" HintPath="..\..\lib\RimworldMultiplayer.Api.v11.dll"/>
+<Reference Include="MPCompat_Spellbook" HintPath="..\Assemblies\MPCompat_Spellbook.dll"/>
+</ItemGroup></Project>

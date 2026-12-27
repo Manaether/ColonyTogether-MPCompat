@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>[MPCompat] Progression Agriculture - colony seeds</name>
+  <author>Local Fix</author>
+  <packageId>mpcompat.progressionagriculture</packageId>
+  <modVersion>1.0.0</modVersion>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <description>Stores crop unlocks by ColonyTogether ownership group; seed bundles are unlocked by the opening pawn's group. Native single-player and non-separated multiplayer behavior is preserved.</description>
+  <modDependencies>
+    <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName><steamWorkshopUrl>https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077</steamWorkshopUrl></li>
+    <li><packageId>ferny.progressionagriculture</packageId><displayName>Progression: Agriculture</displayName><steamWorkshopUrl>https://steamcommunity.com/sharedfiles/filedetails/?id=3418017359</steamWorkshopUrl></li>
+    <li><packageId>Rimworld.Multiplayer</packageId><displayName>ColonyTogether</displayName><steamWorkshopUrl>https://steamcommunity.com/sharedfiles/filedetails/?id=3825809806</steamWorkshopUrl></li>
+  </modDependencies>
+  <loadAfter><li>Ludeon.RimWorld</li><li>brrainz.harmony</li><li>Rimworld.Multiplayer</li><li>ferny.progressionagriculture</li><li>mpcompat.lfs.plants</li></loadAfter>
+</ModMetaData>

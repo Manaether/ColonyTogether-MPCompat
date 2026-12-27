@@ -2,7 +2,7 @@
   "mod": "[LFS] UI Rethemed - Colonist Portrait",
   "workshop": "3847790828",
   "status": "compatible",
-  "covers": "Marks all ColonistGroups instance fields local via RegisterLocalField so host GameComponent sync preserves each player's portrait groups/folds/hidden pawns, registers GroupNameWindow and GroupIconPicker as local windows, relays group Draft All / Undraft All, and applies portrait order updates only for pawns confirmed by the host.",
+  "covers": "Marks all ColonistGroups instance fields local via RegisterLocalField so host GameComponent sync preserves each player's portrait groups/folds/hidden pawns, registers GroupNameWindow and GroupIconPicker as local windows, relays group Draft All / Undraft All, and stores personal, host-validated portrait order by player key without shared displayOrder writes.",
   "missing": "Not yet verified on a live multi-seat session.",
   "packageId": "mpcompat.lfs.colonistportrait"
 }

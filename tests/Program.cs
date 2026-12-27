@@ -162,6 +162,7 @@ Behavior.Work();
 int matched = 0, deferred = 0;
 foreach (var dir in Directory.GetDirectories(".", "MPCompat_*"))
 {
+    if (!Directory.Exists(dir + "/Source")) continue; // XML-only compatibility patches have no C# project
     foreach (var file in Directory.GetFiles(dir + "/Source", "*.cs"))
     {
         var root = CSharpSyntaxTree.ParseText(File.ReadAllText(file)).GetRoot();
@@ -199,11 +200,6 @@ foreach (var dir in Directory.GetDirectories(".", "MPCompat_*"))
     }
 }
 Check(matched >= 40 && deferred >= 10, $"action arities and versions: {matched} direct, {deferred} indirect");
-var outposts = Mod("VanillaOutposts", "CreateCampSync");
-var orig = Assembly.LoadFrom(Path.Combine(ws, "2023507013/1.7/Assemblies/Outposts.dll")).GetType("Outposts.HarmonyPatches", true).GetMethod("AddCaravanGizmos");
-var postfix = AccessTools.Method(outposts, "AddCaravanGizmos_Postfix");
-Check(orig.IsStatic && orig.GetParameters()[1].ParameterType == typeof(Caravan) && postfix.GetParameters()[1].Name == "__1", "Outposts static parameter");
-Check(AccessTools.Method(outposts, "CreateOutpostAction").GetParameters().Length == 4, "Outposts request arity");
 var wh = Mod("WH40k", "AssaultPodAndAircraftSync");
 var mim = Assembly.LoadFrom(Path.Combine(ws, "3092884094/1.7/Assemblies/MIM40kFactions1.6.dll"));
 var enqueue = mim.GetType("MIM40kFactions.GameComponent_AssaultPodDrops", true).GetMethod("Enqueue");
@@ -260,22 +256,10 @@ Check(ReferenceEquals(primary, Get(0)) && !ReferenceEquals(other, primary) && Li
 projects.Clear(); AccessTools.Field(store, "revision").SetValue(instance, 2);
 Check(ListOf(Get(3)).Count == 0, "queue refresh after revision");
 
-var caravan = (Caravan)Dummy(typeof(Caravan));
-var command = (Command_Action)Dummy(typeof(Command_Action));
-command.action = () => { };
-command.defaultLabel = "create";
-AccessTools.Field(outposts, "createLabel").SetValue(null, "create");
-var harmony = new Harmony("isolated.outposts.check");
-harmony.Patch(AccessTools.Method(typeof(TestStub), "StaticGizmos"), postfix: new HarmonyMethod(postfix));
-var results = TestStub.StaticGizmos(new Gizmo[] { command }, caravan).ToArray();
-var tags = (ConditionalWeakTable<Command_Action, Caravan>)AccessTools.Field(outposts, "createGizmoCaravans").GetValue(null);
-Check(results.Single() == command && tags.TryGetValue(command, out var actualCaravan) && actualCaravan == caravan, "Harmony static caravan gizmo tagging");
 var aircraft = AccessTools.Method(wh, "BuildAircraftArrival");
 Check(aircraft.Invoke(null, new object[] { null, 4, null, IntVec3.Invalid, IntVec3.Invalid, 0, 0 }) is TransportersArrivalAction_FormCaravan && aircraft.Invoke(null, new object[] { null, 5, null, IntVec3.Invalid, IntVec3.Invalid, 0, 0 }) == null, "WH40k caravan arrival without map target");
 class TestStub
 {
     public static bool Session, Host;
     public static bool Offline(MethodBase __originalMethod, ref bool __result) { __result = Session && (__originalMethod.Name == "get_InSession" || (Host && __originalMethod.Name == "get_IsHost")); return false; }
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    public static IEnumerable<Gizmo> StaticGizmos(IEnumerable<Gizmo> gizmos, Caravan __instance) { foreach (var gizmo in gizmos) yield return gizmo; }
 }

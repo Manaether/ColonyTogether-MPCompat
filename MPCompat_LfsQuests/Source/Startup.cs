@@ -21,6 +21,7 @@ namespace MPCompat_LfsQuests
         private const string FallbackLabel = "My colony";
         private const string ToggleTooltip = "Show only quests belonging to your colony and shared quests.";
 
+        private static readonly System.WeakReference<Game> initializedFilter = new System.WeakReference<Game>(null);
         private static MethodInfo corePanelMethod;
         private static readonly MethodInfo AddToolsWidthMethod = AccessTools.Method(
             typeof(Startup),
@@ -225,6 +226,11 @@ namespace MPCompat_LfsQuests
             if (!QuestBridge.HasBridge)
                 return;
 
+            // QuestData gathers the pages and counts before the title-bar toggle is drawn.
+            MethodInfo refresh = AccessTools.Method(pageOfMethod.DeclaringType, "Refresh", Type.EmptyTypes);
+            if (refresh != null)
+                harmony.Patch(refresh, prefix: new HarmonyMethod(typeof(Startup), nameof(QuestDataRefresh_Prefix)));
+
             harmony.Patch(drawMethod,
                 transpiler: new HarmonyMethod(typeof(Startup), nameof(QuestListDraw_Transpiler)));
 
@@ -272,6 +278,24 @@ namespace MPCompat_LfsQuests
         private static bool ShowOwnColonyToggle()
         {
             return Multiplayer.InSession && QuestBridge.IsColonyFactionsActive;
+        }
+
+        private static void QuestDataRefresh_Prefix()
+        {
+            InitializeFilter(Current.Game);
+        }
+
+        private static void InitializeFilter(Game game)
+        {
+            if (game == null || (initializedFilter.TryGetTarget(out var previous) && ReferenceEquals(previous, game))
+                || !ShowOwnColonyToggle())
+                return;
+
+            // ColonyQuestOverview resets OwnOnly when Current.Game changes. Allow a
+            // manual toggle to persist across refreshes and reopening the same tab.
+            initializedFilter.SetTarget(game);
+            if (!QuestBridge.OwnOnly)
+                QuestBridge.OwnOnly = true;
         }
 
         private static float AddOwnColonyToolsWidth(float existingWidth)

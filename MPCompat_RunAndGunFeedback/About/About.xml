@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>[MPCompat] RunAndGun - Toggle Feedback</name>
+  <author>Local Fix</author>
+  <packageId>mpcompat.runandgun.feedback</packageId>
+  <modVersion>1.0.0</modVersion>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <description>Shows pending RunAndGun checkbox feedback on multiplayer clients while preserving ColonyTogether's official authoritative action. No speculative pawn changes.</description>
+  <modDependencies>
+    <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName></li>
+    <li><packageId>memegoddess.runandgun</packageId><displayName>RunAndGun - Continued</displayName></li>
+    <li><packageId>Rimworld.Multiplayer</packageId><displayName>RimWorld Multiplayer</displayName></li>
+  </modDependencies>
+  <loadAfter><li>brrainz.harmony</li><li>Rimworld.Multiplayer</li><li>memegoddess.runandgun</li></loadAfter>
+</ModMetaData>

@@ -1,7 +1,6 @@
 using System.Reflection;
 using Verse;
 using RimWorld;
-using RimWorld.Planet;
 using HarmonyLib;
 
 internal static partial class Behavior
@@ -17,7 +16,6 @@ internal static partial class Behavior
         var api = Up("3352894993", "0MultiplayerAPI");
         var ex = Up("3352894993", "Exosuit");
         var fort = Up("3498575851", "Fortified");
-        var outposts = Up("2023507013", "Outposts");
         var mode = mim.GetType("MIM40kFactions.VehiclePawn.VehicleSortieMode", true);
         var install = AccessTools.Method(wh, "Install");
         var harmony = new Harmony("isolated-mission-signature");
@@ -50,12 +48,6 @@ internal static partial class Behavior
             }
         }
 
-        var camp = Mod("VanillaOutposts", "CreateCampSync");
-        var ctor = AccessTools.Constructor(outposts.GetType("Outposts.Dialog_CreateCamp", true), new[] { typeof(Caravan) });
-        harmony.Patch(ctor, postfix: new HarmonyMethod(camp, "DialogCreated_Postfix"));
-        Check(Harmony.GetPatchInfo(ctor).Owners.Contains(harmony.Id), "outposts dialog constructor patch");
-        Check(AccessTools.Field(outposts.GetType("Outposts.OutpostExtension", true), "CostToMake").FieldType == typeof(List<ThingDefCountClass>), "cost list type");
-        Check(AccessTools.Method(camp, "CreateOutpostAction").GetParameters().Length == 4, "outpost action");
         var meta = pod.GetNestedType("PendingMeta", BindingFlags.NonPublic);
         var consume = AccessTools.Method(meta, "TryConsume");
         var field = AccessTools.Field(meta, "Ticket");

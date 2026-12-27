@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings></PropertyGroup><ItemGroup>
+<Reference Include="Assembly-CSharp" HintPath="$(RimWorldDir)\Assembly-CSharp.dll"/>
+<Reference Include="UnityStubs" HintPath="$(RimWorldDir)\UnityStubs.dll"/>
+<Reference Include="0Harmony" HintPath="$(HarmonyDll)"/>
+<Reference Include="RimworldMultiplayer.Api.v11" HintPath="..\..\lib\RimworldMultiplayer.Api.v11.dll"/>
+<Reference Include="BulletSound" HintPath="C:\Program Files (x86)\Steam\steamapps\workshop\content\294100\3806470380\1.7\Assemblies\BulletSound.dll"/>
+<Reference Include="MPCompat_BulletSounds" HintPath="..\Assemblies\MPCompat_BulletSounds.dll"/>
+</ItemGroup></Project>

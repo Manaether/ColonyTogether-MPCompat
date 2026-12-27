@@ -1,0 +1,8 @@
+{
+  "mod": "RunAndGun - Continued",
+  "workshop": "3562365100",
+  "status": "experimental",
+  "covers": "Pending client-side visual acknowledgement for the exact official ColonyTogether RunAndGun toggle RPC; authoritative host validation, request failure rollback, bounded expiry and per-pawn isolation are retained.",
+  "missing": "Requires live host/client verification. Search and Destroy uses ColonyTogether's built-in native toggle echo; Run and Hide has no toggle.",
+  "packageId": "mpcompat.runandgun.feedback"
+}

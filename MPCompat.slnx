@@ -19,6 +19,10 @@
   <Project Path="MPCompat_LfsWork/Source/MPCompat_LfsWork.csproj" />
   <Project Path="MPCompat_ManaOdysseyOwnClocks/Source/MPCompat_ManaOdysseyOwnClocks.csproj" />
   <Project Path="MPCompat_RealisticWater/Source/MPCompat_RealisticWater.csproj" />
-  <Project Path="MPCompat_VanillaOutposts/Source/MPCompat_VanillaOutposts.csproj" />
   <Project Path="MPCompat_WH40k/Source/MPCompat_WH40k.csproj" />
+  <Project Path="MPCompat_LfsPlayerPreferences/Source/MPCompat_LfsPlayerPreferences.csproj" />
+  <Project Path="MPCompat_ProgressionAgriculture/Source/MPCompat_ProgressionAgriculture.csproj" />
+  <Project Path="MPCompat_Spellbook/Source/MPCompat_Spellbook.csproj" />
+  <Project Path="MPCompat_RunAndGunFeedback/Source/MPCompat_RunAndGunFeedback.csproj" />
+  <Project Path="MPCompat_BulletSounds/Source/MPCompat_BulletSounds.csproj" />
 </Solution>

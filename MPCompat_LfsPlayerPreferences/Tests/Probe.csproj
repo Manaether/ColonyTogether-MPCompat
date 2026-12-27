@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp" HintPath="$(RimWorldDir)/Assembly-CSharp.dll"/>
+    <Reference Include="UnityStubs" HintPath="$(RimWorldDir)/UnityStubs.dll"/>
+    <Reference Include="0Harmony" HintPath="$(HarmonyDll)"/>
+    <Reference Include="RimworldMultiplayer.Api.v11" HintPath="../../lib/RimworldMultiplayer.Api.v11.dll"/>
+    <Reference Include="MPCompat_LfsPlayerPreferences" HintPath="../Assemblies/MPCompat_LfsPlayerPreferences.dll"/>
+  <Reference Include="MPCompat_LfsColonistPortrait" HintPath="../../MPCompat_LfsColonistPortrait/Assemblies/MPCompat_LfsColonistPortrait.dll"/></ItemGroup>
+</Project>

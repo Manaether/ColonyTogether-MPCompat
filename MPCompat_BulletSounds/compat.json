@@ -1,0 +1,1 @@
+{"mod":"Bullet Sounds","workshop":"3806470380","status":"experimental","covers":"Raw native camera tails carry source map/cell and Bullet Sounds local context; host nested listener-mix record suppression","missing":"Requires matched host/guest live audio tests; no new gameplay actions; CE/vehicle-specific paths not independently validated.","packageId":"mpcompat.bulletsounds"}

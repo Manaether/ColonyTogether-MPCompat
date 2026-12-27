@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework><LangVersion>latest</LangVersion><Optimize>true</Optimize>
+    <DebugType>none</DebugType><GenerateAssemblyInfo>false</GenerateAssemblyInfo><AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputPath>..\Assemblies\</OutputPath><AssemblyName>MPCompat_BulletSounds</AssemblyName><RootNamespace>MPCompat_BulletSounds</RootNamespace>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies><GenerateDependencyFile>false</GenerateDependencyFile><AllowedReferenceRelatedFileExtensions>none</AllowedReferenceRelatedFileExtensions><Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="BulletSound"><HintPath>C:\Program Files (x86)\Steam\steamapps\workshop\content\294100\3806470380\1.7\Assemblies\BulletSound.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="Assembly-CSharp"><HintPath>$(RimWorldDir)\Assembly-CSharp.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityStubs"><HintPath>$(RimWorldDir)\UnityStubs.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(HarmonyDll)</HintPath><Private>False</Private></Reference>
+    <Reference Include="RimworldMultiplayer.Api.v11"><HintPath>..\..\lib\RimworldMultiplayer.Api.v11.dll</HintPath><Private>True</Private></Reference>
+  </ItemGroup>
+</Project>

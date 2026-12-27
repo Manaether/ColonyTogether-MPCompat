@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>[MPCompat] Bullet Sounds</name><author>Local Fix</author><packageId>mpcompat.bulletsounds</packageId><modVersion>1.0.0</modVersion>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <description>Experimental context-aware replay of Bullet Sounds tails using ColonyTogether's native audio events, without shipping host listener attenuation as another sound. Requires matching versions and host/guest testing.</description>
+  <modDependencies>
+    <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName><steamWorkshopUrl>https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077</steamWorkshopUrl></li>
+    <li><packageId>senilia.bulletsounds</packageId><displayName>Bullet Sounds</displayName><steamWorkshopUrl>https://steamcommunity.com/sharedfiles/filedetails/?id=3806470380</steamWorkshopUrl></li>
+    <li><packageId>Rimworld.Multiplayer</packageId><displayName>ColonyTogether</displayName><steamWorkshopUrl>https://steamcommunity.com/sharedfiles/filedetails/?id=3825809806</steamWorkshopUrl></li>
+  </modDependencies>
+  <loadAfter><li>Ludeon.RimWorld</li><li>brrainz.harmony</li><li>Rimworld.Multiplayer</li><li>senilia.bulletsounds</li></loadAfter>
+</ModMetaData>

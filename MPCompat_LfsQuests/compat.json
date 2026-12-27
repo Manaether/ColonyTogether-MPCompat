@@ -2,7 +2,7 @@
   "mod": "[LFS] UI Rethemed - Quests",
   "workshop": "3829391880",
   "status": "partial",
-  "covers": "Adds a themed My colony toggle button in the UI Rethemed - Quests panel title bar synchronized with ColonyQuestOverview.OwnOnly, filters all quest tabs and counts via ColonyQuestOverview.Visible, displays colony/shared affiliation tags on quest names, suppresses the stray off-screen vanilla checkbox, and guards quest dismiss/delete actions by colony ownership.",
+  "covers": "Enables My colony by default for each multiplayer game, preserves manual changes when reopening the Quests tab, filters all quest tabs and counts via ColonyQuestOverview.Visible, displays colony/shared affiliation tags on quest names, suppresses the stray off-screen vanilla checkbox, and guards quest dismiss/delete actions by colony ownership.",
   "missing": "Uses an optional internal reflection bridge for ColonyQuestOverview/ColonyFactions/SharedQuests because RimworldMultiplayer.Api v11 does not yet expose quest-overview filter APIs; not yet qualified on a 3-seat live run.",
   "packageId": "mpcompat.lfs.quests"
 }

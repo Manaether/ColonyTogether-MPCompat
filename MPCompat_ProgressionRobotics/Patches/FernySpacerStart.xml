@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <!-- The tag is referenced by the Mechanitor faction with Robotics installed, but
+       absent in the standalone configuration. Preserve the reference and grant no
+       research; if a future module defines the tag, leave that definition alone. -->
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ResearchProjectTagDef[defName="FernySpacerStart"]</xpath>
+    <nomatch Class="PatchOperationAdd">
+      <xpath>Defs</xpath>
+      <value>
+        <ResearchProjectTagDef><defName>FernySpacerStart</defName></ResearchProjectTagDef>
+      </value>
+    </nomatch>
+  </Operation>
+</Patch>

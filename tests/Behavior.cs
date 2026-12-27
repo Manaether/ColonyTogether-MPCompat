@@ -36,7 +36,44 @@ internal static partial class Behavior
         Check(!Dismiss(), "quest foreign");
         Set("colonyFactionsActiveGetter", (Func<bool>)(() => false));
         Check(Dismiss(), "quest shared colony inactive");
+        var questStartup = Mod("LfsQuests", "Startup");
+        var initialize = AccessTools.Method(questStartup, "InitializeFilter").CreateDelegate<Action<Game>>();
+        var game = (Game)Dummy(typeof(Game));
+        bool ownOnly = false;
+        int writes = 0;
+        Set("ownOnlyGetter", (Func<bool>)(() => ownOnly));
+        Set("ownOnlySetter", (Action<bool>)(value => { ownOnly = value; writes++; }));
+        Set("colonyFactionsActiveGetter", (Func<bool>)(() => true));
+        initialize(game);
+        Check(writes == 0, "Single-player quest view unchanged");
+        TestStub.Session = true;
+        try
+        {
+            Set("colonyFactionsActiveGetter", (Func<bool>)(() => false));
+            initialize(game);
+            Check(writes == 0, "No quest preference until colony factions are active");
+            Set("colonyFactionsActiveGetter", (Func<bool>)(() => true));
+            initialize(game);
+            Check(ownOnly && writes == 1, "My colony starts enabled");
+            ownOnly = false;
+            initialize(game);
+            initialize(game);
+            Check(!ownOnly && writes == 1, "Reopening Quests preserves manual opt-out");
+            initialize((Game)Dummy(typeof(Game)));
+            Check(ownOnly && writes == 2, "New game restores My colony default");
+        }
+        finally
+        {
+            TestStub.Session = false;
+        }
+
         Load("3832843406/Versions/1.7/Assemblies/UIRethemedCore.dll");
+        var questData = Load("3829391880/Versions/1.7/Assemblies/UIRethemedQuests.dll").GetType("UIRethemed.Quests.QuestData", true);
+        var refresh = AccessTools.Method(questData, "Refresh", Type.EmptyTypes);
+        var questPatch = new Harmony("isolated.quests.default");
+        questPatch.Patch(refresh, prefix: new HarmonyMethod(questStartup, "QuestDataRefresh_Prefix"));
+        Check(Harmony.GetPatchInfo(refresh).Owners.Contains(questPatch.Id), "Quests default runs before page refresh");
+        questPatch.UnpatchAll(questPatch.Id);
         var fac = Load("3832850311/Versions/1.7/Assemblies/UIRethemedFactions.dll").GetType("UIRethemed.Factions.FactionCentre", true);
         var relations = AccessTools.Method(fac, "BuildRelations");
         var shim = Mod("LfsFactions", "Startup");
