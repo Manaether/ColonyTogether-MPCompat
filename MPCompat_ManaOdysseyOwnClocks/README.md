@@ -11,23 +11,23 @@
 - Repair already-negative saved mana on the host or in single player during load, never by client-side mutation.
 - Resolve the pawn's map-specific OwnClocks tick for mana and spell cooldowns when the complete native clock API is available.
 
-## Guest casting in 1.1.0
+## Native spell support in 1.2.0
 
-Mana Odyssey 1.0.5.1 stores each cast in a per-pawn table keyed by job ID. Relaying the job alone can lose the spell when the server starts it. The bundled ColonyTogether 0.63 handler skips this particular Mana Odyssey assembly.
+Mana Odyssey 1.0.5.1 stores cast context by job ID. ColonyTogether 0.63's bundled Mana Odyssey module skips the installed build during startup. Version 1.1.0 used a separate order relay, which left guests without the native visual channels.
 
-The fallback runs only for that build when the official cast hook is absent. The guest aims locally from the normal button or Spellbook. The server checks the acting player, pawn, map, learned spell or equipped artefact, ability to cast and targets, then calls the native order method once. The server owns the job and spell context. Invalid orders report a reason to the requester. A successful order can still be interrupted in play.
-
-The fallback leaves forged spells and developer previews alone. It does not implement held-spell steering, visual replication or the other bundled multiplayer features. Check for “Guest spell orders enabled” on both seats when testing this build.
+Version 1.2.0 removes that relay. For the verified pair of assemblies, the add-on supplies the bindings skipped by the native installer. ColonyTogether handles CastSpell v3, held spells, temporary effects and persistent auras. The add-on leaves the spell button alone. It uses Harmony in memory and leaves the Workshop files and shared Council compatibility list unchanged. Other builds use their own upstream support. This change does not enable unrelated features such as Council or Spellforge management.
 
 ## Installation
 
-Copy `MPCompat_ManaOdysseyOwnClocks` to RimWorld\Mods on the host and every client, using matching builds. Enable after Harmony, RimWorld, ColonyTogether and these target/related modules where installed: `JellyCreative.AManaOdyssey`.
+Stop the game and server. Replace the complete `MPCompat_ManaOdysseyOwnClocks` folder to RimWorld\Mods on the host and every client, using matching builds. Enable after Harmony, RimWorld, ColonyTogether and these target/related modules where installed: `JellyCreative.AManaOdyssey`.
+
+On the supported pair, check both logs for “Native ColonyTogether spell orders and visuals enabled”. A failed installation removes this integration’s Harmony hooks and requires a restart. To roll back, restore the previous matching folder on every seat before restarting.
 
 ## Validation and limitations
 
 Root probes check the optional clock bridge against installed CT. That bridge uses reflection because v11 does not directly expose per-colony OwnClocks ticks; it does not replace the official ManaOdysseyMultiplayer add-on for Spellforge/Council/windows. Verify mana regeneration and cooldowns across colonies running at different speeds, reconnect and load.
 
-With RW_GAME and RW_WS set, run `dotnet run --project MPCompat_ManaOdysseyOwnClocks/tests/Probe.csproj -c Release` for casting checks.
+With RW_GAME and RW_WS set, run `dotnet run --project MPCompat_ManaOdysseyOwnClocks/tests/Probe.csproj -c Release` to exercise the installed handlers with simulated transport. The probe checks Mana Shield and Pall of Smog orders, effect delivery to a guest renderer, aura timing and held-spell state. It skips texture loading and GPU drawing. Add `-- --refuse-visuals` to check a refused registration in a fresh process.
 
 Shared offline harness: `dotnet run --project tests -c Release` (from the repository root; see [root README](../README.md)).
 

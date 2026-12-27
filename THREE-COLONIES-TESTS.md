@@ -58,7 +58,8 @@ On a disposable world, use a walkable land neighbour. Keep one drafted pawn sele
 
 Use matching builds on a disposable dedicated server and guests. With one controlled pawn, cast from the normal bar and again from Spellbook after cooldown. Repeat on an allied map. Compare the caster, target, job, mana, effects and cooldown on both seats.
 
-- Mana Shield should start once on the caster. Aim Pall of Smog at a valid cell, cancel once and then cast. Check that the selected variant reaches the same cell. Test an out-of-range target, depleted mana, changed artefact and revoked control.
+- Verify “Native ColonyTogether spell orders and visuals enabled” in each log. Check Mana Shield on the caster and an observer. The circle and attached aura should each appear once, and the aura should disappear on expiry. Start a held spell, steer it and stop it. Verify the effect ends for both players.
+- Mana Shield should consume mana once. Aim Pall of Smog at a valid cell, cancel once and then cast. Check that the selected variant reaches the same cell. Test an out-of-range target, depleted mana, changed artefact and revoked control.
 - Use Ethereal, then Corporeal when available. Verify the form changes once, cooldowns apply and an unrelated ability keeps its original behavior. Check for a clear refusal if control changes.
 - Reconnect and verify the host and guest agree. Check that solo behavior is unchanged.
 

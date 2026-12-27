@@ -31,12 +31,12 @@ namespace MPCompat_ManaOdysseyOwnClocks
             ClockBridge.Init();
             try
             {
-                if (CastRelay.Install(compType.Assembly))
-                    Log.Message("[MPCompat_ManaOdysseyOwnClocks] Guest spell orders enabled for Mana Odyssey 1.0.5.1.");
+                if (NativeSpells.Install(compType.Assembly))
+                    Log.Message("[MPCompat_ManaOdysseyOwnClocks] Native ColonyTogether spell orders and visuals enabled for Mana Odyssey 1.0.5.1.");
             }
             catch (Exception ex)
             {
-                Log.Warning("[MPCompat_ManaOdysseyOwnClocks] Spell relay unavailable: " + ex.Message);
+                Log.Warning("[MPCompat_ManaOdysseyOwnClocks] Native spell integration unavailable: " + ex.GetBaseException().Message);
             }
 
             FieldInfo manaAtField = AccessTools.Field(compType, "manaAt");
