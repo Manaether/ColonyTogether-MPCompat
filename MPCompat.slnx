@@ -25,4 +25,5 @@
   <Project Path="MPCompat_Spellbook/Source/MPCompat_Spellbook.csproj" />
   <Project Path="MPCompat_RunAndGunFeedback/Source/MPCompat_RunAndGunFeedback.csproj" />
   <Project Path="MPCompat_BulletSounds/Source/MPCompat_BulletSounds.csproj" />
+  <Project Path="MPCompat_SearchAndDestroyFeedback/Source/MPCompat_SearchAndDestroyFeedback.csproj" />
 </Solution>

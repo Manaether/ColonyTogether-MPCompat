@@ -11,8 +11,11 @@ Do this on a disposable multiplayer save, with matching builds for the host and 
 7. Spellbook: inspect opening/closing, child command click, right click, targeting cursor, grouping and multi-selection, plus reconnect. The experimental shared pawn layout module persists groups, order, inclusion and visibility in the host save; two controlling players must see the same layout, while distinct pawns remain independent. Check edits, concurrent revisions, rename and save/reconnect. See `MPCompat_Spellbook/AUDIT.md`. Full compatibility remains unverified.
 
 8. My colony quest filter: starts enabled after a fresh multiplayer load, filters owned/shared quests, permits manual opt-out, preserves that choice while reopening the tab.
-9. RunAndGun: verify client visual acknowledgment, host accepted/rejected requests, timeout, fast repeated clicks, two selected pawns. Search and Destroy delay still under investigation; compare native gizmo against Spellbook. Run and Hide has no separate toggle.
+9. RunAndGun: verify client visual acknowledgment, host accepted/rejected requests, timeout, fast repeated clicks, two selected pawns. Search and Destroy: cached getter now resolves the current per-pawn record; compare immediate visual echo, host-confirmed state, multiple selection, native gizmo vs Spellbook and reconnect. Verify rejection rolls back. Run and Hide has no separate toggle.
 10. Bullet Sounds: compare host and guest audio near/far, camera changes, same/different map, missing context, native sounds and duplicate suppression. Do not equate offline codec checks with actual audio playback.
 11. Better Trees: check visual rendering and map switching; validate multiplayer gameplay unchanged.
+
+12. Visual Progression Meals, Hemogen Vials and Chemfuel: produce equivalent items in two colonies at different tech levels; verify per-colony appearance, stack compatibility, carrying, trade and reconnect. The shared framework deliberately prevents differently styled items from stacking.
+13. Simple Warrants and Progression: Warrants: test quest/offers and map sites, assign and complete a warrant, verify colony ownership and quest-stage persistence.
 
 Offline verification: project build, PlayerPreferences Probe (includes actual Verse Scribe fixture), Agriculture Probe, full regression suite passed. These checks do not replace the live host + guest + shared-colony tests. Keep the config backups until testing is complete. Server-side partitions separate behavior, not a confidentiality guarantee for anyone who has the raw full save.

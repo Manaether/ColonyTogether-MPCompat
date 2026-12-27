@@ -4,7 +4,7 @@ Standalone RimWorld **1.7** multiplayer compatibility add-ons for **ColonyTogeth
 
 Each `MPCompat_*` folder is an independent, drop-in mod with prebuilt binaries and source where applicable, or an XML-only patch. None of these mods take a compile-time dependency on `ColonyTogether.Prototype.dll` or `0MultiplayerAPI.dll`.
 
-## Included Mods (27)
+## Included Mods (28)
 
 | Mod Folder | `packageId` | Target Mod (Workshop) | API Mode | Summary |
 | --- | --- | --- | --- | --- |
@@ -35,6 +35,7 @@ Each `MPCompat_*` folder is an independent, drop-in mod with prebuilt binaries a
 | `MPCompat_Spellbook` | `mpcompat.spellbook` | Spellbook (`3727983758`) | API v11 | Experimental shared per-pawn groups, ordering, visibility, save/restore and nested gizmo owner routing; live verification required. |
 | `MPCompat_RunAndGunFeedback` | `mpcompat.runandgun.feedback` | RunAndGun - Continued (3562365100) | API v11 + optional native bridge | Experimental client-side pending feedback; existing host action remains authoritative. |
 | `MPCompat_BulletSounds` | `mpcompat.bulletsounds` | Bullet Sounds (3806470380) | Optional native audio bridge | Experimental source-context replay, local listener mix and duplicate suppression. |
+| `MPCompat_SearchAndDestroyFeedback` | `mpcompat.searchanddestroy.feedback` | Search and Destroy (Continued) (3232242247) | API v11 + optional native bridge | Experimental live lookup of cached pawn state, prompt authoritative publication, and single-selection visual echo. |
 
 See [Three Colonies verification checklist](THREE-COLONIES-TESTS.md) for the offline-verified and outstanding live checks.
 

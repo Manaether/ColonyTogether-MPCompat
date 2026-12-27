@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>[MPCompat] Search and Destroy - Toggle Feedback</name>
+  <author>Local Fix</author>
+  <packageId>mpcompat.searchanddestroy.feedback</packageId>
+  <modVersion>1.0.0</modVersion>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <description>Live Search and Destroy checkbox state, native multiplayer command echo keyed by pawn, and prompt host publication of the native world component. Does not replace or duplicate native gameplay orders.</description>
+  <modDependencies>
+    <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName></li>
+    <li><packageId>memegoddess.searchanddestroy</packageId><displayName>Search and Destroy (Continued)</displayName></li>
+    <li><packageId>Rimworld.Multiplayer</packageId><displayName>RimWorld Multiplayer</displayName></li>
+  </modDependencies>
+  <loadAfter><li>brrainz.harmony</li><li>Rimworld.Multiplayer</li><li>memegoddess.searchanddestroy</li></loadAfter>
+</ModMetaData>

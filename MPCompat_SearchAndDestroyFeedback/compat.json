@@ -1,0 +1,8 @@
+{
+  "mod": "Search and Destroy (Continued)",
+  "workshop": "3232242247",
+  "status": "experimental",
+  "covers": "Live read of the native world-component per-pawn state even in cached gizmos; prompt publication after original host action; native OrderEcho kept and supplemented by a bounded pawn-keyed display-only echo for single selection.",
+  "missing": "Actual multiplayer runtime and multi-selection require validation.",
+  "packageId": "mpcompat.searchanddestroy.feedback"
+}
