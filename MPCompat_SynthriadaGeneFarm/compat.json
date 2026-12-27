@@ -1,0 +1,8 @@
+{
+  "mod": "The Dead Man's Switch - Synthriada",
+  "workshop": "3835512735",
+  "status": "experimental",
+  "covers": "Host-relayed Gene Farm theft, strip, copy, mutate, rebuild and abort operations; live owned farm/inputs/cost validation, scoped native processing and host-only ticking.",
+  "missing": "Live multiplayer and rejoin validation; customization/queue, other Synthriada gameplay.",
+  "packageId": "mpcompat.synthriadagenefarm"
+}

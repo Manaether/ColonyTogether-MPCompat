@@ -38,6 +38,7 @@ namespace MPCompat_DeadManSwitch
         private static MethodInfo extraditionDecideMethod;
         private static FieldInfo extraditionDeviantField;
         private static PropertyInfo questPartStateProp;
+        private static MethodInfo questForPlayer, questScope, separateQuestActive;
 
         private static MethodInfo renounceAllMethod;
         private static MethodInfo heldProjectsMethod;
@@ -394,15 +395,18 @@ namespace MPCompat_DeadManSwitch
             extraditionDecideMethod = AccessTools.Method(extraditionDemandType, "Decide", new[] { typeof(bool) });
             extraditionDeviantField = AccessTools.Field(extraditionDemandType, "deviant");
             questPartStateProp = AccessTools.Property(typeof(QuestPartActivable), "State");
-            if (extraditionDecideMethod == null || questPartStateProp == null)
+            questForPlayer = AccessTools.Method("ColonyTogether.ColonyQuests:ForPlayer", new[] { typeof(Quest), typeof(int) });
+            questScope = AccessTools.Method("ColonyTogether.ColonyQuests:For", new[] { typeof(Quest) });
+            separateQuestActive = AccessTools.PropertyGetter("ColonyTogether.ColonyFactions:Active");
+            if (extraditionDecideMethod == null || questPartStateProp == null || questForPlayer == null || questScope == null || separateQuestActive == null)
                 return false;
 
             deviantExtraditionActionId = Multiplayer.RegisterAction(
                 typeof(DmsGameplaySync),
                 nameof(DmsDeviantExtraditionAction),
-                version: 1,
+                version: 2,
                 policy: ActionPolicy.CancelNullArguments);
-            if (string.IsNullOrEmpty(deviantExtraditionActionId))
+            if (string.IsNullOrEmpty(deviantExtraditionActionId) || Startup.IsRefused(deviantExtraditionActionId))
                 return false;
 
             harmony.Patch(extraditionDecideMethod,
@@ -417,7 +421,7 @@ namespace MPCompat_DeadManSwitch
 
             Multiplayer.RequestAction(
                 deviantExtraditionActionId,
-                1,
+                2,
                 new object[] { __instance.quest, extradite },
                 (status, _, reason) =>
                 {
@@ -430,7 +434,8 @@ namespace MPCompat_DeadManSwitch
         private static bool DmsDeviantExtraditionAction(Quest quest, bool extradite)
         {
             int player = Multiplayer.CurrentPlayer;
-            if (Startup.IsSpectator(player) || quest == null)
+            if (!Multiplayer.IsHost || Multiplayer.Player(player) == null || Startup.IsSpectator(player) || quest == null ||
+                questForPlayer.Invoke(null, new object[] { quest, player }) is not true)
                 return false;
 
             QuestPart targetPart = null;
@@ -457,17 +462,25 @@ namespace MPCompat_DeadManSwitch
                 ? deviant.Faction
                 : Faction.OfPlayer;
 
-            using (Multiplayer.ColonyScope(scopeFaction))
-            using (Multiplayer.MessagesFor(player))
+            // Native quest ownership is authoritative; a quest subject may now be
+            // away in another colony, dead or held in custody. Never decide
+            // another colony's demand using the host's fallback faction.
+            using (var ownerScope = questScope.Invoke(null, new object[] { quest }) as IDisposable)
             {
-                runningHostExtradition = true;
-                try
+                if (separateQuestActive.Invoke(null, null) is true && ownerScope == null)
+                    return false;
+                using (ownerScope == null ? Multiplayer.ColonyScope(scopeFaction) : null)
+                using (Multiplayer.MessagesFor(player))
                 {
-                    extraditionDecideMethod.Invoke(targetPart, new object[] { extradite });
-                }
-                finally
-                {
-                    runningHostExtradition = false;
+                    runningHostExtradition = true;
+                    try
+                    {
+                        extraditionDecideMethod.Invoke(targetPart, new object[] { extradite });
+                    }
+                    finally
+                    {
+                        runningHostExtradition = false;
+                    }
                 }
             }
 

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>[MPCompat] Walk the World - Edge Travel</name>
+  <author>Local Fix</author>
+  <packageId>mpcompat.walktheworld</packageId>
+  <modVersion>0.2.0</modVersion>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <description>Experimental dedicated-server departure for selected drafted colonists. Requires matching builds. Supports empty neighbouring land and return to the group's own loaded home or exploration camp, plus confirmed NPC raids and caravan trade visits. Test on a new world.</description>
+  <modDependencies>
+    <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName></li>
+    <li><packageId>Rimworld.Multiplayer</packageId><displayName>RimWorld Multiplayer</displayName></li>
+    <li><packageId>addvans.WalkTheWorld</packageId><displayName>Walk the World</displayName></li>
+  </modDependencies>
+  <loadAfter><li>brrainz.harmony</li><li>Rimworld.Multiplayer</li><li>addvans.WalkTheWorld</li></loadAfter>
+</ModMetaData>

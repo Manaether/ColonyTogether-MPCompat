@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>[MPCompat] Synthriada Gene Farm</name>
+  <author>Local Fix</author>
+  <packageId>mpcompat.synthriadagenefarm</packageId>
+  <modVersion>1.0.0</modVersion>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <description>Experimental ColonyTogether support for Synthriada Gene Farm operation dialogs, authenticated operation requests and colony-owned materials. Requires multiplayer testing.</description>
+  <modDependencies>
+    <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl></li>
+    <li><packageId>Rimworld.Multiplayer</packageId><displayName>Rimworld Multiplayer</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/3825809806</steamWorkshopUrl></li>
+    <li><packageId>Cephalopod.DeadManSwitch.Synthriada</packageId><displayName>The Dead Man's Switch - Synthriada</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/3835512735</steamWorkshopUrl></li>
+  </modDependencies>
+  <loadAfter><li>brrainz.harmony</li><li>Rimworld.Multiplayer</li><li>Cephalopod.DeadManSwitch.Synthriada</li><li>mpcompat.deadmanswitch</li></loadAfter>
+</ModMetaData>

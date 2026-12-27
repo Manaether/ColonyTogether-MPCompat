@@ -27,6 +27,7 @@ namespace MPCompat_WH40k
         private static string addBillsActionId;
         private static string applyPaintActionId;
         private static string requisitionActionId;
+        private static volatile bool requisitionReady;
 
         private static FieldInfo billBuildingField;
         private static FieldInfo billSelectedItemsField;
@@ -62,7 +63,7 @@ namespace MPCompat_WH40k
             bool billsOk = InstallBillConfiguratorSync(harmony);
             bool paintOk = InstallPaintCustomizerSync(harmony);
             bool reqOk = InstallRequisitionSync(harmony);
-            return $"bills={billsOk}, paint={paintOk}, requisition={reqOk}";
+            return $"bills={billsOk}, paint={paintOk}, requisition={reqOk}, scopedRequisitionCooldowns={RequisitionCooldownSync.Installed}";
         }
 
         private static bool InstallBillConfiguratorSync(Harmony harmony)
@@ -487,30 +488,41 @@ namespace MPCompat_WH40k
             if (reqEntriesField == null || reqRequestMethod == null)
                 return false;
 
+            // Block local guest execution even if CT rejects the registration.
+            harmony.Patch(reqRequestMethod,
+                prefix: new HarmonyMethod(typeof(DialogsAndWorkbenchSync), nameof(RequisitionRequest_Prefix)));
             requisitionActionId = Multiplayer.RegisterAction(
                 typeof(DialogsAndWorkbenchSync),
                 nameof(Wh40kRequisitionAction),
                 version: 1,
                 policy: ActionPolicy.CancelNullArguments);
-            if (string.IsNullOrEmpty(requisitionActionId))
+            if (string.IsNullOrWhiteSpace(requisitionActionId) || Startup.IsRefused(requisitionActionId))
                 return false;
 
-            harmony.Patch(reqRequestMethod,
-                prefix: new HarmonyMethod(typeof(DialogsAndWorkbenchSync), nameof(RequisitionRequest_Prefix)));
+            RequisitionCooldownSync.Install();
+            requisitionReady = true;
             return true;
         }
 
         private static bool RequisitionRequest_Prefix(Pawn pawn, Def catalog, object entry)
         {
-            if (runningHostRequisition || !Multiplayer.InSession || Multiplayer.IsHost || pawn == null || catalog == null || entry == null)
+            if (!Multiplayer.InSession)
                 return true;
-
+            if (!requisitionReady || pawn == null || catalog == null || entry == null ||
+                !reqEntriesField.DeclaringType.IsInstanceOfType(catalog) || !RequisitionCooldownSync.CanRequest(pawn))
+                return false;
+            if (runningHostRequisition)
+                return Multiplayer.IsHost;
+            if (Multiplayer.IsHost)
+                return !Startup.IsSpectator(Multiplayer.LocalPlayer) && Multiplayer.CanControl(Multiplayer.LocalPlayer, pawn);
+            // Guests never execute the native drop/currency/cooldown path locally,
+            // including malformed or stale UI selections.
             if (!(reqEntriesField.GetValue(catalog) is IList entries))
-                return true;
+                return false;
 
             int index = entries.IndexOf(entry);
             if (index < 0)
-                return true;
+                return false;
 
             Multiplayer.RequestAction(
                 requisitionActionId,
@@ -526,8 +538,10 @@ namespace MPCompat_WH40k
 
         private static bool Wh40kRequisitionAction(Pawn pawn, Def catalogDef, int entryIndex)
         {
+            if (!requisitionReady || !Multiplayer.InSession || !Multiplayer.IsHost) return false;
             int player = Multiplayer.CurrentPlayer;
-            if (Startup.IsSpectator(player) || pawn == null || catalogDef == null || entryIndex < 0)
+            if (Multiplayer.Player(player) == null || Startup.IsSpectator(player) || pawn == null || catalogDef == null || entryIndex < 0
+                || !reqEntriesField.DeclaringType.IsInstanceOfType(catalogDef) || !RequisitionCooldownSync.CanRequest(pawn))
                 return false;
 
             if (Multiplayer.ControlRefusal(player, pawn).Length > 0)

@@ -1,0 +1,8 @@
+{
+  "mod": "Visual Progression Framework",
+  "workshop": "3834891951",
+  "status": "experimental",
+  "covers": "Per-execution-thread production markers, local screen-colony catalog style refresh, optional scoped technology look selection for items and blueprint previews; preserves native product/trade/stack/save behavior.",
+  "missing": "Requires host/client live verification of item style replication, technology scope, mixed-age piles, processor and harvesting paths, and dedicated multithreading.",
+  "packageId": "mpcompat.visualprogression"
+}

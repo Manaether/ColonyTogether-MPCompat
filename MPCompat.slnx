@@ -26,4 +26,11 @@
   <Project Path="MPCompat_RunAndGunFeedback/Source/MPCompat_RunAndGunFeedback.csproj" />
   <Project Path="MPCompat_BulletSounds/Source/MPCompat_BulletSounds.csproj" />
   <Project Path="MPCompat_SearchAndDestroyFeedback/Source/MPCompat_SearchAndDestroyFeedback.csproj" />
+  <Project Path="MPCompat_TechAdvancing/Source/MPCompat_TechAdvancing.csproj" />
+  <Project Path="MPCompat_ProgressionRoboticsQuests/Source/MPCompat_ProgressionRoboticsQuests.csproj" />
+  <Project Path="MPCompat_VisualProgression/Source/MPCompat_VisualProgression.csproj" />
+  <Project Path="MPCompat_RimCitiesQuestContext/Source/MPCompat_RimCitiesQuestContext.csproj" />
+  <Project Path="MPCompat_SynthriadaGeneFarm/Source/MPCompat_SynthriadaGeneFarm.csproj" />
+  <Project Path="MPCompat_LfsSaves/Source/MPCompat_LfsSaves.csproj" />
+  <Project Path="MPCompat_WalkTheWorld/Source/MPCompat_WalkTheWorld.csproj" />
 </Solution>

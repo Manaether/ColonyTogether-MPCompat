@@ -3,11 +3,11 @@
   <name>[MPCompat] MIM - WH40k</name>
   <author>Local Fix</author>
   <packageId>mpcompat.wh40k</packageId>
-  <modVersion>1.0.0</modVersion>
+  <modVersion>1.1.0</modVersion>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
-  <description>Rimworld Multiplayer compatibility add-on for MIM - WH40k Core (and Cult Mechanicus Core). Uses RimworldMultiplayer.Api v11 to prevent headless server freezes on Assault Pod drops, relays Assault Pod launches and Aircraft hop/world-launch/sortie/ram orders, syncs Vehicle Crew boarding/unboarding/seat/gunner actions, relays Bill Configurator, Apparel Color Customizer, and Logistics Requisition requests with ControlRefusal and ColonyScope, and marks pure client visual/cache components local.</description>
+  <description>Rimworld Multiplayer compatibility add-on for MIM - WH40k Core (and Cult Mechanicus Core). Uses RimworldMultiplayer.Api v11 to prevent headless server freezes on Assault Pod drops, relays Assault Pod launches and Aircraft hop/world-launch/sortie/ram orders, syncs Vehicle Crew boarding/unboarding/seat/gunner actions, relays Bill Configurator, Apparel Color Customizer, and Logistics Requisition requests with ControlRefusal and ColonyScope, scopes requisition cooldowns by durable colony ownership group in separate-colony multiplayer, and marks pure client visual/cache components local.</description>
   <modDependencies>
     <li>
       <packageId>brrainz.harmony</packageId>

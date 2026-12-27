@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>[MPCompat] Progression Robotics - Research Quest Ownership</name><author>Local Fix</author>
+  <packageId>mpcompat.progressionrobotics.quests</packageId><modVersion>1.0.0</modVersion>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <description>Schedules delayed Robotics research quests on the research owner's ColonyTogether settlement and native incident queue, not a random player map.</description>
+  <modDependencies>
+    <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName></li>
+    <li><packageId>Rimworld.Multiplayer</packageId><displayName>RimWorld Multiplayer</displayName></li>
+    <li><packageId>ferny.progressionrobotics2</packageId><displayName>Progression: Robotics</displayName><steamWorkshopUrl>https://steamcommunity.com/sharedfiles/filedetails/?id=3736402055</steamWorkshopUrl></li>
+  </modDependencies>
+  <loadAfter><li>brrainz.harmony</li><li>Rimworld.Multiplayer</li><li>ferny.progressionrobotics2</li><li>mpcompat.progressionrobotics</li></loadAfter>
+</ModMetaData>

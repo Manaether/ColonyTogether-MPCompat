@@ -1,0 +1,7 @@
+{
+  "mod": "RimCities",
+  "packageId": "mpcompat.rimcities.questcontext",
+  "status": "experimental",
+  "covers": "RimCities quest incident cache separated by world, colony faction and home map; setup binds candidate home to checked map under ColonyTogether's native incident context; host-only generation; native quest home persistence preserved.",
+  "missing": "Real MP validation, shared-map ownership, clock expiry, city-entry deferred callback and quest reward/lifecycle verification."
+}

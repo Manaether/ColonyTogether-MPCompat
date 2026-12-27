@@ -1,0 +1,195 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using HarmonyLib;
+using RimWorld;
+using RimWorld.Planet;
+using RimworldMultiplayer.Api;
+using Verse;
+
+namespace MPCompat_WalkTheWorld;
+
+internal static class HostTravel
+{
+    internal static bool ValidIds(int[] ids) =>
+        ids is { Length: >= 1 and <= Route.MaxPawns } && ids.All(id => id > 0) && ids.Distinct().Count() == ids.Length;
+
+    internal static bool Authorized(int colony, int owner, bool connected, bool spectator, bool permitted) =>
+        connected && !spectator && permitted && colony > 0 && owner == colony;
+
+    internal static bool AuthorizedShared(int colony, int owner, bool connected, bool spectator, bool permitted, bool? active) =>
+        active == false && connected && !spectator && permitted && colony == 0 && owner == -1;
+
+    internal static bool AllowedDestination(bool hasMap, bool ownHome, bool occupied, bool landmark) =>
+        !occupied && (hasMap ? ownHome : !landmark);
+
+    // In CT 0.63 an unassigned player and shared play both report group zero.
+    // Only the host's actual SettlementData can distinguish the two.
+    private static object Rules() =>
+        AccessTools.PropertyGetter(AccessTools.TypeByName("ColonyTogether.OwnershipContext"), "Data")?.Invoke(null, null);
+
+    private static bool OwnMap(Map map, Faction faction, object rules, int group)
+    {
+        if (map == null || map.Disposed || map.IsPocketMap || map.ParentFaction != faction ||
+            map.Parent == null || !map.Parent.Spawned || map.Parent.Map != map) return false;
+        if (!(map.Parent is Settlement && map.IsPlayerHome) &&
+            !(map.Parent is Camp && map.Parent.def.defName == "ExplorationTile")) return false;
+        if (group == 0) return faction == Faction.OfPlayer;
+        var method = AccessTools.Method(AccessTools.TypeByName("ColonyTogether.ColonyFactions"), "ColonyOfMap",
+            new[] { rules.GetType(), typeof(Map) });
+        return method?.Invoke(null, new object[] { rules, map }) is int owner && owner == group;
+    }
+
+    // A raid map keeps its NPC faction, even after the settlement becomes ruins.
+    // Never use this exception for destinations or to authorize another assault.
+    private static bool OriginAllowed(Map map, Faction faction, object rules, int group, TravelIntent intent)
+    {
+        if (OwnMap(map, faction, rules, group)) return true;
+        return intent == TravelIntent.Walk && !map.Disposed && !map.IsPocketMap &&
+            map.Parent is Settlement or DestroyedSettlement && map.Parent.Spawned && map.Parent.Map == map &&
+            map.ParentFaction?.def?.isPlayer == false &&
+            !map.mapPawns.AllPawnsSpawned.Any(p => p.Faction?.def?.isPlayer == true && p.Faction != faction);
+    }
+
+    private static bool CanMove(int slot, Pawn[] pawns, object rules, out int group)
+    {
+        group = -1;
+        MpPlayer player = Multiplayer.Players.SingleOrDefault(p => p.Slot == slot);
+        if (player == null || rules == null || Multiplayer.CurrentPlayer != slot ||
+            AccessTools.PropertyGetter(rules.GetType(), "Active")?.Invoke(rules, null) is not bool active) return false;
+        group = player.Colony;
+        foreach (Pawn pawn in pawns)
+        {
+            if (pawn.Faction != pawns[0].Faction || pawn.Faction?.def.isPlayer != true ||
+                pawn.carryTracker?.CarriedThing != null || ThingOwnerUtility.GetAllThingsRecursively(pawn).Any(t => t is Pawn))
+                return false;
+            int owner = Multiplayer.ThingColony(pawn);
+            bool permitted = Multiplayer.ControlRefusal(slot, pawn) == "";
+            if (!(active ? Authorized(group, owner, player.Connected, player.IsSpectator, permitted)
+                         : AuthorizedShared(group, owner, player.Connected, player.IsSpectator, permitted, active))) return false;
+        }
+        return true;
+    }
+
+    private static bool Destination(PlanetTile tile, Faction faction, object rules, int group, out Map map)
+    {
+        map = Find.Maps.SingleOrDefault(m => m.Tile == tile);
+        MapParent parent = map?.Parent;
+        bool occupied = Find.WorldObjects.AllWorldObjects.Any(o => o.Tile == tile && o != parent);
+        return AllowedDestination(map != null, OwnMap(map, faction, rules, group), occupied, tile.Tile.Landmark != null);
+    }
+
+    private static Map Generate(PlanetTile tile, Faction faction)
+    {
+        var def = DefDatabase<WorldObjectDef>.GetNamedSilentFail("ExplorationTile");
+        if (def == null || !def.canHaveFaction || def.canBePlayerHome ||
+            !typeof(Camp).IsAssignableFrom(def.worldObjectClass)) return null;
+        object settings = null;
+        try
+        {
+            var config = def.worldObjectClass.Assembly.GetType("WalkTheWorld.WalkTheWorldMod");
+            if (config != null) settings = AccessTools.Field(config, "Settings")?.GetValue(null);
+        }
+        catch (FileNotFoundException ex) when (ex.FileName?.StartsWith("UnityEngine.", StringComparison.Ordinal) == true)
+        {
+            // Legacy 1.6 settings unavailable. Use the original default size.
+        }
+        int size = settings != null && AccessTools.Field(settings.GetType(), "mapSize")?.GetValue(settings) is int configured
+            ? Math.Clamp(configured, 30, 200) : 60;
+        var parent = (MapParent)WorldObjectMaker.MakeWorldObject(def);
+        parent.Tile = tile;
+        parent.SetFaction(faction);
+        if (parent.Faction != faction) return null;
+        // Set the owner before Game.AddMap so CT can attribute the new map and its clock.
+        Find.WorldObjects.Add(parent);
+        try
+        {
+            return Verse.MapGenerator.GenerateMap(new IntVec3(size, 1, size), parent, parent.MapGeneratorDef, parent.ExtraGenStepDefs);
+        }
+        finally
+        {
+            if (parent.Spawned && !parent.HasMap) parent.Destroy();
+        }
+    }
+
+    // Mirror WTW's ten-cell arrival radius. Reserve distinct legal cells BEFORE despawning anyone.
+    // The vanilla Edge overload can ignore its validator and ultimately pick a random cell.
+    private static Dictionary<Pawn, IntVec3> Arrivals(Map from, Map to, Pawn[] pawns)
+    {
+        var result = new Dictionary<Pawn, IntVec3>();
+        IntVec3 position = pawns[0].Position;
+        int x = Math.Min(to.Size.x - 1, to.Size.x * (from.Size.x - position.x) / from.Size.x);
+        int z = Math.Min(to.Size.z - 1, to.Size.z * (from.Size.z - position.z) / from.Size.z);
+        IntVec3 center = new IntVec3(x, 0, z);
+        foreach (IntVec3 cell in GenRadial.RadialCellsAround(center, 10f, true))
+        {
+            if (!cell.InBounds(to) || (cell.x > 2 && cell.x < to.Size.x - 3 && cell.z > 2 && cell.z < to.Size.z - 3))
+                continue;
+            Pawn pawn = pawns[result.Count];
+            if (!cell.StandableBy(to, pawn) || cell.GetFirstPawn(to) != null || cell.ContainsStaticFire(to) ||
+                !to.reachability.CanReachBiggestMapEdgeDistrict(cell)) continue;
+            result.Add(pawn, cell);
+            if (result.Count == pawns.Length) return result;
+        }
+        return null;
+    }
+
+    internal static int Execute(Map origin, int targetTileId, int[] ids, TravelIntent intent,
+        int settlementId, int factionId)
+    {
+        if (origin == null || origin.Disposed || !ValidIds(ids) || targetTileId < 0) return -1;
+        int failure = -8;
+        try
+        {
+            int slot = Multiplayer.CurrentPlayer;
+            Pawn[] pawns = ids.Select(id => origin.mapPawns.AllPawnsSpawned.SingleOrDefault(p => p.thingIDNumber == id)).ToArray();
+            if (pawns.Any(p => p == null || !p.Spawned || p.Map != origin)) return -1;
+            object rules = Rules();
+            if (!CanMove(slot, pawns, rules, out int group)) return -2;
+            Faction faction = pawns[0].Faction;
+            using var scope = Multiplayer.ColonyScope(faction);
+            if (Faction.OfPlayer != faction || !OriginAllowed(origin, faction, rules, group, intent)) return -2;
+            if (!Route.TryTarget(origin, pawns, out int expected) || expected != targetTileId) return -3;
+            PlanetTile tile = expected;
+            int Recheck()
+            {
+                if (!ReferenceEquals(rules, Rules()) || !CanMove(slot, pawns, rules, out int currentGroup) ||
+                    currentGroup != group || faction != pawns[0].Faction || Faction.OfPlayer != faction ||
+                    !OriginAllowed(origin, faction, rules, group, intent)) return -2;
+                return Route.TryTarget(origin, pawns, out int current) && current == targetTileId ? 0 : -3;
+            }
+            if (intent != TravelIntent.Walk)
+                return SettlementTravel.Visit(tile, pawns, faction, slot, intent, settlementId, factionId, Recheck);
+            if (!Destination(tile, faction, rules, group, out Map target)) return -4;
+            if (target == null)
+            {
+                failure = -5;
+                target = Generate(tile, faction);
+                if (target == null) return -5;
+            }
+
+            failure = -8;
+            int denied = Recheck();
+            if (denied != 0) return denied;
+            if (!Destination(tile, faction, rules, group, out Map checkedMap) || target != checkedMap) return -4;
+            var cells = Arrivals(origin, target, pawns);
+            if (cells == null) return -6;
+
+            // Invalid destination suppresses the vanilla automatic world-menu action.
+            // A failed entry must never trigger a second exit or a duplicate pawn spawn.
+            failure = -7;
+            Caravan caravan = CaravanExitMapUtility.ExitMapAndCreateCaravan(pawns, faction, origin.Tile,
+                origin.Tile, PlanetTile.Invalid, sendMessage: false);
+            if (caravan == null || caravan.PawnsListForReading.Count != pawns.Length ||
+                !caravan.PawnsListForReading.All(cells.ContainsKey)) return -7;
+            CaravanEnterMapUtility.Enter(caravan, target, p => cells[p], CaravanDropInventoryMode.DoNotDrop, draftColonists: true);
+            return pawns.All(p => p.Spawned && p.Map == target) ? target.uniqueID : -7;
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"[MPCompat_WalkTheWorld] Host travel failed ({failure}): {ex}");
+            return failure;
+        }
+    }
+}

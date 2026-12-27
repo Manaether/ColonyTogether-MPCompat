@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using RimWorld;
@@ -19,6 +20,7 @@ object Dummy(Type type) => RuntimeHelpers.GetUninitializedObject(type);
 var sandbox = new Harmony("isolated.compat.probe");
 foreach (var key in new[] { "Available", "InSession", "IsHost" })
     sandbox.Patch(AccessTools.PropertyGetter(typeof(RimworldMultiplayer.Api.Multiplayer), key), prefix: new HarmonyMethod(AccessTools.Method(typeof(TestStub), "Offline")));
+if (args.Contains("--three-colonies")) { Behavior.ThreeColonies(); return; }
 var shim = Assembly.LoadFrom("MPCompat_RealisticWater/Assemblies/MPCompat_RealisticWater.dll").GetType("MPCompat_RealisticWater.Startup", true);
 var river = Assembly.LoadFrom(Path.Combine(ws, "3836456822/1.7/Assemblies/RealisticRivers.dll")).GetType("RealisticRivers.MapComponent_Rivers", true);
 var check = AccessTools.Method(shim, "IsCoreTextureMissing");
@@ -159,7 +161,22 @@ Check(AccessTools.Field(ct.GetType("ColonyTogether.Bridge"), "Host").FieldType =
 if (args.Contains("--bridges")) return;
 Behavior.Ownership();
 Behavior.Work();
-int matched = 0, deferred = 0;
+// RunAndGun borrows CT's registered action by reflection. It is neither a local
+// registration nor a helper argument. Recognize only the reviewed call shape.
+bool NativeToggle(InvocationExpressionSyntax req)
+{
+    var method = req.Ancestors().OfType<MethodDeclarationSyntax>().First();
+    var args = req.ArgumentList.Arguments;
+    var binding = method.DescendantNodes().OfType<VariableDeclaratorSyntax>()
+        .SingleOrDefault(v => v.Identifier.Text == "action");
+    return method.Identifier.Text == "RequestPrefix" &&
+        binding?.Initializer?.Value.ToString() == "actionIdField.GetValue(null) as string" &&
+        args[0].Expression.ToString() == "action" &&
+        args[1].Expression.ToString() == "ExistingActionVersion" &&
+        args[2].Expression is ArrayCreationExpressionSyntax array && array.Type.ToString() == "object[]" &&
+        array.Initializer != null && array.Initializer.Expressions.Select(x => x.ToString()).SequenceEqual(new[] { "pawn", "entry.Desired" });
+}
+int matched = 0, deferred = 0, native = 0;
 foreach (var dir in Directory.GetDirectories(".", "MPCompat_*"))
 {
     if (!Directory.Exists(dir + "/Source")) continue; // XML-only compatibility patches have no C# project
@@ -170,13 +187,43 @@ foreach (var dir in Directory.GetDirectories(".", "MPCompat_*"))
         foreach (var req in inv.Where(m => m.Expression.ToString() == "Multiplayer.RequestAction"))
         {
             var args1 = req.ArgumentList.Arguments;
+            if (args1.Count < 3) throw new Exception($"Missing RequestAction arguments in {file}");
             var id = args1[0].Expression.ToString();
-            var registration = inv.FirstOrDefault(m => m.Expression.ToString() == "Multiplayer.RegisterAction" && m.Parent is AssignmentExpressionSyntax a && a.Left.ToString() == id);
-            if (args1[2].Expression is not ArrayCreationExpressionSyntax payload) throw new Exception("unknown payload");
+            var registration = inv.SingleOrDefault(m => m.Expression.ToString() == "Multiplayer.RegisterAction" && m.Parent is AssignmentExpressionSyntax a && a.Left.ToString() == id);
+            var location = $"{file}:{req.GetLocation().GetLineSpan().StartLinePosition.Line + 1} ({id})";
+            if (args1[2].Expression is not ArrayCreationExpressionSyntax { Initializer: not null } payload)
+                throw new Exception("Unknown payload at " + location);
             if (registration == null)
             {
                 var helper = req.Ancestors().OfType<MethodDeclarationSyntax>().First();
-                int i = helper.ParameterList.Parameters.IndexOf(helper.ParameterList.Parameters.Single(p => p.Identifier.Text == id));
+                var parameter = helper.ParameterList.Parameters.SingleOrDefault(p => p.Identifier.Text == id);
+                if (parameter == null)
+                {
+                    if (Path.GetFileName(dir) != "MPCompat_RunAndGunFeedback" || Path.GetFileName(file) != "Startup.cs" || !NativeToggle(req))
+                        throw new Exception("Unresolved action at " + location);
+                    var official = Assembly.LoadFrom(Path.Combine(ws, "3825809806/Compat/RunAndGunMultiplayer/Assemblies/RunAndGunMultiplayer.dll"))
+                        .GetType("RunAndGunMultiplayer.Startup", true);
+                    var feedback = Mod("RunAndGunFeedback", "Startup");
+                    var request = AccessTools.Method(official, "RequestToggle", new[] { typeof(Pawn) });
+                    var action = AccessTools.Field(official, "action");
+                    var host = AccessTools.Method(official, "SetMovingFire", new[] { typeof(Pawn), typeof(bool) });
+                    var version = root.DescendantNodes().OfType<VariableDeclaratorSyntax>().Single(v => v.Identifier.Text == "ExistingActionVersion");
+                    Check(version.Initializer?.Value.ToString() == "1" && action.IsStatic && action.FieldType == typeof(string) && host is { IsStatic: true } &&
+                        (int)AccessTools.Field(feedback, "ExistingActionVersion").GetRawConstantValue() == 1 &&
+                        (bool)AccessTools.Method(feedback, "SameRequestContract").Invoke(null, new object[] { request, action }),
+                        "RunAndGun installed CT v1 handler and request (Pawn, bool)");
+                    foreach (var bad in new[] { "action, 2, new object[] { pawn, entry.Desired }",
+                        "action, ExistingActionVersion, new object[] { pawn }",
+                        "action, ExistingActionVersion, new object[] { entry.Desired, pawn }" })
+                    {
+                        var changed = helper.ReplaceNode(req.ArgumentList, SyntaxFactory.ParseArgumentList("(" + bad + ", null)"));
+                        Check(!NativeToggle(changed.DescendantNodes().OfType<InvocationExpressionSyntax>()
+                            .Single(x => x.Expression.ToString() == "Multiplayer.RequestAction")), "RunAndGun rejects " + bad);
+                    }
+                    native++;
+                    continue;
+                }
+                int i = helper.ParameterList.Parameters.IndexOf(parameter);
                 var calls = inv.Where(m => m.Expression.ToString() == helper.Identifier.Text).ToArray();
                 if (calls.Length == 0) throw new Exception(id);
                 foreach (var use in calls)
@@ -199,7 +246,7 @@ foreach (var dir in Directory.GetDirectories(".", "MPCompat_*"))
         }
     }
 }
-Check(matched >= 40 && deferred >= 10, $"action arities and versions: {matched} direct, {deferred} indirect");
+Check(matched >= 40 && deferred >= 10 && native == 1, $"action arities and versions: {matched} direct, {deferred} indirect, {native} native");
 var wh = Mod("WH40k", "AssaultPodAndAircraftSync");
 var mim = Assembly.LoadFrom(Path.Combine(ws, "3092884094/1.7/Assemblies/MIM40kFactions1.6.dll"));
 var enqueue = mim.GetType("MIM40kFactions.GameComponent_AssaultPodDrops", true).GetMethod("Enqueue");

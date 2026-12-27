@@ -1,0 +1,8 @@
+{
+  "mod": "[LFS] UI Rethemed - Saves",
+  "workshop": "3853842975",
+  "status": "experimental",
+  "covers": "During active CT sessions, disables LFS event save/rotation, quicksave/load, save-and-quit and filesystem management, restores unmodified native save paths and autosaving, and uses native save dialogs instead of themed management. Outside sessions LFS stays active.",
+  "missing": "Live host/guest/authorized-admin save, autosave, exit, join/rejoin and SP behavior tests required; this module deliberately does not implement a separate multiplayer quicksave RPC.",
+  "packageId": "mpcompat.lfs.saves"
+}

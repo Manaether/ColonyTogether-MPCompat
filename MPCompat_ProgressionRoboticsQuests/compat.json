@@ -1,0 +1,8 @@
+{
+  "mod": "Progression: Robotics",
+  "workshop": "3736402055",
+  "status": "experimental",
+  "covers": "Server-owned delayed Robotics research quest scheduling from exact CT research-bank owner, deterministic eligible map selection, native scoped/timed tagged incident queue, save-safe idempotence by faction/project.",
+  "missing": "Two-seat research, own clocks, shared map, reload, late join in actual game; no attribution of already queued legacy incidents.",
+  "packageId": "mpcompat.progressionrobotics.quests"
+}

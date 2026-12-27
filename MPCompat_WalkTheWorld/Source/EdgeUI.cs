@@ -1,0 +1,455 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using RimWorld;
+using RimWorld.Planet;
+using RimworldMultiplayer.Api;
+using UnityEngine;
+using Verse;
+
+namespace MPCompat_WalkTheWorld
+{
+    internal static class EdgeUI
+    {
+        private const float PollInterval = 0.15f;
+        private const float ReplyTimeout = 35f;
+        private const float RaidTimeout = 120f;
+        private const float ReplicaTimeout = 60f;
+
+        private static readonly HashSet<Pawn> edgeLatch = new();
+        private static Game game;
+        private static int player;
+        private static string playerKey;
+        private static float nextPoll;
+        private static EdgeWindow window;
+        private static TravelRequest request;
+
+        private sealed class TravelRequest
+        {
+            internal Map Origin;
+            internal int[] Pawns;
+            internal TravelIntent Intent;
+            internal int TargetTileId;
+            internal float Deadline;
+            internal ActionStatus? Status;
+            internal int Destination = -1;
+            internal string Reason;
+            internal bool OpenedMap;
+        }
+
+        internal static void Frame()
+        {
+            if (Application.isBatchMode)
+                return;
+
+            float now = Time.realtimeSinceStartup;
+            if (now < nextPoll)
+                return;
+            nextPoll = now + PollInterval;
+
+            Game current = Current.Game;
+            if (current == null || !TryLocalPlayer(out int slot))
+            {
+                Reset();
+                return;
+            }
+
+            string key = Multiplayer.PlayerKey(slot);
+            if (game != current || player != slot || playerKey != key)
+            {
+                Reset();
+                game = current;
+                player = slot;
+                playerKey = key;
+            }
+
+            edgeLatch.RemoveWhere(pawn => !OnEdge(pawn));
+
+            if (request != null)
+            {
+                UpdateRequest(now);
+                return;
+            }
+
+            bool eligible = TrySelection(slot, out Map origin, out Pawn[] pawns, out int targetTileId);
+            if (window != null)
+            {
+                if (!eligible || !window.Matches(origin, targetTileId, pawns))
+                    CloseWindow();
+                return;
+            }
+
+            if (!eligible || pawns.Any(edgeLatch.Contains) || Find.WindowStack.WindowsForcePause)
+                return;
+
+            foreach (Pawn pawn in pawns)
+                edgeLatch.Add(pawn);
+
+            window = new EdgeWindow(origin, targetTileId, pawns, SettlementTravel.Offer(targetTileId, pawns));
+            Find.WindowStack.Add(window);
+        }
+
+        private static bool TryLocalPlayer(out int slot)
+        {
+            slot = -1;
+            if (!Multiplayer.InSession)
+                return false;
+
+            slot = Multiplayer.LocalPlayer;
+            var local = Multiplayer.Player(slot);
+            return local != null && local.Connected && !local.IsSpectator;
+        }
+
+        private static bool TrySelection(int slot, out Map origin, out Pawn[] pawns, out int targetTileId)
+        {
+            origin = Find.CurrentMap;
+            pawns = null;
+            targetTileId = -1;
+            if (origin == null || !WorldRendererUtility.DrawingMap || Find.Selector == null)
+                return false;
+
+            var selected = Find.Selector.SelectedPawns;
+            if (selected.Count < 1 || selected.Count > Route.MaxPawns ||
+                Find.Selector.SelectedObjects.Count != selected.Count)
+                return false;
+
+            pawns = selected.OrderBy(pawn => pawn.thingIDNumber).ToArray();
+            return Route.TryTarget(origin, pawns, out targetTileId) &&
+                pawns.All(pawn => Multiplayer.CanControl(slot, pawn));
+        }
+
+        private static bool OnEdge(Pawn pawn)
+        {
+            if (!pawn.Spawned || pawn.Map == null)
+                return false;
+
+            IntVec3 cell = pawn.Position;
+            IntVec3 size = pawn.Map.Size;
+            return cell.x == 0 || cell.z == 0 || cell.x == size.x - 1 || cell.z == size.z - 1;
+        }
+
+        internal static void Confirm(EdgeWindow source, TravelIntent intent)
+        {
+            if (!ReferenceEquals(window, source) || request != null)
+                return;
+
+            CloseWindow();
+            if (Current.Game != game || !TryLocalPlayer(out int slot) || slot != player ||
+                Multiplayer.PlayerKey(slot) != playerKey ||
+                !TrySelection(slot, out Map origin, out Pawn[] pawns, out int targetTileId) ||
+                !source.Matches(origin, targetTileId, pawns))
+            {
+                ShowFailure(Text("The edge or selection changed.", "Le bord ou la sélection a changé."));
+                return;
+            }
+
+            VisitOffer? offer = SettlementTravel.Offer(targetTileId, pawns);
+            bool settlementIntent = intent != TravelIntent.Walk;
+            if (offer.HasValue != settlementIntent || !source.MatchesOffer(offer))
+            {
+                ShowFailure(Refusal(-9));
+                return;
+            }
+
+            if (offer is VisitOffer visit && SettlementTravel.Check(visit, intent, visit.SettlementId, visit.FactionId) != 0)
+            {
+                ShowFailure(Refusal(intent == TravelIntent.Trade ? -10 : -11));
+                return;
+            }
+
+            var submitted = new TravelRequest
+            {
+                Origin = origin,
+                Pawns = pawns.Select(pawn => pawn.thingIDNumber).ToArray(),
+                Intent = intent,
+                TargetTileId = targetTileId,
+                Deadline = Time.realtimeSinceStartup +
+                    (intent is TravelIntent.Attack or TravelIntent.AttackFriendly ? RaidTimeout : ReplyTimeout),
+            };
+            request = submitted;
+            try
+            {
+                Startup.Submit(origin, targetTileId, submitted.Pawns, intent, offer?.SettlementId ?? -1,
+                    offer?.FactionId ?? -1, (status, result, reason) =>
+                    {
+                        if (!ReferenceEquals(request, submitted) || status == ActionStatus.Pending)
+                            return;
+
+                        submitted.Status = status;
+                        submitted.Destination = result is int destinationId ? destinationId : -1;
+                        submitted.Reason = reason;
+                        submitted.Deadline = Time.realtimeSinceStartup + ReplicaTimeout;
+                    });
+            }
+            catch (Exception error)
+            {
+                submitted.Status = ActionStatus.Uncertain;
+                Log.Warning("[MPCompat_WalkTheWorld] Travel request failed: " + error.Message);
+            }
+        }
+
+        private static void UpdateRequest(float now)
+        {
+            TravelRequest pending = request;
+            if (!pending.Status.HasValue)
+            {
+                if (now >= pending.Deadline)
+                    FinishWithFailure(CheckCaravan(pending,
+                        Text("The host did not confirm travel.", "L’hôte n’a pas confirmé le déplacement.")));
+                return;
+            }
+
+            if (pending.Status != ActionStatus.Completed)
+            {
+                string reason = string.IsNullOrWhiteSpace(pending.Reason) ?
+                    Text("The host could not confirm travel.", "L’hôte n’a pas pu confirmer le déplacement.") : pending.Reason;
+                FinishWithFailure(CheckCaravan(pending, reason));
+                return;
+            }
+
+            if (pending.Destination < 0)
+            {
+                FinishWithFailure(Refusal(pending.Destination));
+                return;
+            }
+
+            if (pending.Intent == TravelIntent.Trade)
+            {
+                UpdateTrade(pending, now);
+                return;
+            }
+
+            Map destination = Find.Maps.FirstOrDefault(map => map.uniqueID == pending.Destination);
+            if (destination != null && destination.Tile.tileId == pending.TargetTileId)
+            {
+                if (!pending.OpenedMap)
+                {
+                    Map current = Find.CurrentMap;
+                    if (current != null && current != pending.Origin && current != destination &&
+                        Find.Maps.Contains(pending.Origin))
+                    {
+                        request = null;
+                        return;
+                    }
+
+                    pending.OpenedMap = true;
+                    if (current != destination || !WorldRendererUtility.DrawingMap)
+                        CameraJumper.TryJump(destination.Center, destination);
+                }
+
+                if (Find.CurrentMap != destination)
+                {
+                    request = null;
+                    return;
+                }
+
+                // CT can create the map replica before applying its pawn snapshots.
+                var arrived = destination.mapPawns.AllPawnsSpawned
+                    .Where(pawn => Array.BinarySearch(pending.Pawns, pawn.thingIDNumber) >= 0)
+                    .OrderBy(pawn => pawn.thingIDNumber).ToArray();
+
+                if (pending.Pawns.SequenceEqual(arrived.Select(pawn => pawn.thingIDNumber)))
+                {
+                    request = null;
+                    foreach (Pawn pawn in arrived)
+                    {
+                        if (OnEdge(pawn))
+                            edgeLatch.Add(pawn);
+                    }
+                    CameraJumper.TryJumpAndSelect(arrived[0]);
+                    if (pending.Intent is TravelIntent.Attack or TravelIntent.AttackFriendly)
+                    {
+                        ShowHint(Text("After winning the raid, reform the caravan to take your group and loot.",
+                            "Après la victoire, reformez la caravane pour repartir avec le groupe et le butin."));
+                    }
+                    return;
+                }
+            }
+
+            if (now >= pending.Deadline)
+                FinishWithFailure(Text("Travel completed, but the destination group is still unavailable.",
+                    "Le déplacement est terminé, mais le groupe à destination n’est pas encore disponible."));
+        }
+
+        private static void UpdateTrade(TravelRequest pending, float now)
+        {
+            Caravan caravan = Find.WorldObjects.AllWorldObjects.OfType<Caravan>()
+                .FirstOrDefault(candidate => candidate.ID == pending.Destination && candidate.Tile.tileId == pending.TargetTileId);
+            if (caravan != null && pending.Pawns.SequenceEqual(
+                caravan.PawnsListForReading.Select(pawn => pawn.thingIDNumber).OrderBy(id => id)))
+            {
+                request = null;
+                CameraJumper.TryJumpAndSelect(caravan);
+                ShowHint(Text("Use the caravan’s Trade command at the settlement.",
+                    "Utilisez la commande Commercer de la caravane dans la colonie."));
+                return;
+            }
+
+            if (now >= pending.Deadline)
+            {
+                FinishWithFailure(CheckCaravan(pending, Text("The caravan was formed, but it is still unavailable here.",
+                    "La caravane a été formée, mais elle n’est pas encore disponible ici.")));
+            }
+        }
+
+        private static string CheckCaravan(TravelRequest pending, string message) =>
+            pending.Intent == TravelIntent.Walk ? message : message + " " +
+                Text("Check the world map before trying again.", "Vérifiez la carte du monde avant de réessayer.");
+
+        private static string Refusal(int code) => code switch
+        {
+            -2 => Text("You cannot control every pawn in this group.", "Vous ne contrôlez pas tous les colons du groupe."),
+            -3 => Text("The group is no longer at the same valid edge.", "Le groupe n’est plus au même bord valide."),
+            -4 => Text("The destination is occupied or unsupported.", "La destination est occupée ou non prise en charge."),
+            -5 => Text("The destination could not be generated.", "La carte de destination n’a pas pu être générée."),
+            -6 => Text("No safe arrival cell was found.", "Aucune case d’arrivée sûre n’a été trouvée."),
+            -9 => Text("This settlement has changed or is unavailable.", "Cette colonie a changé ou n’est plus disponible."),
+            -10 => Text("Trade is unavailable or the group has no eligible negotiator.",
+                "Le commerce est indisponible ou le groupe n’a aucun négociateur apte."),
+            -11 => Text("The settlement cannot be attacked now. Check its relations and attack cooldown.",
+                "La colonie ne peut pas être attaquée pour le moment. Vérifiez les relations et le délai entre deux attaques."),
+            -12 => Text("Travel may have started. Check the party and world map before trying again.",
+                "Départ incertain. Vérifiez le groupe et la carte du monde avant de réessayer."),
+            _ => Text("The host could not complete this travel request.", "L’hôte n’a pas pu effectuer ce déplacement."),
+        };
+
+        private static void FinishWithFailure(string message)
+        {
+            request = null;
+            ShowFailure(message);
+        }
+
+        private static void ShowFailure(string message) =>
+            Messages.Message(message, MessageTypeDefOf.RejectInput, historical: false);
+
+        private static void ShowHint(string message) =>
+            Messages.Message(message, MessageTypeDefOf.NeutralEvent, historical: false);
+
+        private static void Reset()
+        {
+            CloseWindow();
+            request = null;
+            edgeLatch.Clear();
+            game = null;
+            playerKey = null;
+        }
+
+        private static void CloseWindow()
+        {
+            EdgeWindow closing = window;
+            window = null;
+            if (closing != null)
+                closing.Close(doCloseSound: false);
+        }
+
+        internal static void Closed(EdgeWindow closed)
+        {
+            if (ReferenceEquals(window, closed))
+                window = null;
+        }
+
+        internal static string Text(string english, string french) =>
+            LanguageDatabase.activeLanguage?.folderName.StartsWith("French", StringComparison.OrdinalIgnoreCase) == true
+                ? french
+                : english;
+    }
+
+    internal sealed class EdgeWindow : Window
+    {
+        private readonly Map origin;
+        private readonly int target;
+        private readonly Pawn[] pawns;
+        private readonly VisitOffer? offer;
+        private bool confirmingAttack;
+
+        internal EdgeWindow(Map origin, int target, Pawn[] pawns, VisitOffer? offer)
+        {
+            this.origin = origin;
+            this.target = target;
+            this.pawns = pawns;
+            this.offer = offer;
+            closeOnAccept = false;
+            doCloseX = true;
+            forcePause = false;
+            absorbInputAroundWindow = false;
+        }
+
+        public override Vector2 InitialSize => offer.HasValue ? new(490f, 230f) : new(450f, 190f);
+
+        internal bool Matches(Map map, int targetTileId, Pawn[] group) =>
+            map == origin && targetTileId == target && pawns.SequenceEqual(group, ReferenceEqualityComparer.Instance);
+
+        internal bool MatchesOffer(VisitOffer? current) =>
+            offer?.SettlementId == current?.SettlementId && offer?.FactionId == current?.FactionId &&
+            offer?.Hostile == current?.Hostile;
+
+        public override void DoWindowContents(Rect inRect)
+        {
+            string names = string.Join(", ", pawns.Select(pawn => pawn.LabelShort));
+            if (offer is VisitOffer visit)
+            {
+                DrawSettlement(inRect, visit, names);
+                return;
+            }
+
+            string label = EdgeUI.Text($"Travel to adjacent tile {target} with the selected group?",
+                $"Rejoindre la tuile voisine {target} avec la sélection actuelle ?");
+            Widgets.Label(new Rect(0f, 4f, inRect.width, 82f), label + "\n" + names);
+
+            float width = (inRect.width - 12f) / 2f;
+            float y = inRect.height - 36f;
+            if (Widgets.ButtonText(new Rect(0f, y, width, 36f), EdgeUI.Text("Stay here", "Rester ici")))
+                Close();
+            if (Widgets.ButtonText(new Rect(width + 12f, y, width, 36f), EdgeUI.Text("Confirm travel", "Confirmer le déplacement")))
+                EdgeUI.Confirm(this, TravelIntent.Walk);
+        }
+
+        private void DrawSettlement(Rect inRect, VisitOffer visit, string names)
+        {
+            string settlement = $"{visit.Label} ({visit.FactionName})";
+            float y = inRect.height - 36f;
+            if (confirmingAttack)
+            {
+                string prompt = EdgeUI.Text($"Attack {settlement} with this group?", $"Attaquer {settlement} avec ce groupe ?");
+                if (!visit.Hostile)
+                {
+                    prompt += "\n" + EdgeUI.Text("This attack will make the faction hostile.",
+                        "Cette attaque rendra la faction hostile.");
+                }
+
+                Widgets.Label(new Rect(0f, 4f, inRect.width, y - 8f), prompt + "\n" + names);
+                float width = (inRect.width - 12f) / 2f;
+                if (Widgets.ButtonText(new Rect(0f, y, width, 36f), EdgeUI.Text("Back", "Retour")))
+                    confirmingAttack = false;
+                if (Widgets.ButtonText(new Rect(width + 12f, y, width, 36f),
+                    EdgeUI.Text("Confirm attack", "Confirmer l’attaque")))
+                    EdgeUI.Confirm(this, visit.Hostile ? TravelIntent.Attack : TravelIntent.AttackFriendly);
+                return;
+            }
+
+            string detail = visit.Trade || visit.Attack ? names : names + "\n" +
+                EdgeUI.Text("Trade and attack are unavailable.", "Commerce et attaque indisponibles.");
+            Widgets.Label(new Rect(0f, 4f, inRect.width, y - 8f), settlement + "\n" + detail);
+
+            int actions = 1 + (visit.Trade ? 1 : 0) + (visit.Attack ? 1 : 0);
+            float actionWidth = (inRect.width - 12f * (actions - 1)) / actions;
+            float nextX = actionWidth + 12f;
+            if (Widgets.ButtonText(new Rect(0f, y, actionWidth, 36f), EdgeUI.Text("Stay here", "Rester ici")))
+                Close();
+            if (visit.Trade)
+            {
+                if (Widgets.ButtonText(new Rect(nextX, y, actionWidth, 36f), EdgeUI.Text("Trade", "Commercer")))
+                    EdgeUI.Confirm(this, TravelIntent.Trade);
+                nextX += actionWidth + 12f;
+            }
+            if (visit.Attack && Widgets.ButtonText(new Rect(nextX, y, actionWidth, 36f), EdgeUI.Text("Attack", "Attaquer")))
+                confirmingAttack = true;
+        }
+
+        public override void PostClose()
+        {
+            base.PostClose();
+            EdgeUI.Closed(this);
+        }
+    }
+}

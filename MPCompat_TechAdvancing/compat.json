@@ -1,0 +1,8 @@
+{
+  "mod": "Tech Advancing / Progression: Gravship",
+  "workshop": "735268789",
+  "status": "experimental",
+  "covers": "Per-faction authoritative level calculation and replication, research cost paths, optional scoped Gravship gates; public scoped query for visual progression.",
+  "missing": "Two-seat live test, existing non-covered third-party FactionDef.techLevel consumers, separate settings UI and non-shared rules configuration.",
+  "packageId": "mpcompat.techadvancing"
+}
