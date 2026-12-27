@@ -2,7 +2,7 @@
   "mod": "MANA ODYSSEY",
   "workshop": "3846855664",
   "status": "partial",
-  "covers": "Clamps CompManaCast mana to [0, MaxMana] with non-negative elapsed ticks, repairs already-negative saved mana on host/singleplayer load (never on clients), and resolves per-map OwnClocks ticks for mana and spell cooldowns when the complete clock API is available.",
-  "missing": "Uses an optional internal ColonyTogether clock bridge because RimworldMultiplayer.Api v11 does not expose per-colony OwnClocks ticks yet. Does not replace the official ManaOdysseyMultiplayer add-on (Spellforge/Council/windows).",
+  "covers": "Guest orders for learned and artefact spells on the verified 1.0.5.1 build, including self and ground targets. Clamps CompManaCast mana to [0, MaxMana] with non-negative elapsed ticks, repairs already-negative saved mana on host/singleplayer load (never on clients), and resolves per-map OwnClocks ticks for mana and spell cooldowns when the complete clock API is available.",
+  "missing": "Live casting, held-spell steering, forged spells and visuals require separate verification. Uses an optional internal ColonyTogether clock bridge because RimworldMultiplayer.Api v11 does not expose per-colony OwnClocks ticks yet. Does not replace the official ManaOdysseyMultiplayer add-on (Spellforge/Council/windows).",
   "packageId": "mpcompat.manaodyssey.ownclocks"
 }

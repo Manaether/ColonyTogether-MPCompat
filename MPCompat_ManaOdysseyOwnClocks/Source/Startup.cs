@@ -29,6 +29,15 @@ namespace MPCompat_ManaOdysseyOwnClocks
                 return;
 
             ClockBridge.Init();
+            try
+            {
+                if (CastRelay.Install(compType.Assembly))
+                    Log.Message("[MPCompat_ManaOdysseyOwnClocks] Guest spell orders enabled for Mana Odyssey 1.0.5.1.");
+            }
+            catch (Exception ex)
+            {
+                Log.Warning("[MPCompat_ManaOdysseyOwnClocks] Spell relay unavailable: " + ex.Message);
+            }
 
             FieldInfo manaAtField = AccessTools.Field(compType, "manaAt");
             FieldInfo manaTickField = AccessTools.Field(compType, "manaTick");

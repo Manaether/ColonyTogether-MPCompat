@@ -3,6 +3,6 @@
   "workshop": "3546716725",
   "packageId": "mpcompat.walktheworld",
   "status": "experimental",
-  "covers": "Local edge selection and explicit confirmation with host-validated travel to free adjacent land or own loaded home or camp, NPC settlement attacks, retreat and caravan trade visits (action v2).",
+  "covers": "Local edge selection and explicit confirmation with host-validated travel to free adjacent land or own loaded home or camp, visits to loaded allied colonies, visitor departures, NPC settlement attacks, retreat and caravan trade visits (action v3).",
   "missing": "Dedicated network verification, replication, native trade UI and loot transfer in play, upstream Walk Tile and abandon commands, quest sites, random events, weather transfer and live map removal."
 }

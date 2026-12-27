@@ -13,3 +13,5 @@ graphify-out/
 **/Tests/obj/
 **/tests/bin/
 **/tests/obj/
+**/SpiritTests/bin/
+**/SpiritTests/obj/

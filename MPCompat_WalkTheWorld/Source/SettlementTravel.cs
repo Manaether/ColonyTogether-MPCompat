@@ -8,10 +8,10 @@ using Verse;
 
 namespace MPCompat_WalkTheWorld;
 
-internal enum TravelIntent { Walk, Trade, Attack, AttackFriendly }
+internal enum TravelIntent { Walk, Trade, Attack, AttackFriendly, VisitAlly }
 
 internal readonly record struct VisitOffer(int SettlementId, int FactionId, string Label,
-    string FactionName, bool Hostile, bool Trade, bool Attack);
+    string FactionName, bool Hostile, bool Trade, bool Attack, bool PlayerVisit = false);
 
 internal static class SettlementTravel
 {
@@ -21,7 +21,7 @@ internal static class SettlementTravel
         AccessTools.DeclaredMethod(typeof(SettlementUtility), "AttackNow", new[] { typeof(Caravan), typeof(Settlement) })
             ?.CreateDelegate<Action<Caravan, Settlement>>();
 
-    private static Settlement Resolve(PlanetTile tile, Caravan except = null)
+    internal static Settlement SingleSettlement(PlanetTile tile, Caravan except = null)
     {
         Settlement result = null;
         foreach (var obj in Find.WorldObjects.AllWorldObjects)
@@ -30,7 +30,13 @@ internal static class SettlementTravel
             if (result != null || obj is not Settlement settlement) return null;
             result = settlement;
         }
-        if (result == null || !result.Spawned || result.HasMap || result.Faction?.def?.isPlayer != false ||
+        return result?.Spawned == true ? result : null;
+    }
+
+    private static Settlement Resolve(PlanetTile tile, Caravan except = null)
+    {
+        var result = SingleSettlement(tile, except);
+        if (result == null || result.HasMap || result.Faction?.def?.isPlayer != false ||
             result.Faction.defeated || Find.Maps.Any(map => map.Tile == tile)) return null;
         return result;
     }
@@ -52,6 +58,10 @@ internal static class SettlementTravel
 
     internal static VisitOffer? Offer(int tileId, Pawn[] pawns)
     {
+        var home = SingleSettlement(tileId);
+        if (home?.Faction?.def?.isPlayer == true && home.Faction != pawns[0].Faction)
+            return new VisitOffer(home.ID, home.Faction.loadID, home.Label, home.Faction.Name,
+                false, false, false, PlayerVisit: true);
         var settlement = Resolve(tileId);
         if (settlement == null) return null;
         var offer = Describe(settlement, pawns);
@@ -64,6 +74,7 @@ internal static class SettlementTravel
     {
         if (settlementId < 0 || factionId < 0 || settlementId != visit.SettlementId || factionId != visit.FactionId)
             return -9;
+        if (visit.PlayerVisit) return intent == TravelIntent.VisitAlly ? 0 : -9;
         return intent switch
         {
             TravelIntent.Trade => visit.Trade && !visit.Hostile ? 0 : -10,

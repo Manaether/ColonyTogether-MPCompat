@@ -51,7 +51,7 @@ public static class Startup
             harmony.Patch(AccessTools.DeclaredMethod(typeof(UIRoot_Play), nameof(UIRoot_Play.UIRootUpdate), Type.EmptyTypes),
                 postfix: new HarmonyMethod(typeof(Startup), nameof(ScreenFrame)));
             Require(Multiplayer.RegisterWindowRule(typeof(EdgeWindow), "local"), "local travel window");
-            travelAction = Multiplayer.RegisterAction(typeof(Startup), nameof(Travel), 2, ActionPolicy.CancelNullArguments);
+            travelAction = Multiplayer.RegisterAction(typeof(Startup), nameof(Travel), 3, ActionPolicy.CancelNullArguments);
             Require(travelAction, "edge travel");
             Require(Multiplayer.RegisterCompatibilityFor(typeof(Startup), "addvans.WalkTheWorld"), "compatibility");
             ready = true;
@@ -86,7 +86,7 @@ public static class Startup
             done?.Invoke(ActionStatus.Rejected, null, "Travel is unavailable.");
             return;
         }
-        Multiplayer.RequestAction(travelAction, 2, new object[] { origin, targetTileId, ids, (int)intent, settlementId, factionId }, done);
+        Multiplayer.RequestAction(travelAction, 3, new object[] { origin, targetTileId, ids, (int)intent, settlementId, factionId }, done);
     }
 
     internal static int Travel(Map origin, int targetTileId, int[] ids, int intent = 0,
@@ -94,8 +94,8 @@ public static class Startup
     {
         if (!ready || !Multiplayer.InSession || !Multiplayer.IsHost || !UnityData.IsInMainThread || transferring || Scribe.mode != LoadSaveMode.Inactive ||
             origin == null || targetTileId < 0 || !HostTravel.ValidIds(ids)) return -1;
-        if (intent is < 0 or > (int)TravelIntent.AttackFriendly ||
-            (intent == 0 && (settlementId != -1 || factionId != -1))) return -9;
+        if (intent is < 0 or > (int)TravelIntent.VisitAlly ||
+            (intent == 0 ? settlementId != -1 || factionId != -1 : settlementId < 0 || factionId < 0)) return -9;
         transferring = true;
         try { return HostTravel.Execute(origin, targetTileId, ids, (TravelIntent)intent, settlementId, factionId); }
         finally { transferring = false; }

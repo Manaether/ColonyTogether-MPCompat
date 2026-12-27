@@ -151,9 +151,10 @@ namespace MPCompat_WalkTheWorld
                 return;
             }
 
-            if (offer is VisitOffer visit && SettlementTravel.Check(visit, intent, visit.SettlementId, visit.FactionId) != 0)
+            int denial = offer is VisitOffer visit ? SettlementTravel.Check(visit, intent, visit.SettlementId, visit.FactionId) : 0;
+            if (denial != 0)
             {
-                ShowFailure(Refusal(intent == TravelIntent.Trade ? -10 : -11));
+                ShowFailure(Refusal(denial));
                 return;
             }
 
@@ -308,7 +309,15 @@ namespace MPCompat_WalkTheWorld
                 "Le commerce est indisponible ou le groupe n’a aucun négociateur apte."),
             -11 => Text("The settlement cannot be attacked now. Check its relations and attack cooldown.",
                 "La colonie ne peut pas être attaquée pour le moment. Vérifiez les relations et le délai entre deux attaques."),
-            -12 => Text("Travel may have started. Check the party and world map before trying again.",
+            -13 => Text("Cannot leave this map by that route. Try forming a caravan.",
+                "Ce trajet est indisponible depuis cette carte. Essayez de former une caravane."),
+            -14 => Text("Visit unavailable. Check the alliance, loaded settlement and entry cooldown.",
+                "Visite indisponible. Vérifiez l’alliance, le chargement de la colonie et le délai d’entrée."),
+            -15 => Text("Put down carried items or pawns before walking out.",
+                "Déposez les objets ou les personnages portés avant de partir."),
+            -16 => Text("The group is still in a caravan. Check its route on the world map before trying again.",
+                "Le groupe est encore en caravane. Vérifiez son trajet sur la carte du monde avant de réessayer."),
+            -7 or -12 => Text("Travel may have started. Check the party and world map before trying again.",
                 "Départ incertain. Vérifiez le groupe et la carte du monde avant de réessayer."),
             _ => Text("The host could not complete this travel request.", "L’hôte n’a pas pu effectuer ce déplacement."),
         };
@@ -381,7 +390,7 @@ namespace MPCompat_WalkTheWorld
 
         internal bool MatchesOffer(VisitOffer? current) =>
             offer?.SettlementId == current?.SettlementId && offer?.FactionId == current?.FactionId &&
-            offer?.Hostile == current?.Hostile;
+            offer?.Hostile == current?.Hostile && offer?.PlayerVisit == current?.PlayerVisit;
 
         public override void DoWindowContents(Rect inRect)
         {
@@ -408,6 +417,19 @@ namespace MPCompat_WalkTheWorld
         {
             string settlement = $"{visit.Label} ({visit.FactionName})";
             float y = inRect.height - 36f;
+            if (visit.PlayerVisit)
+            {
+                string question = EdgeUI.Text("Requires an alliance and a loaded colony map.",
+                    "Une alliance et une carte de colonie chargée sont nécessaires.");
+                Widgets.Label(new Rect(0f, 4f, inRect.width, y - 8f), settlement + "\n" + names + "\n" + question);
+                float width = (inRect.width - 12f) / 2f;
+                if (Widgets.ButtonText(new Rect(0f, y, width, 36f), EdgeUI.Text("Stay here", "Rester ici")))
+                    Close();
+                if (Widgets.ButtonText(new Rect(width + 12f, y, width, 36f),
+                    EdgeUI.Text("Visit allied colony", "Visiter la colonie alliée")))
+                    EdgeUI.Confirm(this, TravelIntent.VisitAlly);
+                return;
+            }
             if (confirmingAttack)
             {
                 string prompt = EdgeUI.Text($"Attack {settlement} with this group?", $"Attaquer {settlement} avec ce groupe ?");

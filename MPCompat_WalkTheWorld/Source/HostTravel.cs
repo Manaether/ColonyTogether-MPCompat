@@ -46,6 +46,7 @@ internal static class HostTravel
     private static bool OriginAllowed(Map map, Faction faction, object rules, int group, TravelIntent intent)
     {
         if (OwnMap(map, faction, rules, group)) return true;
+        if (intent == TravelIntent.Walk && PlayerVisits.CanLeave(map, faction, rules, group)) return true;
         return intent == TravelIntent.Walk && !map.Disposed && !map.IsPocketMap &&
             map.Parent is Settlement or DestroyedSettlement && map.Parent.Spawned && map.Parent.Map == map &&
             map.ParentFaction?.def?.isPlayer == false &&
@@ -61,8 +62,7 @@ internal static class HostTravel
         group = player.Colony;
         foreach (Pawn pawn in pawns)
         {
-            if (pawn.Faction != pawns[0].Faction || pawn.Faction?.def.isPlayer != true ||
-                pawn.carryTracker?.CarriedThing != null || ThingOwnerUtility.GetAllThingsRecursively(pawn).Any(t => t is Pawn))
+            if (pawn.Faction != pawns[0].Faction || pawn.Faction?.def.isPlayer != true)
                 return false;
             int owner = Multiplayer.ThingColony(pawn);
             bool permitted = Multiplayer.ControlRefusal(slot, pawn) == "";
@@ -71,6 +71,9 @@ internal static class HostTravel
         }
         return true;
     }
+
+    private static bool HasPassengerOrHaul(Pawn[] pawns) => pawns.Any(p =>
+        p.carryTracker?.CarriedThing != null || ThingOwnerUtility.GetAllThingsRecursively(p).Any(t => t is Pawn));
 
     private static bool Destination(PlanetTile tile, Faction faction, object rules, int group, out Map map)
     {
@@ -149,19 +152,26 @@ internal static class HostTravel
             if (!CanMove(slot, pawns, rules, out int group)) return -2;
             Faction faction = pawns[0].Faction;
             using var scope = Multiplayer.ColonyScope(faction);
-            if (Faction.OfPlayer != faction || !OriginAllowed(origin, faction, rules, group, intent)) return -2;
+            if (Faction.OfPlayer != faction) return -2;
+            if (HasPassengerOrHaul(pawns)) return -15;
+            if (!OriginAllowed(origin, faction, rules, group, intent)) return -13;
             if (!Route.TryTarget(origin, pawns, out int expected) || expected != targetTileId) return -3;
             PlanetTile tile = expected;
             int Recheck()
             {
                 if (!ReferenceEquals(rules, Rules()) || !CanMove(slot, pawns, rules, out int currentGroup) ||
-                    currentGroup != group || faction != pawns[0].Faction || Faction.OfPlayer != faction ||
-                    !OriginAllowed(origin, faction, rules, group, intent)) return -2;
+                    currentGroup != group || faction != pawns[0].Faction || Faction.OfPlayer != faction) return -2;
+                if (HasPassengerOrHaul(pawns)) return -15;
+                if (!OriginAllowed(origin, faction, rules, group, intent)) return -13;
                 return Route.TryTarget(origin, pawns, out int current) && current == targetTileId ? 0 : -3;
             }
-            if (intent != TravelIntent.Walk)
+            if (intent is not (TravelIntent.Walk or TravelIntent.VisitAlly))
                 return SettlementTravel.Visit(tile, pawns, faction, slot, intent, settlementId, factionId, Recheck);
-            if (!Destination(tile, faction, rules, group, out Map target)) return -4;
+            bool visit = intent == TravelIntent.VisitAlly;
+            bool ResolveTarget(out Map result) => visit
+                ? PlayerVisits.Destination(tile, faction, rules, group, settlementId, factionId, out result)
+                : Destination(tile, faction, rules, group, out result);
+            if (!ResolveTarget(out Map target) || (visit && target == null)) return visit ? -14 : -4;
             if (target == null)
             {
                 failure = -5;
@@ -172,7 +182,7 @@ internal static class HostTravel
             failure = -8;
             int denied = Recheck();
             if (denied != 0) return denied;
-            if (!Destination(tile, faction, rules, group, out Map checkedMap) || target != checkedMap) return -4;
+            if (!ResolveTarget(out Map checkedMap) || target != checkedMap) return visit ? -14 : -4;
             var cells = Arrivals(origin, target, pawns);
             if (cells == null) return -6;
 
@@ -181,10 +191,13 @@ internal static class HostTravel
             failure = -7;
             Caravan caravan = CaravanExitMapUtility.ExitMapAndCreateCaravan(pawns, faction, origin.Tile,
                 origin.Tile, PlanetTile.Invalid, sendMessage: false);
-            if (caravan == null || caravan.PawnsListForReading.Count != pawns.Length ||
+            if (caravan == null || caravan.Faction != faction || caravan.PawnsListForReading.Count != pawns.Length ||
                 !caravan.PawnsListForReading.All(cells.ContainsKey)) return -7;
             CaravanEnterMapUtility.Enter(caravan, target, p => cells[p], CaravanDropInventoryMode.DoNotDrop, draftColonists: true);
-            return pawns.All(p => p.Spawned && p.Map == target) ? target.uniqueID : -7;
+            if (pawns.All(p => p.Spawned && p.Map == target && p.Faction == faction)) return target.uniqueID;
+            // ColonyTogether may defer entry while the map clocks converge.
+            return caravan.Spawned && caravan.PawnsListForReading.Count == pawns.Length &&
+                caravan.PawnsListForReading.All(cells.ContainsKey) ? -16 : -7;
         }
         catch (Exception ex)
         {

@@ -54,11 +54,23 @@ A player reported no response on reaching the edge. The affected seat was a gues
 
 On a disposable world, use a walkable land neighbour. Keep one drafted pawn selected on the map for at least 128 unpaused game ticks. Compare the host and guest separately, then repeat with host selection cleared and with an adjacent edge cell. Log detection, destination choice, map creation and transfer separately. A disabled preview skips the confirmation dialog, so check the actual map change. Do not solve this by running generation on the client.
 
+### Guest casting
+
+Use matching builds on a disposable dedicated server and guests. With one controlled pawn, cast from the normal bar and again from Spellbook after cooldown. Repeat on an allied map. Compare the caster, target, job, mana, effects and cooldown on both seats.
+
+- Mana Shield should start once on the caster. Aim Pall of Smog at a valid cell, cancel once and then cast. Check that the selected variant reaches the same cell. Test an out-of-range target, depleted mana, changed artefact and revoked control.
+- Use Ethereal, then Corporeal when available. Verify the form changes once, cooldowns apply and an unrelated ability keeps its original behavior. Check for a clear refusal if control changes.
+- Reconnect and verify the host and guest agree. Check that solo behavior is unchanged.
+
 ### Experimental edge relay
 
 Test [MPCompat_WalkTheWorld](MPCompat_WalkTheWorld/README.md) separately, with the dedicated host showing no selection. Start with one guest-controlled drafted colonist. First cancel, move inland, then step back onto the outer row and confirm a free land destination. Repeat with two colonists. Compare the host, guest and observer pawn IDs before and after transfer. Verify that only the requester changes view, exactly one camp exists, the correct faction controls it, and all pawns arrive once. Return to the group's existing home and check empty-camp cleanup, save, reload and rejoin. Confirm foreign and mixed selections, spectators, revoked control, occupied tiles and invalid requests do not move anyone. A late refusal can leave a generated map. Stop if copies disagree. Repeat in solo with the original preview setting.
 
-#### NPC settlements with v2 actions
+#### Allied visits with v3 actions
+
+Use matching builds and two allied colonies. Enter the other player's loaded home first by caravan, then on foot. Each time move inland and walk back out with only your own drafted colonists. Check faction, inventories, pawn IDs and control after a return home and after a departure to free land. Repeat with different map clocks and check for a delayed caravan before retrying. Reject mixed parties, an unregistered home, a changed target, revoked alliance before entry and hostilities. After a peaceful alliance ends, verify that visitors can still walk out.
+
+#### NPC settlements with v3 actions
 
 Use an unoccupied surface settlement next to a home or exploration map. Compare the host, requesting guest and observer. Log the settlement ID, faction, group, caravan, pawn IDs and inventory before departure and after reconnect.
 

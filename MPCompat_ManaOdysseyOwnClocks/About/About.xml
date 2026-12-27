@@ -3,11 +3,11 @@
   <name>[MPCompat] Mana Odyssey - OwnClocks</name>
   <author>Local Fix</author>
   <packageId>mpcompat.manaodyssey.ownclocks</packageId>
-  <modVersion>1.0.0</modVersion>
+  <modVersion>1.1.0</modVersion>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
-  <description>Rimworld Multiplayer compatibility add-on for Mana Odyssey under OwnClocks. Uses RimworldMultiplayer.Api v11 for host/client gating (never mutating client save-load state), clamps CompManaCast mana to [0, MaxMana] with non-negative elapsed ticks, and optionally resolves per-colony OwnClocks ticks so mana and cooldowns do not drift across colony clocks.</description>
+  <description>Rimworld Multiplayer compatibility add-on for Mana Odyssey under OwnClocks. Includes a guest casting fallback for the verified Mana Odyssey 1.0.5.1 build. Uses RimworldMultiplayer.Api v11 for host/client gating (never mutating client save-load state), clamps CompManaCast mana to [0, MaxMana] with non-negative elapsed ticks, and optionally resolves per-colony OwnClocks ticks so mana and cooldowns do not drift across colony clocks.</description>
   <modDependencies>
     <li>
       <packageId>brrainz.harmony</packageId>

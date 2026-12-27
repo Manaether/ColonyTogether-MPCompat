@@ -158,8 +158,8 @@ Stubs.InitTown();
 Stubs.Here=origin;
 int Visit(TravelIntent intent, int town=55, int faction=5) => Startup.Travel(origin,48,ids,(int)intent,town,faction);
 Startup.Submit(origin,48,ids,TravelIntent.AttackFriendly,55,5,null);
-Check(Stubs.Payload is [Map,48,int[],3,55,5],"v2 binds friendly attack, settlement and faction");
-Check(Visit((TravelIntent)4)==-9 && Visit(TravelIntent.Walk)==-9,"unknown intent and walk with settlement data rejected");
+Check(Stubs.Payload is [Map,48,int[],3,55,5],"v3 binds friendly attack, settlement and faction");
+Check(Visit((TravelIntent)5)==-9 && Visit(TravelIntent.Walk)==-9,"unknown intent and walk with settlement data rejected");
 Check(Visit(TravelIntent.Trade,54)==-9 && Visit(TravelIntent.AttackFriendly,55,6)==-9,"changed settlement or faction refused");
 Stubs.Foreign=true;
 Check(Visit(TravelIntent.Trade)==-2,"foreign passenger cannot join a visit");
@@ -195,7 +195,7 @@ Stubs.Battle=null; Stubs.Here=origin; Stubs.RefuseNative=true;
 Check(Visit(TravelIntent.Trade)==-12 && Stubs.Exits==5 && Stubs.Raids==2,"late native refusal signals recovery without fallback attack");
 // A raid map belongs to the NPC. Only edge retreat is allowed from here.
 Stubs.Unowned=true; Stubs.Battle=origin; origin.info.parent=Stubs.Town; Stubs.Here=origin;
-Check(Visit(TravelIntent.AttackFriendly)==-2,"cannot chain attacks from an NPC map");
+Check(Visit(TravelIntent.AttackFriendly)==-13,"cannot chain attacks from an NPC map");
 Stubs.NoEntry=true;
 Check(Travel()==-6,"NPC settlement can be a retreat origin");
 var ruins=(DestroyedSettlement)RuntimeHelpers.GetUninitializedObject(typeof(DestroyedSettlement));
@@ -204,7 +204,70 @@ origin.info.parent=ruins;
 Stubs.Town.Faction.defeated=true;
 Check(Travel()==-6,"retreat still reaches entry validation after settlement defeat");
 Stubs.Town.Faction.def.isPlayer=true;
-Check(Travel()==-2,"unowned player maps cannot be used for retreat");
+Check(Travel()==-13,"unowned player maps cannot be used for retreat");
+// Exercise CT's installed ownership and diplomacy lookups with disposable records.
+var data = Activator.CreateInstance(rulesType);
+object Add(string list, string record, params (string name,object value)[] fields)
+{
+    var t=ct.GetType("ColonyTogether."+record,true);
+    var obj=Activator.CreateInstance(t);
+    foreach(var field in fields) t.GetField(field.name).SetValue(obj,field.value);
+    ((System.Collections.IList)rulesType.GetField(list).GetValue(data)).Add(obj);
+    return obj;
+}
+Stubs.LiveData=data;
+Stubs.Town.Faction.defeated=false;
+origin.info.parent=Stubs.Town;
+origin.uniqueID=29;
+Add("Sites","SettlementRecord",("Id",2),("MapId",33),("FactionId",Faction.OfPlayer.loadID));
+var site=Add("Sites","SettlementRecord",("Id",1),("MapId",29),("FactionId",5));
+var pact=Add("Pacts","ColonyPactRecord",("A",1),("B",2),("Allied",true));
+void Alliance(bool value)=>pact.GetType().GetField("Allied").SetValue(pact,value);
+Stub(AccessTools.Method(typeof(FactionUtility),"HostileTo",new[]{typeof(Faction),typeof(Faction)}),nameof(Stubs.Relations));
+Stub(AccessTools.Method(typeof(PlayerVisits),"ValidHome"),nameof(Stubs.Home));
+Stub(AccessTools.Method(typeof(EnterCooldownCompUtility), "EnterCooldownBlocksEntering"),nameof(Stubs.Cooldown));
+Stubs.NoEntry=false;
+Check(Travel()==77,"visitor can leave an allied settlement with their own party");
+Stubs.Here=origin; Alliance(false);
+Check(Travel()==77,"peaceful visitor can still leave after the alliance ends");
+Stubs.Here=origin; Stubs.Hostile=true;
+Check(Travel()==-13,"hostile settlement cannot use peaceful withdrawal");
+Stubs.Hostile=false; Stubs.Foreign=true;
+Check(Travel()==-2,"cannot take a resident along on departure");
+Stubs.Foreign=false;
+Check(Visit(TravelIntent.Attack)==-13,"visitor cannot launch a raid from another colony");
+Stubs.Unowned=false;
+var home=(Map)RuntimeHelpers.GetUninitializedObject(typeof(Map));
+home.info=new MapInfo{parent=Stubs.Town};home.uniqueID=29;
+origin.uniqueID=33;
+Stubs.Battle=home;
+int Allied()=>Visit(TravelIntent.VisitAlly);
+int exits=Stubs.Exits, generations=Stubs.Generations;
+Startup.Submit(origin,48,ids,TravelIntent.VisitAlly,55,5,null);
+Check(Stubs.Payload is [Map,48,int[],4,55,5],"visit binds player settlement and faction to its own intent");
+Check(Allied()==-14,"non-allied entry rejected");
+Alliance(true);
+Check(Visit(TravelIntent.VisitAlly,54)==-14 && Visit(TravelIntent.VisitAlly,55,6)==-14,"stale home or faction rejected");
+Stubs.Battle=null;
+Check(Allied()==-14,"unloaded ally never triggers camp generation");
+Stubs.Battle=home;Stubs.Blocked=true;
+Check(Allied()==-14,"entry cooldown respected");
+Stubs.Blocked=false; Stubs.Hostile=true;
+Check(Allied()==-14,"hostile player entry refused despite pact");
+Stubs.Hostile=false;
+site.GetType().GetField("MapId").SetValue(site,100);
+Check(Allied()==-14,"unregistered player map refused despite matching parent");
+site.GetType().GetField("MapId").SetValue(site,29);
+site.GetType().GetField("Retired").SetValue(site,true);
+Check(Allied()==-14,"retired home refused");
+site.GetType().GetField("Retired").SetValue(site,false);
+Stubs.OnRecheck=()=>Alliance(false);
+Check(Allied()==-14 && Stubs.Exits==exits && Stubs.Generations==generations,"alliance revoked before exit cancels without effects");
+Alliance(true);
+Check(Allied()==29 && Stubs.Exits==exits+1 && Stubs.Here==home,"enter the loaded ally map once with the same party");
+Check(Allied()==-1 && Stubs.Exits==exits+1,"replay cannot move visitors twice");
+Stubs.Here=origin; Stubs.Defer=true;
+Check(Allied()==-16 && Stubs.Exits==exits+2 && Stubs.Here==null,"deferred CT arrival leaves one intact caravan without retry");
 Console.WriteLine($"PASS {count} isolated walk checks. No live map or network session.");
 
 public static class Stubs
@@ -225,7 +288,13 @@ public static class Stubs
         AccessTools.Field(typeof(WorldObjectsHolder),"worldObjects").SetValue(World,new List<WorldObject>{Town});
     }
     public static bool Objects(ref WorldObjectsHolder __result){__result=World;return false;}
-    public static bool Maps(ref List<Map> __result){__result=new();return false;}
+    internal static object LiveData;
+    internal static bool Blocked, Defer;
+    internal static Action OnRecheck;
+    public static bool Relations(ref bool __result){__result=Hostile;return false;}
+    public static bool Cooldown(ref bool __result){__result=Blocked;return false;}
+    public static bool Home(Map __0,ref bool __result){__result=__0!=null && __0==Battle;return false;}
+    public static bool Maps(ref List<Map> __result){__result=Battle==null?new():new(){Battle};return false;}
     public static bool Loaded(ref Map __result){__result=Battle;return false;}
     internal static bool Offer(ref VisitOffer __result)
     {
@@ -277,7 +346,8 @@ public static class Stubs
     public static bool Owner(object __0,ref int __result){__result=Foreign && ((Pawn)__0).thingIDNumber==22?3:2;return false;}
     public static bool Scope(ref IDisposable __result){__result=null;return false;}
     public static bool Cargo(ref List<Thing> __result){__result=new();return false;}
-    public static bool Rules(ref object __result){__result=data;return false;}
+    private static Action NextCheck;
+    public static bool Rules(ref object __result){__result=LiveData??data;var action=OnRecheck;OnRecheck=null;NextCheck?.Invoke();NextCheck=action;return false;}
     public static bool OwnMap(ref bool __result){__result=!Unowned;return false;}
     public static bool Target(ref int __2, ref bool __result){__2=48;__result=true;return false;}
     public static bool Destination(ref Map __4,ref bool __result){__4=target;__result=!Occupied;return false;}
@@ -301,20 +371,20 @@ public static class Stubs
         var contents=new ThingOwner<Pawn>(caravan);
         contents.InnerListForReading.AddRange(__0);
         AccessTools.Field(typeof(Caravan),"pawns").SetValue(caravan,contents);
+        AccessTools.Field(typeof(WorldObject),"factionInt").SetValue(caravan,faction);
         if (Town!=null)
         {
             if (__2.tileId!=48 || __3!=__2) throw new Exception("unexpected placement");
             caravan.ID=82; caravan.pather=(Caravan_PathFollower)RuntimeHelpers.GetUninitializedObject(typeof(Caravan_PathFollower));
             AccessTools.Field(typeof(WorldObject),"tile").SetValue(caravan,__2);
-            AccessTools.Field(typeof(WorldObject),"factionInt").SetValue(caravan,faction);
             Here=null;
         }
         __result=caravan;return false;
     }
     public static bool Enter(Map __1,Func<Pawn,IntVec3> __2)
     {
-        if (__1!=target || Pawns.Select(__2).Distinct().Count()!=2) throw new Exception("invalid arrival");
-        Here=target;Entries++;return false;
+        if ((__1!=target && __1!=Battle) || Pawns.Select(__2).Distinct().Count()!=2) throw new Exception("invalid arrival");
+        if (!Defer) Here=__1;Entries++;return false;
     }
     internal static bool Session, Host;
     internal static object[] Payload;
@@ -327,13 +397,13 @@ public static class Stubs
     public static bool Accept(ref string __result){__result="applied|test";return false;}
     public static bool Register(Type __0, string __1, int __2, ActionPolicy __3, ref string __result)
     {
-        if (__0!=typeof(Startup)||__1!="Travel"||__2!=2||__3!=ActionPolicy.CancelNullArguments)
+        if (__0!=typeof(Startup)||__1!="Travel"||__2!=3||__3!=ActionPolicy.CancelNullArguments)
             throw new Exception("unexpected action contract");
         __result="test.edge";return false;
     }
     public static bool Send(string __0, int __1, object[] __2)
     {
-        if (__0!="test.edge"||__1!=2) throw new Exception("unexpected request");
+        if (__0!="test.edge"||__1!=3) throw new Exception("unexpected request");
         Payload=__2;return false;
     }
     public static bool Log(string __0){Console.WriteLine(__0);return false;}

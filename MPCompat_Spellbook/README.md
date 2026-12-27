@@ -11,6 +11,12 @@
 - Authenticate read/write through `CanControl`, use optimistic revisions to prevent stale writes and restore the host record on conflicts. Keep local replicas out of native preferences serialization; only exact attributable native save/pawn layouts may migrate.
 - Scope nested gizmo owner to the actual spawned entry subject via registered v11 provider; restore scope after draw/processing and retain native CT authority. Do not register the entire popup local or execute arbitrary callbacks.
 
+## Spirits self-casts in 1.2.0
+
+When Spirits is active, guests can use Ethereal and Corporeal from Spellbook or the normal pawn buttons. The host resolves the exact granted ability on the same pawn and map. It checks control, visibility, availability and the native self-cast rules before starting the verb. Refusals appear on the requesting client. Other abilities retain their normal routing. Mana Odyssey spell orders are handled separately in [Mana Odyssey OwnClocks](../MPCompat_ManaOdysseyOwnClocks/README.md).
+
+With RW_GAME set, run `dotnet run --project MPCompat_Spellbook/SpiritTests/SpiritProbe.csproj -c Release` for isolated checks. Live guest casting still needs testing.
+
 ## Installation
 
 Copy `MPCompat_Spellbook` to RimWorld\Mods on the host and every client, using matching builds. Enable after Harmony, RimWorld, ColonyTogether and these target/related modules where installed: `mrk.spellbook`.

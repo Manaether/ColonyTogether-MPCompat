@@ -37,7 +37,7 @@ For a Discord report or integration proposal, share **one reproducible issue at 
 
 ## Module index
 
-Walk the World edge actions, Achtung forced work, DMS lifter launches, renunciation and extradition, WH40k pod drops and LFS Work schedules use action version 2. Personal portrait reordering uses version 3.
+Achtung forced work, DMS lifter launches, renunciation and extradition, WH40k pod drops and LFS Work schedules use action version 2. Personal portrait reordering and Walk the World edge travel use version 3.
 
 The 34 C# add-ons include source and prebuilt assemblies. The remaining module is XML only. The API column highlights dependencies on ColonyTogether internals that may change between builds. Coverage is limited to the listed behavior.
 
@@ -48,15 +48,15 @@ The 34 C# add-ons include source and prebuilt assemblies. The remaining module i
 | [`MPCompat_Achtung`](MPCompat_Achtung/README.md) | `mpcompat.achtung` | Achtung! (`730936602`) | Pure API v11 | Relays map-bound forced work, draft changes, thorough cleaning, firefighting and portal entry. Preserves forced-job state on reload. Movement uses ColonyTogether ordered jobs. |
 | [`MPCompat_BulletSounds`](MPCompat_BulletSounds/README.md) | `mpcompat.bulletsounds` | Bullet Sounds (3806470380) | Optional native audio bridge | Experimental source-context replay, local listener mix and duplicate suppression. |
 | [`MPCompat_DeadManSwitch`](MPCompat_DeadManSwitch/README.md) | `mpcompat.deadmanswitch` | The Dead Man's Switch (`3819799478`) | API v11 | Relays lifters, permits, Exosuit and Fortified actions. Validates extradition quest ownership. Global sanctions/hunts remain unresolved. |
-| [`MPCompat_ManaOdysseyOwnClocks`](MPCompat_ManaOdysseyOwnClocks/README.md) | `mpcompat.manaodyssey.ownclocks` | MANA ODYSSEY (`3846855664`) | API v11 + optional `ClockBridge.cs` | Clamps `CompManaCast` mana to `[0, MaxMana]` with non-negative elapsed ticks, repairs negative saved mana on host/SP load, and resolves per-map `OwnClocks` ticks for mana and cooldowns. |
+| [`MPCompat_ManaOdysseyOwnClocks`](MPCompat_ManaOdysseyOwnClocks/README.md) | `mpcompat.manaodyssey.ownclocks` | MANA ODYSSEY (`3846855664`) | API v11 + optional `ClockBridge.cs` | Adds guest spell orders for the verified 1.0.5.1 build. Clamps `CompManaCast` mana to `[0, MaxMana]` with non-negative elapsed ticks, repairs negative saved mana on host/SP load, and resolves per-map `OwnClocks` ticks for mana and cooldowns. |
 | [`MPCompat_RealisticWater`](MPCompat_RealisticWater/README.md) | `mpcompat.realisticwater` | Realistic Water (`3836456822`) | Pure API v11 | Keeps rendering caches local and repairs missing or incorrectly sized client textures. Flow is optional outside rivers and floods. |
 | [`MPCompat_RimCitiesQuestContext`](MPCompat_RimCitiesQuestContext/README.md) | `mpcompat.rimcities.questcontext` | RimCities | Optional native bridge | Experimental context-aware quest caching and destination selection. |
 | [`MPCompat_RunAndGunFeedback`](MPCompat_RunAndGunFeedback/README.md) | `mpcompat.runandgun.feedback` | RunAndGun - Continued (3562365100) | API v11 + optional native bridge | Experimental client-side pending feedback. Existing host action remains authoritative. |
 | [`MPCompat_SearchAndDestroyFeedback`](MPCompat_SearchAndDestroyFeedback/README.md) | `mpcompat.searchanddestroy.feedback` | Search and Destroy (Continued) (3232242247) | API v11 + optional native bridge | Experimental live lookup of cached pawn state, prompt authoritative publication, and single-selection visual echo. |
-| [`MPCompat_Spellbook`](MPCompat_Spellbook/README.md) | `mpcompat.spellbook` | Spellbook (`3727983758`) | API v11 | Experimental shared per-pawn groups, ordering, visibility, save/restore and nested gizmo owner routing. Live verification required. |
+| [`MPCompat_Spellbook`](MPCompat_Spellbook/README.md) | `mpcompat.spellbook` | Spellbook (`3727983758`) | API v11 | Experimental shared per-pawn groups, ordering, visibility, save/restore and nested gizmo owner routing. Includes Spirits self-casts. Live verification required. |
 | [`MPCompat_SynthriadaGeneFarm`](MPCompat_SynthriadaGeneFarm/README.md) | `mpcompat.synthriadagenefarm` | DMS - Synthriada | API v11 | Experimental validated host operation relays and owned materials. Live UI/replication checks required. |
 | [`MPCompat_WH40k`](MPCompat_WH40k/README.md) | `mpcompat.wh40k` | MIM - WH40k Core (`3092884094`) | API v11 | Relays pods, aircraft, crew, bills, paint and requisitions. Persists requisition cooldowns by ownership group. |
-| [`MPCompat_WalkTheWorld`](MPCompat_WalkTheWorld/README.md) | `mpcompat.walktheworld` | Walk the World (`3546716725`) | API v11 + CT ownership | Experimental guest edge travel, NPC raids and caravan trade visits. Requires matching v2 actions. |
+| [`MPCompat_WalkTheWorld`](MPCompat_WalkTheWorld/README.md) | `mpcompat.walktheworld` | Walk the World (`3546716725`) | API v11 + CT ownership | Experimental guest edge travel, allied visits, visitor departures, NPC raids and caravan trade visits. Requires matching v3 actions. |
 
 ### Progression and research
 
@@ -108,8 +108,8 @@ The C# projects use the v11 facade without a compile-time dependency on `ColonyT
 | Evidence for this revision | Result | Limits |
 | --- | --- | --- |
 | Release build | 34 C# projects compiled without warnings or errors | The XML-only module needs an in-game load check. |
-| Common probe | 49 direct, 10 indirect and 1 native action call checked | Payload and registration checks cannot establish network delivery. |
-| Individual probes | The 14 available module suites passed, including 56 isolated Walk the World checks. | Simulated game operations cannot establish live combat, trade or save reliability. |
+| Common probe | 51 direct, 10 indirect and 1 native action call checked | Payload and registration checks cannot establish network delivery. |
+| Individual probes | Focused checks passed for Walk the World (73), Mana Odyssey (28), Spellbook (28), Spirits (17), Run and Gun (31) and Search and Destroy (28). | Simulated game operations cannot establish live combat, trade or save reliability. |
 | Live multiplayer | Pending for the experimental changes | Use the [test checklist](THREE-COLONIES-TESTS.md) and record results per module. |
 
 Run from the repository root with .NET 10. Set `RW_GAME` to the RimWorld installation and `RW_WS` to the Workshop content directory (app 294100). The probes load the installed 1.7 target assemblies and ColonyTogether, including the framework mods used by DMS.
@@ -119,7 +119,10 @@ $env:RW_GAME = 'C:\Program Files (x86)\Steam\steamapps\common\RimWorld'
 $env:RW_WS = 'C:\Program Files (x86)\Steam\steamapps\workshop\content\294100'
 dotnet build MPCompat.slnx -c Release --no-incremental
 dotnet run --project tests/Probe.csproj -c Release
-# Example module-specific probe
+# Travel and casting probes
+dotnet run --project MPCompat_ManaOdysseyOwnClocks/tests/Probe.csproj -c Release
+dotnet run --project MPCompat_Spellbook/tests/Probe.csproj -c Release
+dotnet run --project MPCompat_Spellbook/SpiritTests/SpiritProbe.csproj -c Release
 dotnet run --project MPCompat_WalkTheWorld/tests/Probe.csproj -c Release
 ```
 
