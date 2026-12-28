@@ -60,6 +60,8 @@ Use a disposable two-colony save with separate research and no colony assigned t
 
 ### Guest casting
 
+- **Allied care, Mana Odyssey MPCompat 1.3.0.** Give A and B an alliance and reciprocal Medical care and beds. Keep C neutral. From a guest in A, cast Mend and Mending Water on an injured B pawn. Confirm one heal, one cost and one cooldown on both clients and host. Check that the allied cast leaves no wet zone and a self cast still does. Try Aqua Veil and verify its expiry. Withdraw each grant separately, break the alliance, retry after reconnect and check that C remains protected. Try Cauterize, Exchange and a damage spell on B. Verify normal PvP still works at war on a disposable world.
+
 Use matching builds on a disposable dedicated server and guests. With one controlled pawn, cast from the normal bar and again from Spellbook after cooldown. Repeat on an allied map. Compare the caster, target, job, mana, effects and cooldown on both seats.
 
 - Verify “Native ColonyTogether spell orders and visuals enabled” in each log. Check Mana Shield on the caster and an observer. The circle and attached aura should each appear once, and the aura should disappear on expiry. Start a held spell, steer it and stop it. Verify the effect ends for both players.

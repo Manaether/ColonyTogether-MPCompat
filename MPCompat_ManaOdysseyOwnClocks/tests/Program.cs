@@ -43,6 +43,9 @@ Stub(AccessTools.Method(typeof(Log), nameof(Log.Message), new[] { typeof(string)
 Stub(AccessTools.Method(typeof(Log), nameof(Log.Warning), new[] { typeof(string) }), nameof(Stubs.Log));
 Stub(AccessTools.Method(typeof(Log), nameof(Log.Error), new[] { typeof(string) }), nameof(Stubs.Log));
 
+foreach (string player in new[] { "LocalPlayer", "CurrentPlayer" })
+    Stub(AccessTools.PropertyGetter(typeof(Multiplayer), player), nameof(Stubs.Player));
+var ct = Assembly.LoadFrom(Path.Combine(workshop, "3825809806/Assemblies/ColonyTogether.Prototype.dll"));
 var official = Assembly.LoadFrom(Path.Combine(workshop,
     "3825809806/Compat/ManaOdysseyMultiplayer/Assemblies/ManaOdysseyMultiplayer.dll"));
 var orders = official.GetType("ManaOdysseyMultiplayer.SpellOrders", true);
@@ -92,6 +95,7 @@ Check(Harmony.GetPatchInfo(input)?.Prefixes.Count is null or 0, "native command 
 NativeCastChecks.Run(mana, official, Check);
 VisualChecks.Run(mana, official, Check);
 NativeCastChecks.Summon(mana, official, Check);
+NativeCastChecks.Allied(mana, ct, workshop, Check);
 Console.WriteLine($"{passed} native Mana Odyssey checks passed.");
 // The native mod references individual Unity modules. RimWorld's test runtime
 // provides those types in UnityStubs, which the game assembly also references.
@@ -131,6 +135,7 @@ internal static class Stubs
     internal static readonly List<string> Actions = new();
     public static bool NoMods(ref List<ModContentPack> __result) { __result = new(); return false; }
     public static bool Yes(ref bool __result) { __result = true; return false; }
+    public static bool Player(ref int __result) { __result = 1; return false; }
     public static bool Version(ref int __result) { __result = 11; return false; }
     public static bool Register(Type __0, string __1, int __2, ref string __result)
     {

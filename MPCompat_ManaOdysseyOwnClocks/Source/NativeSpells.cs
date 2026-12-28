@@ -79,6 +79,7 @@ internal static class NativeSpells
             AccessTools.DeclaredMethod(auras, "Install").Invoke(null, new object[] { mana, harmony });
             if (!Patched(mana.GetType("ManaOdyssey.Vfx.VfxPlayer", true), "PlayAttached", auras))
                 throw new InvalidOperationException("Missing native aura sync.");
+            AlliedCare.Install(mana);
             InstallSummons(mana, Part("SummonSpells"), (Type)Binding("SpellType"));
             return true;
         }

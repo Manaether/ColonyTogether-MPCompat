@@ -5,6 +5,21 @@
 **Platform:** RimWorld 1.7, Harmony, ColonyTogether (`Rimworld.Multiplayer`), API v11.
 **Scope:** partial (see [compat.json](compat.json)).
 
+## Allied spells in 1.3.0
+
+On the verified Mana Odyssey 1.0.5.1 and ColonyTogether 0.63 builds, form an alliance and enable **Medical care and beds** in both directions. Each colony can withdraw its consent separately. Use the usual spell bar or Spellbook to target a living ally on the same map. Look for “Allied spell care enabled with mutual medical permissions” on startup.
+
+| Purpose | Supported targeted spells |
+| --- | --- |
+| Wounds and illness | Mend, Mending Water, Stanch, Purge, Undo, Regrowth, Healing Sap |
+| Wards and protection | Aqua Veil, Mana Armor, Aegis, Ice Mirror, Nightcloak, Never Alone, Second Chance |
+| Other support | Vitalize, Blessing, Empower, Mana Transfer, Quicken, Tailwind, Muse's Gift |
+| Mech support | Field Weld, Jumpstart, Iron Shell |
+
+Mending Water heals an allied player’s pawn without creating the wet zone that increases cold vulnerability. Self casts and wartime effects retain their native behavior. Summons use the separate native command below.
+
+The host checks the caster’s pending spell for the exact job, its target, both colonies, their alliance, war records, medical permissions and the spell’s effects. This extends the patient exception in ColonyTogether’s job check. All other order restrictions continue to apply. A truce alone gives no access. Forged spells, control, displacement, harmful effects and unreviewed spells receive no exception. The original cast protocol and save format are unchanged. Test actual health changes, costs and reconnects in a disposable game before using a campaign save.
+
 ## Fixes
 
 - Clamp `CompManaCast` mana to the range 0–MaxMana and use non-negative elapsed ticks.
