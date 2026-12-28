@@ -65,9 +65,21 @@ if (args.Contains("--refuse-visuals"))
     Check(!NativeSpells.Install(mana), "no repeated registration after partial startup");
     return;
 }
+Stubs.RefuseSummons = args.Contains("--refuse-summons");
 Check(NativeSpells.Install(mana), "install native spell and visual handlers");
 Check(!NativeSpells.Install(mana), "never double-register");
 Check(Stubs.Actions.Count(a => a == "CastSpell:3") == 1, "one native v3 cast action");
+var summonHooks = new Harmony("mpcompat.manaodyssey.ownclocks.native.summons").GetPatchedMethods();
+if (Stubs.RefuseSummons)
+{
+    Check(!summonHooks.Any(), "refused summon registration rolls back only summon hooks");
+    NativeCastChecks.Run(mana, official, Check);
+    return;
+}
+Check(Stubs.Actions.Count(s => s == "Cast:2") == 1 && Stubs.Actions.Count(s => s == "SetAuto:1") == 1,
+    "one native summon cast and one auto-cast action");
+Check(summonHooks.Any(m => m.Name == "CastAt") && summonHooks.Any(m => m.Name == "GizmoOnGUI"),
+    "native summon manual orders and auto-cast hooks installed");
 Check(AccessTools.Method(orders, "DrawsSameVisuals").Invoke(null, new object[] { mana }) is false,
     "no change to the shared Council build list");
 foreach (string channel in new[] { "transient-v1", "held-effects", "aura-v1" })
@@ -79,6 +91,7 @@ var input = AccessTools.DeclaredMethod(mana.GetType("ManaOdyssey.Command_Spell",
 Check(Harmony.GetPatchInfo(input)?.Prefixes.Count is null or 0, "native command button remains untouched");
 NativeCastChecks.Run(mana, official, Check);
 VisualChecks.Run(mana, official, Check);
+NativeCastChecks.Summon(mana, official, Check);
 Console.WriteLine($"{passed} native Mana Odyssey checks passed.");
 // The native mod references individual Unity modules. RimWorld's test runtime
 // provides those types in UnityStubs, which the game assembly also references.
@@ -113,7 +126,7 @@ static Assembly UnityFacade(AssemblyLoadContext context, AssemblyName identity)
 
 internal static class Stubs
 {
-    internal static bool RefuseVisuals;
+    internal static bool RefuseVisuals, RefuseSummons;
     internal static readonly Dictionary<string, Action<string>> Handlers = new();
     internal static readonly List<string> Actions = new();
     public static bool NoMods(ref List<ModContentPack> __result) { __result = new(); return false; }
@@ -123,6 +136,7 @@ internal static class Stubs
     {
         if (__0.Assembly.GetName().Name != "ManaOdysseyMultiplayer")
             throw new Exception("Unexpected action provider");
+        if (RefuseSummons && __1 == "SetAuto") { __result = "refused|probe"; return false; }
         __result = __1 + ":" + __2;
         Actions.Add(__result);
         return false;

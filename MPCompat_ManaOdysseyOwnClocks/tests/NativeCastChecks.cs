@@ -4,7 +4,7 @@ using HarmonyLib;
 using RimworldMultiplayer.Api;
 using Verse;
 
-internal static class NativeCastChecks
+internal static partial class NativeCastChecks
 {
     private static Map map;
     internal static bool host;
@@ -159,7 +159,7 @@ internal static class NativeCastChecks
 
     private static bool IsHost(ref bool __result) { __result = host; return false; }
     private static bool Yes(ref bool __result) { __result = true; return false; }
-    private static bool Permission(ref bool __result) { __result = control; return false; }
+    private static bool Permission(object __1, ref bool __result) { __result = control && !ReferenceEquals(__1, denied); return false; }
     private static bool Level(ref int __result) { __result = learned ? 1 : 0; return false; }
     private static bool CanCast(ref bool __result) { __result = castAvailable; return false; }
     private static bool CanAim(ref bool __result) { __result = aimAvailable; return false; }

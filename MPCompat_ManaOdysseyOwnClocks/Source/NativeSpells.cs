@@ -79,12 +79,44 @@ internal static class NativeSpells
             AccessTools.DeclaredMethod(auras, "Install").Invoke(null, new object[] { mana, harmony });
             if (!Patched(mana.GetType("ManaOdyssey.Vfx.VfxPlayer", true), "PlayAttached", auras))
                 throw new InvalidOperationException("Missing native aura sync.");
+            InstallSummons(mana, Part("SummonSpells"), (Type)Binding("SpellType"));
             return true;
         }
         catch
         {
             harmony.UnpatchAll(Owner);
             throw;
+        }
+    }
+
+    // Manual orders on a summon use HediffComp_Summoned.CastAt, not ManaAim.Order.
+    // Keep this optional installer isolated so a refused summon action cannot
+    // remove working colonist orders, held spells or visual synchronization.
+    private static void InstallSummons(Assembly mana, Type bridge, Type spellType)
+    {
+        const string owner = Owner + ".summons";
+        var harmony = new Harmony(owner);
+        try
+        {
+            var cast = AccessTools.DeclaredMethod(mana.GetType("ManaOdyssey.HediffComp_Summoned", true), "CastAt");
+            var gui = AccessTools.DeclaredMethod(mana.GetType("ManaOdyssey.Command_SummonSpell", true), "GizmoOnGUI");
+            if (Harmony.GetPatchInfo(cast)?.Prefixes.Any(p => p.PatchMethod.DeclaringType == bridge) == true)
+                return;
+            AccessTools.DeclaredMethod(bridge, "Install").Invoke(null, new object[] { mana, harmony, spellType });
+            bool Registered(string field) => AccessTools.DeclaredField(bridge, field).GetValue(null) is string id &&
+                !string.IsNullOrEmpty(id) && !id.StartsWith("refused|", StringComparison.OrdinalIgnoreCase);
+            bool Installed(Patch patch) => patch.owner == owner && patch.PatchMethod.DeclaringType == bridge;
+            var click = Harmony.GetPatchInfo(gui);
+            if (!Registered("CastAction") || !Registered("AutoAction") ||
+                Harmony.GetPatchInfo(cast)?.Prefixes.Any(Installed) != true ||
+                click?.Prefixes.Any(Installed) != true || !click.Postfixes.Any(Installed))
+                throw new InvalidOperationException("Missing native summon actions or hooks.");
+            Verse.Log.Message("[MPCompat_ManaOdysseyOwnClocks] Native ColonyTogether summon orders and auto-cast enabled.");
+        }
+        catch (Exception ex)
+        {
+            harmony.UnpatchAll(owner);
+            Verse.Log.Warning("[MPCompat_ManaOdysseyOwnClocks] Native summon integration unavailable: " + ex.GetBaseException().Message);
         }
     }
 
