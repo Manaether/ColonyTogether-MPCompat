@@ -3,6 +3,6 @@
   "workshop": "3856674104",
   "status": "compatible",
   "covers": "Overrides MultiplayerCompat.Active to return true during multiplayer sessions (preventing forcePause), registers all 6 research popup windows as local, isolates ResearchQueue per player colony in LfsResearchColonyQueues, scopes host ResearchQueue ticks per colony, and relays all 13 QueueActions through a validated ColonyScope host action with immediate SendNow replication.",
-  "missing": "Uses ColonyTogether HostOwn for native queue ownership and CheatAccess for developer actions. Live multi-seat verification is pending.",
+  "missing": "Uses ColonyTogether 0.63's internal research and settlement data and CheatAccess for developer actions. Live multi-seat verification is pending.",
   "packageId": "mpcompat.lfs.research"
 }

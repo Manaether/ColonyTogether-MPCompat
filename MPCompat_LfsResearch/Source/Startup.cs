@@ -172,7 +172,7 @@ namespace MPCompat_LfsResearch
             PatchIfFound(harmony, qaDevResearch, prefix: First(nameof(Prefix_DevResearch)), postfix: hostActionPostfix);
             PatchIfFound(harmony, qaDevApplyTechprint, prefix: First(nameof(Prefix_DevApplyTechprint)), postfix: hostActionPostfix);
 
-            Log.Message("[MPCompat_LfsResearch] Pause fix, local windows, per-colony ResearchQueue isolation, and QueueActions relay installed.");
+            Log.Message("[MPCompat_LfsResearch] Per-colony queues enabled with ColonyTogether research ownership (1.0.1).");
         }
 
         private static HarmonyMethod First(string methodName)
@@ -226,7 +226,7 @@ namespace MPCompat_LfsResearch
                 return true;
 
             List<Faction> colonies = Find.FactionManager.AllFactionsListForReading
-                .Where(f => f != null && f.IsPlayer)
+                .Where(f => f?.def?.isPlayer == true)
                 .ToList();
 
             if (colonies.Count <= 1)
@@ -247,6 +247,7 @@ namespace MPCompat_LfsResearch
                 {
                     using (Multiplayer.ColonyScope(colony))
                     {
+                        if (!ResearchOwnership.MatchesManager(colony)) continue;
                         object q = store.GetQueueForColony(colony.loadID, __instance);
                         LfsResearchColonyQueues.ReadCounts(q, out int projBefore, out int finBefore);
                         queueTickMethod.Invoke(q, null);
@@ -298,9 +299,12 @@ namespace MPCompat_LfsResearch
                 return;
 
             LfsResearchColonyQueues store = LfsResearchColonyQueues.CurrentStore;
-            store?.CaptureFromLive(faction.loadID, queue);
-
+            if (store == null || store.EnsurePrimaryFactionId() < 0 ||
+                !ResearchOwnership.MatchesManager(faction)) return;
             GameComponent nativeComp = Current.Game.GetComponent(ResearchQueueType);
+            if (!ReferenceEquals(queue, store.GetQueueForColony(faction.loadID, nativeComp))) return;
+            store.CaptureFromLive(faction.loadID, queue);
+
             if (nativeComp != null && ReferenceEquals(nativeComp, queue))
             {
                 Multiplayer.SendNow(nativeComp);
@@ -340,7 +344,7 @@ namespace MPCompat_LfsResearch
             var op = (QueueOp)opInt;
             int playerSlot = Multiplayer.CurrentPlayer;
             MpPlayer caller = Multiplayer.Player(playerSlot);
-            if (caller == null || caller.IsSpectator)
+            if (!Multiplayer.InSession || !Multiplayer.IsHost || caller == null || !caller.Connected || caller.IsSpectator)
                 throw new InvalidOperationException("A participating player is required to modify research queues.");
 
             if (op == QueueOp.DevFinish || op == QueueOp.DevResearch || op == QueueOp.DevApplyTechprint)
@@ -354,8 +358,11 @@ namespace MPCompat_LfsResearch
             Faction colony = Faction.OfPlayerSilentFail
                 ?? throw new InvalidOperationException("No colony for the research queue.");
 
-            if (!(LfsResearchColonyQueues.CurrentStore?.EnsurePrimaryFactionId() >= 0))
-                throw new InvalidOperationException("Research queue ownership is not ready.");
+            if (!ResearchOwnership.Assigned(caller, colony))
+                throw new InvalidOperationException("Research requires an active assignment to this colony.");
+            var store = LfsResearchColonyQueues.CurrentStore;
+            if (store == null || store.EnsurePrimaryFactionId() < 0)
+                throw new InvalidOperationException("The primary research faction is unavailable. Check the colony assignments.");
 
             ResearchProjectDef project = null;
             if (op != QueueOp.Clear)
@@ -371,8 +378,13 @@ namespace MPCompat_LfsResearch
             {
                 using (Multiplayer.ColonyScope(colony))
                 {
+                    if (!ResearchOwnership.MatchesManager(colony))
+                        throw new InvalidOperationException("This colony’s research manager is still loading.");
+                    var native = Current.Game.GetComponent(ResearchQueueType);
+                    object queue = store.GetQueueForColony(colony.loadID, native);
+                    if (queue == null || !ReferenceEquals(queue, queueOfProp.GetValue(null, null)))
+                        throw new InvalidOperationException("The research queue does not match the selected colony.");
                     InvokeQueueOp(op, project, defOrKey ?? "", arg);
-                    object queue = queueOfProp?.GetValue(null, null);
                     CaptureAndSendCurrent(queue);
                     setDirtyMethod?.Invoke(null, null);
                 }

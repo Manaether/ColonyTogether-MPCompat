@@ -1,8 +1,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Reflection;
-using HarmonyLib;
 using RimWorld;
 using RimworldMultiplayer.Api;
 using Verse;
@@ -81,42 +79,34 @@ namespace MPCompat_LfsResearch
             }
         }
 
-        // ColonyTogether can scope OfPlayer to the guest before the first queue tick.
-        private static readonly MethodInfo hostOwn = AccessTools.PropertyGetter("ColonyTogether.ColonyFactions:HostOwn");
-
-        internal static int NativeOwner(Faction host, IEnumerable<Faction> factions)
+        internal static int NativeOwner(int researchOwner, IEnumerable<Faction> factions)
         {
-            if (host != null)
-                return host.loadID;
-
-            // Single-colony sessions may have no settlement data.
+            if (factions == null) return -1;
             int only = -1;
-            if (factions != null)
+            foreach (Faction faction in factions)
             {
-                foreach (Faction faction in factions)
+                if (faction?.def?.isPlayer != true) continue;
+                if (researchOwner >= 0)
                 {
-                    if (faction?.def?.isPlayer != true)
-                        continue;
-                    if (only >= 0)
-                        return -1;
-                    only = faction.loadID;
+                    if (faction.loadID == researchOwner) return researchOwner;
+                    continue;
                 }
+                if (only >= 0) return -1;
+                only = faction.loadID;
             }
             return only;
         }
 
         public int EnsurePrimaryFactionId()
         {
-            if (primaryFactionId >= 0)
-                return primaryFactionId;
-
-            if (Multiplayer.IsHost)
-            {
-                primaryFactionId = NativeOwner(hostOwn?.Invoke(null, null) as Faction,
-                    Find.FactionManager?.AllFactionsListForReading);
-            }
-
-            return primaryFactionId;
+            // Keep the native queue attached to its saved owner across reconnects.
+            if (primaryFactionId >= 0) return primaryFactionId;
+            if (Scribe.mode != LoadSaveMode.Inactive) return -1;
+            int id = NativeOwner(ResearchOwnership.PrimaryId(ResearchOwnership.Bank()),
+                Find.FactionManager?.AllFactionsListForReading);
+            // Guests can read the CT snapshot before receiving the queue component.
+            if (id >= 0 && Multiplayer.IsHost) primaryFactionId = id;
+            return id;
         }
 
         public object GetQueueForColony(int factionId, object primaryNativeQueue)

@@ -3,11 +3,11 @@
   <name>[MPCompat] UI Rethemed - Research</name>
   <author>Local Fix</author>
   <packageId>mpcompat.lfs.research</packageId>
-  <modVersion>1.0.0</modVersion>
+  <modVersion>1.0.1</modVersion>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
-  <description>Rimworld Multiplayer compatibility add-on for [LFS] UI Rethemed - Research. Fixes MultiplayerCompat.Active pause gating, registers research popup windows as local, isolates ResearchQueue per colony via LfsResearchColonyQueues, and routes QueueActions through a validated ColonyScope host action.</description>
+  <description>Rimworld Multiplayer compatibility add-on for [LFS] UI Rethemed - Research. Fixes MultiplayerCompat.Active pause gating, registers research popup windows as local, restores dedicated-server queue ownership from ColonyTogether’s saved research faction, isolates ResearchQueue per colony, and routes QueueActions through a validated ColonyScope host action.</description>
   <modDependencies>
     <li>
       <packageId>brrainz.harmony</packageId>

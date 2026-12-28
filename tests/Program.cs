@@ -153,8 +153,19 @@ Faction Colony(int id)
     return f;
 }
 var home = Colony(0); var guest = Colony(3);
-Check((int)owner.Invoke(null, new object[] { home, new[] { guest, home } }) == 0 && (int)owner.Invoke(null, new object[] { null, new[] { guest, home } }) == -1 && (int)owner.Invoke(null, new object[] { null, new[] { guest } }) == 3, "Research host ownership and ambiguous fallback");
-Check(AccessTools.Field(queues, "hostOwn").GetValue(null) != null, "Research HostOwn binding");
+int OwnerFor(int id, params Faction[] factions) => (int)owner.Invoke(null, new object[] { id, factions });
+Check(OwnerFor(0, guest, home) == 0 && OwnerFor(-1, guest, home) == -1 && OwnerFor(-1, guest) == 3,
+    "Research supports player faction zero, rejects ambiguous ownership and retains the single-faction fallback");
+Check(OwnerFor(99, guest, home) == -1 && OwnerFor(99, guest) == -1 && OwnerFor(3, home, guest) == 3,
+    "Research uses the saved CT faction independently of selection or list order and rejects stale owners");
+var researchBank = ct.GetType("ColonyTogether.ColonyResearchGame", true);
+var bank = Dummy(researchBank);
+var researchOwnership = Mod("LfsResearch", "ResearchOwnership");
+AccessTools.Field(researchBank, "PrimaryFaction").SetValue(bank, 42);
+Check((int)AccessTools.Method(researchOwnership, "PrimaryId").Invoke(null, new[] { bank }) == 42 &&
+    AccessTools.Field(researchBank, "Primary").FieldType == typeof(ResearchManager) &&
+    AccessTools.Field(researchBank, "Colonies").FieldType == typeof(Dictionary<int, ResearchManager>),
+    "Dedicated server research binding uses CT's saved primary and separate managers");
 var authority = ct.GetType("ColonyTogether.Authority", true);
 var memberType = ct.GetType("ColonyTogether.Member", true);
 Check(AccessTools.Field(ct.GetType("ColonyTogether.Bridge"), "Host").FieldType == authority && AccessTools.Property(authority, "Members") != null && AccessTools.Field(memberType, "Id").FieldType == typeof(int) && AccessTools.Method(ct.GetType("ColonyTogether.CheatAccess"), "Allowed", new[] { authority, memberType, typeof(Map), typeof(IntVec3?), typeof(IEnumerable<Thing>) }).ReturnType == typeof(bool), "Developer research permission contract");
