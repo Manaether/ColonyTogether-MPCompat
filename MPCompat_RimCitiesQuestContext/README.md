@@ -1,6 +1,6 @@
 # [MPCompat] RimCities – Colony Quest Context
 
-**Target:** RimCities, installed as `RimCities_1775170117` (effective 1.7 DLL).
+**Target:** [RimCities](https://steamcommunity.com/sharedfiles/filedetails/?id=1775170117), 1.7 assembly.
 **Package:** `mpcompat.rimcities.questcontext`
 **Platform:** RimWorld 1.7, Harmony, ColonyTogether (`Rimworld.Multiplayer`), API v11.
 **Status:** experimental; only the initial incident candidate/home selection is covered.
@@ -18,7 +18,7 @@ Copy the module directory to RimWorld/Mods on host and all clients, using identi
 
 ## Validation
 
-Build and independent probes (from repository root, actual native DLLs, mocked game state):
+The probe expects `RW_GAME/Mods/RimCities_1775170117/1.7/Assemblies/RimCities.dll`. For a Steam subscription without a local copy, use the [Workshop-only test setup](../README.md#workshop-only-test-setup). With the expected local folder, run these commands from the repository root.
 
 ```powershell
 $env:RW_GAME = 'C:\Program Files (x86)\Steam\steamapps\common\RimWorld'
@@ -27,7 +27,7 @@ dotnet build MPCompat_RimCitiesQuestContext/Source/MPCompat_RimCitiesQuestContex
 dotnet run --project MPCompat_RimCitiesQuestContext/tests/Probe.csproj -c Release -p:RimWorldDir="$env:RW_GAME" -p:HarmonyDll="$env:RW_WS\2009463077\1.7\Assemblies\0Harmony.dll"
 ```
 
-All 18 checks passed, including an actual native cache-method reproduction with two colony contexts in one tick, exact private binding resolution against the installed RimCities and ColonyTogether assemblies, candidate segregation, world/map selection, shared-map scope, guest refusal, retry/cleanup after an exception, new-world reset and singleplayer preservation. Quest generation itself is represented by a probe stub; the real incident parts, networking and combat are not run.
+All 19 checks passed, including an actual native cache-method reproduction with two colony contexts in one tick, exact private binding resolution against the installed RimCities and ColonyTogether assemblies, candidate segregation, world/map selection, shared-map scope, guest refusal, retry/cleanup after an exception, new-world reset and singleplayer preservation. Quest generation itself is represented by a probe stub; the real incident parts, networking and combat are not run.
 
 ### Live tests still needed
 

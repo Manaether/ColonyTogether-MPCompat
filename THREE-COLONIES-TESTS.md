@@ -54,11 +54,16 @@ A player reported no response on reaching the edge. The affected seat was a gues
 
 On a disposable world, use a walkable land neighbour. Keep one drafted pawn selected on the map for at least 128 unpaused game ticks. Compare the host and guest separately, then repeat with host selection cleared and with an adjacent edge cell. Log detection, destination choice, map creation and transfer separately. A disabled preview skips the confirmation dialog, so check the actual map change. Do not solve this by running generation on the client.
 
+### Dedicated research queues
+
+Use a disposable two-colony save with separate research and no colony assigned to the dedicated server. Let a guest from the secondary colony add a normal project before anyone else opens Research. Confirm that only this guest’s colony sees it. Add a different project from the primary colony. Reorder, start, stop and clear each queue independently, then save and reconnect. Verify both research histories and remaining projects. Check that spectators and unassigned players cannot edit either queue. Developer commands still require the appropriate permission.
+
 ### Guest casting
 
 Use matching builds on a disposable dedicated server and guests. With one controlled pawn, cast from the normal bar and again from Spellbook after cooldown. Repeat on an allied map. Compare the caster, target, job, mana, effects and cooldown on both seats.
 
 - Verify “Native ColonyTogether spell orders and visuals enabled” in each log. Check Mana Shield on the caster and an observer. The circle and attached aura should each appear once, and the aura should disappear on expiry. Start a held spell, steer it and stop it. Verify the effect ends for both players.
+- **Summon casting, Mana Odyssey 1.2.1.** Check both logs for “Native ColonyTogether summon orders and auto-cast enabled”. As a guest, turn off auto-cast for a Sproutling. Pick a hungry, injured ally in sight and cast Healing Sap manually. Check the circle, sap drop, food and wound changes, and one cooldown. Compare with the summoning mage casting the same spell. A circle alone does not confirm a heal. Repeat after reconnect, try an invalid target and restore auto-cast. Confirm another colony cannot command the summon.
 - Mana Shield should consume mana once. Aim Pall of Smog at a valid cell, cancel once and then cast. Check that the selected variant reaches the same cell. Test an out-of-range target, depleted mana, changed artefact and revoked control.
 - Use Ethereal, then Corporeal when available. Verify the form changes once, cooldowns apply and an unrelated ability keeps its original behavior. Check for a clear refusal if control changes.
 - Reconnect and verify the host and guest agree. Check that solo behavior is unchanged.

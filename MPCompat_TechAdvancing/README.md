@@ -14,11 +14,13 @@
 
 ## Install
 
-Copy this directory into RimWorld\Mods on all three peers; load after Harmony, ColonyTogether, Tech Advancing, and optional Progression: Gravship. This does not replace the original mods. Use matching builds. The project includes the existing v11 API facade, as do the other MPCompat modules.
+Copy this directory into RimWorld\Mods on the server and every client; load after Harmony, ColonyTogether, Tech Advancing, and optional Progression: Gravship. This does not replace the original mods. Use matching builds. The project includes the existing v11 API facade, as do the other MPCompat modules.
 
 ## Validation
 
-Build on .NET 10 against the installed 1.7 Assembly-CSharp.dll, UnityStubs.dll and Harmony 1.7. Tests in `tests/Probe.csproj`; set RW_GAME to the game directory and RW_WS to the workshop 294100 directory. Use `dotnet run -c Release -p:RimWorldDir=... -p:HarmonyDll=...`.
+Follow the [shared build steps](../README.md#run-the-checks). The probe expects `RW_GAME/Mods/TechAdvancing_735268789/1.7/Assemblies/TechAdvancing.dll` and loads `RW_WS/3522893553/1.6/Assemblies/ProgressionGravship.dll`. The latter is optional for gameplay and required by this test.
+
+From the repository root, run `dotnet run --project MPCompat_TechAdvancing/tests/Probe.csproj -c Release`. For a Steam subscription without a local copy, use the [Workshop-only test setup](../README.md#workshop-only-test-setup).
 
 32 isolated checks passed, covering installed CT/TA binding signatures, actual Harmony IL rewrites of all three vanilla costs, two factions sharing one def with distinct apparent costs, rules/caps/exclusions, record idempotence and actual Verse Scribe restoration.
 

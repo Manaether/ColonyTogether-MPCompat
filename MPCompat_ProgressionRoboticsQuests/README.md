@@ -17,6 +17,6 @@ Copy this directory into RimWorld\Mods on every player and load after Harmony, C
 
 ## Validation / limitations
 
-Build with installed 1.7 managed game directory and Harmony. `tests/Probe.csproj` uses that directory plus RW_GAME and RW_WS environment variables. 15 isolated checks passed. Test real CT scope/tag/clock signatures, replacement Harmony hook, exact manager mapping, deterministic map selection, idempotent project/faction records, and native Verse Scribe including the CT incident owner.
+After the [shared build](../README.md#run-the-checks), set `RW_GAME` and `RW_WS` and run `dotnet run --project MPCompat_ProgressionRoboticsQuests/tests/Probe.csproj -c Release` from the repository root. The 15 isolated checks cover CT scope, tags and clocks, the replacement Harmony hook, manager mapping, map selection, duplicate prevention and persistence of the incident owner through Verse Scribe.
 
 No live host/guest test. Verify research with and without a researcher, shared map and separate map, independent clocks, save/reload before delivery, and guest quest ownership exactly once. Existing already-queued legacy incidents cannot be retroactively attributed; pending records created by this module persist. A completed project that is subsequently reset under the same CT faction ID will not automatically receive its quest a second time. No gameplay or client letter is fabricated if no exact owner/map is known.

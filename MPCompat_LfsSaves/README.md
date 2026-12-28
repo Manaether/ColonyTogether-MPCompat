@@ -14,7 +14,7 @@
 
 ## Installation
 
-Install the matching module on host and all clients after Harmony, ColonyTogether and UI Rethemed - Saves. Do not copy the files over the upstream LFS mod. Remove this compatibility module to return to the original behavior.
+Install the matching module on host and all clients after Harmony, ColonyTogether and UI Rethemed - Saves. If [MPCompat LFS Main Bar](../MPCompat_LfsMainBar/README.md) is active, load Saves after it. The save guards use Harmony internals, so recheck the startup log and probe after a Harmony update. Keep this folder separate from the original LFS mod. Remove this compatibility module to return to the original behavior.
 
 ## Validation / limitations
 
