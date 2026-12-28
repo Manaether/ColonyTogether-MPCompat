@@ -4,5 +4,52 @@
   "status": "compatible",
   "covers": "Filters PolicyKind.Policies across ApparelKind, FoodKind, DrugKind, and ReadingKind through ColonyPolicyVisibility/ColonyPolicies via an optional runtime reflection bridge so each colony only sees its own policies, and registers AssignHelp as a local window.",
   "missing": "Uses an optional internal reflection bridge for ColonyPolicyVisibility/ColonyPolicies because RimworldMultiplayer.Api v11 does not yet expose policy visibility query APIs; not yet verified on a live multi-seat session.",
-  "packageId": "mpcompat.lfs.assign"
+  "packageId": "mpcompat.lfs.assign",
+  "testedAgainst": {
+    "patchVersion": "1.0.0",
+    "patchFiles": [
+      {
+        "path": "Assemblies/MPCompat_LfsAssign.dll",
+        "sha256": "913eee53f55a8fa559b0cffd145a97ca9c685a2ccf51f6b1b78b691dfd152699",
+        "assemblyMvid": "71299588-e31d-4a94-8528-c0b6d2ebefa3"
+      }
+    ],
+    "rimworld": "1.7.5041 rev1065",
+    "colonyTogether": {
+      "packageId": "Rimworld.Multiplayer",
+      "workshop": "3825809806",
+      "version": "0.63",
+      "files": [
+        {
+          "path": "Assemblies/ColonyTogether.Prototype.dll",
+          "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+          "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+        },
+        {
+          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+        }
+      ]
+    },
+    "multiplayerApi": 11,
+    "targets": [
+      {
+        "packageId": "LazyFridayStudio.UIRethemed.Assign",
+        "workshop": "3852278467",
+        "version": "1.4.0",
+        "files": [
+          {
+            "path": "Versions/1.7/Assemblies/UIRethemedAssign.dll",
+            "sha256": "e3dda5b7522bbda41b2f70fd9413dfb19a8fa86b804c5b637c9fb71ca32a09dd",
+            "assemblyMvid": "7e5bf4e3-d1c4-45c6-b548-77350eb24760"
+          }
+        ]
+      }
+    ],
+    "offline": "passed",
+    "live": "pending",
+    "note": "Shared suite in tests/Program.cs checks the installed target."
+  },
+  "compatibilityHistory": []
 }

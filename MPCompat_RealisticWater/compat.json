@@ -4,5 +4,52 @@
   "status": "partial",
   "covers": "Marks MapComponent_Rivers client render/build state fields and ActiveHostMap as local via RimworldMultiplayer.Api v11 so ColonyTogether GenericModUnsaved never overwrites client water state from the server; triggers a clean local water rebuild on replica load and bounded recovery of missing or incorrectly sized field, cell, bed and river or flood flow textures; forwards client terrain updates into dirtyCells; keeps Unblend host-only.",
   "missing": "Live river shading, map transitions and flood recovery still require visual testing.",
-  "packageId": "mpcompat.realisticwater"
+  "packageId": "mpcompat.realisticwater",
+  "testedAgainst": {
+    "patchVersion": "1.0.0",
+    "patchFiles": [
+      {
+        "path": "Assemblies/MPCompat_RealisticWater.dll",
+        "sha256": "e4285ff1e8d458efc603f9501faaa7c03fe317eebb876d98c9cd43fed2caa027",
+        "assemblyMvid": "5ac623a0-e388-4aa8-af53-0a931b5a95cd"
+      }
+    ],
+    "rimworld": "1.7.5041 rev1065",
+    "colonyTogether": {
+      "packageId": "Rimworld.Multiplayer",
+      "workshop": "3825809806",
+      "version": "0.63",
+      "files": [
+        {
+          "path": "Assemblies/ColonyTogether.Prototype.dll",
+          "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+          "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+        },
+        {
+          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+        }
+      ]
+    },
+    "multiplayerApi": 11,
+    "targets": [
+      {
+        "packageId": "HoloceneHorror.RealisticRivers",
+        "workshop": "3836456822",
+        "version": "1.7.7",
+        "files": [
+          {
+            "path": "1.7/Assemblies/RealisticRivers.dll",
+            "sha256": "7d2f32f2e28b60ad02de3a864f23e46bbae8f8ec0790b643f64635d01164d967",
+            "assemblyMvid": "1d6ecc30-54c6-4d54-81ac-db07769ea473"
+          }
+        ]
+      }
+    ],
+    "offline": "passed",
+    "live": "pending",
+    "note": "Shared suite in tests/Program.cs checks the installed target."
+  },
+  "compatibilityHistory": []
 }

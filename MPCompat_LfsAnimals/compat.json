@@ -4,5 +4,52 @@
   "status": "compatible",
   "covers": "Registers AnimalsHelp, AutoSlaughterWindow, and RenameWindow as local windows and transpiles FoodRestrictionDatabase.AllFoodRestrictions calls in Animals UI classes through ColonyPolicyVisibility/ColonyPolicies via an optional runtime reflection bridge.",
   "missing": "Uses an optional internal reflection bridge for ColonyPolicyVisibility/ColonyPolicies because RimworldMultiplayer.Api v11 does not yet expose policy visibility query APIs; not yet verified on a live multi-seat session.",
-  "packageId": "mpcompat.lfs.animals"
+  "packageId": "mpcompat.lfs.animals",
+  "testedAgainst": {
+    "patchVersion": "1.0.0",
+    "patchFiles": [
+      {
+        "path": "Assemblies/MPCompat_LfsAnimals.dll",
+        "sha256": "998a46be914fd805b34fdfc2cb427de882ebe128b855e02a26b9c178f949bcf7",
+        "assemblyMvid": "658f95af-45ef-4f81-a422-ef8468d9a89d"
+      }
+    ],
+    "rimworld": "1.7.5041 rev1065",
+    "colonyTogether": {
+      "packageId": "Rimworld.Multiplayer",
+      "workshop": "3825809806",
+      "version": "0.63",
+      "files": [
+        {
+          "path": "Assemblies/ColonyTogether.Prototype.dll",
+          "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+          "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+        },
+        {
+          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+        }
+      ]
+    },
+    "multiplayerApi": 11,
+    "targets": [
+      {
+        "packageId": "LazyFridayStudio.UIRethemed.Animals",
+        "workshop": "3831602102",
+        "version": "1.8.0",
+        "files": [
+          {
+            "path": "Versions/1.7/Assemblies/UIRethemedAnimals.dll",
+            "sha256": "53ebf9e9ff66418d4bcec8df4ec8e80f379fbe5139a341993ef3ca7c7c143b88",
+            "assemblyMvid": "5a01bd1b-9ebf-49bf-b0c3-452f8a8eba7f"
+          }
+        ]
+      }
+    ],
+    "offline": "passed",
+    "live": "pending",
+    "note": "Shared suite in tests/Program.cs checks the installed target."
+  },
+  "compatibilityHistory": []
 }

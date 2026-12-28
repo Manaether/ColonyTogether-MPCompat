@@ -4,5 +4,52 @@
   "status": "compatible",
   "covers": "Registers every concrete non-MainTabWindow Window/ThemedPopup subclass across loaded UIRethemed assemblies as a local window via RimworldMultiplayer.Api.RegisterWindowRule, preventing GenericWindowMirror from stripping delegate fields and causing ChoiceMenu.Draw NullReferenceExceptions across the LFS suite.",
   "missing": "Not yet verified on a live multi-seat session.",
-  "packageId": "mpcompat.lfs.core"
+  "packageId": "mpcompat.lfs.core",
+  "testedAgainst": {
+    "patchVersion": "1.0.0",
+    "patchFiles": [
+      {
+        "path": "Assemblies/MPCompat_LfsCore.dll",
+        "sha256": "56e650d1c9f86e5bc6789770ce95f28a2cf28400f8f7371fa645afa21ae36dd8",
+        "assemblyMvid": "86402c4b-677c-4e9b-a16f-84be56a122d5"
+      }
+    ],
+    "rimworld": "1.7.5041 rev1065",
+    "colonyTogether": {
+      "packageId": "Rimworld.Multiplayer",
+      "workshop": "3825809806",
+      "version": "0.63",
+      "files": [
+        {
+          "path": "Assemblies/ColonyTogether.Prototype.dll",
+          "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+          "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+        },
+        {
+          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+        }
+      ]
+    },
+    "multiplayerApi": 11,
+    "targets": [
+      {
+        "packageId": "LazyFridayStudio.UIRethemed.Core",
+        "workshop": "3832843406",
+        "version": "1.47.0",
+        "files": [
+          {
+            "path": "Versions/1.7/Assemblies/UIRethemedCore.dll",
+            "sha256": "9e25b57bf16d39d6062e1d061304a96154ef471569eca8ba1b4076563cb04516",
+            "assemblyMvid": "4e16ac63-865a-4052-a220-917f7d3430af"
+          }
+        ]
+      }
+    ],
+    "offline": "passed",
+    "live": "pending",
+    "note": "Shared suite in tests/Program.cs checks the installed target."
+  },
+  "compatibilityHistory": []
 }

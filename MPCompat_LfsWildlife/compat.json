@@ -4,5 +4,52 @@
   "status": "partial",
   "covers": "Routes Hunt/Tame toggles in WildlifeActions.Mark through a validated RimworldMultiplayer.Api host action (SetWildlifeMark), displays instant optimistic Hunt/Tame state in WildlifeData.Read without dropping rapid toggles, and calls WildlifeData.SetDirty when Hunt/Tame designations arrive.",
   "missing": "Uses internal ColonyTogether ownership checks for wildlife designations. Not yet qualified on a 3-seat (host + guest + observer) live run with save/reload and late join.",
-  "packageId": "mpcompat.lfs.wildlife"
+  "packageId": "mpcompat.lfs.wildlife",
+  "testedAgainst": {
+    "patchVersion": "1.0.0",
+    "patchFiles": [
+      {
+        "path": "Assemblies/MPCompat_LfsWildlife.dll",
+        "sha256": "eabcc72b4abcac140a4eafe46d0aeb9f5a284010d2759151f32b6d01af5dc3b9",
+        "assemblyMvid": "61b5d4d3-2ab1-404f-b110-067cdb49f942"
+      }
+    ],
+    "rimworld": "1.7.5041 rev1065",
+    "colonyTogether": {
+      "packageId": "Rimworld.Multiplayer",
+      "workshop": "3825809806",
+      "version": "0.63",
+      "files": [
+        {
+          "path": "Assemblies/ColonyTogether.Prototype.dll",
+          "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+          "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+        },
+        {
+          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+        }
+      ]
+    },
+    "multiplayerApi": 11,
+    "targets": [
+      {
+        "packageId": "LazyFridayStudio.UIRethemed.Wildlife",
+        "workshop": "3828731834",
+        "version": "1.7.0",
+        "files": [
+          {
+            "path": "Versions/1.7/Assemblies/UIRethemedWildlife.dll",
+            "sha256": "90b2c3f28fbe20c62f44e36dfd56c999a97c436783400c3c67048eeb75a454d7",
+            "assemblyMvid": "154aa1d3-1d85-42b9-98cb-171f922c02af"
+          }
+        ]
+      }
+    ],
+    "offline": "pending",
+    "live": "pending",
+    "note": "No dedicated offline check identified for the installed target."
+  },
+  "compatibilityHistory": []
 }

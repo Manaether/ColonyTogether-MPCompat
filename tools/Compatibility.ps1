@@ -1,0 +1,134 @@
+#requires -Version 7.2
+[CmdletBinding()]
+param(
+    [string]$Record,
+    [ValidateSet('pending','passed','failed')][string]$Offline = 'pending',
+    [ValidateSet('pending','confirmed','failed')][string]$Live = 'pending',
+    [string]$Note,
+    [switch]$Check
+)
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot -Parent
+$utf8 = [Text.UTF8Encoding]::new($false)
+$modules = @(Get-ChildItem -LiteralPath $root -Directory -Filter 'MPCompat_*' | Sort-Object Name)
+if ($Record -and ($Check -or $Record -cnotin $modules.Name -or !$Note -or $Note.Length -gt 360)) {
+    throw 'Select one exact module with -Record and give a short -Note. Use -Check separately.'
+}
+
+function Read-BuildFile([string]$base, [string]$relative, [switch]$Patch) {
+    $parts = $relative.Split('/')
+    if ($relative -notmatch '^[\w .()+/-]+\.(dll|xml)$' -or ($parts | Where-Object { !$_.Trim() -or $_.StartsWith('.') })) {
+        throw 'Invalid build file path.'
+    }
+    $path = $base
+    foreach ($part in $parts) {
+        $path = Join-Path $path $part
+        if ((Get-Item -LiteralPath $path).LinkType) { throw 'Linked build file.' }
+    }
+    $file = [ordered]@{path=$relative; sha256=(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()}
+    if ($Patch -and $relative.EndsWith('.xml')) {
+        # Git serves the tracked LF text even when the working tree uses CRLF.
+        $bytes = $utf8.GetBytes([IO.File]::ReadAllText($path).ReplaceLineEndings("`n"))
+        $file.sha256 = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+    }
+    if ($relative.EndsWith('.dll')) {
+        $pe = [System.Reflection.PortableExecutable.PEReader]::new([IO.File]::OpenRead($path))
+        try {
+            if ($pe.HasMetadata) {
+                $meta = [System.Reflection.Metadata.PEReaderExtensions]::GetMetadataReader($pe)
+                $file.assemblyMvid = $meta.GetGuid($meta.GetModuleDefinition().Mvid).ToString()
+            }
+        } finally { $pe.Dispose() }
+    }
+    return $file
+}
+
+function Read-WorkshopBuild($spec) {
+    if ($spec.workshop -notmatch '^\d+$') { throw 'Missing Workshop ID.' }
+    $base = Join-Path $env:RW_WS $spec.workshop
+    $about = ([xml][IO.File]::ReadAllText("$base/About/About.xml")).ModMetaData
+    if ($about.packageId -ne $spec.packageId) { throw "Unexpected package for $($spec.workshop)" }
+    $build = [ordered]@{packageId=$about.packageId; workshop=$spec.workshop}
+    if ($about.modVersion) { $build.version = $about.SelectSingleNode('modVersion').InnerText.Trim() }
+    $build.files = @($spec.files | ForEach-Object { Read-BuildFile $base $_.path })
+    return $build
+}
+
+function Format-Component($build) {
+    $label = if ($build.version) { $build.version } else { 'SHA ' + $build.files[0].sha256.Substring(0,10) }
+    return "$($build.packageId) ($label)"
+}
+
+$matrix = @(
+    '<!-- tested-builds:start -->'
+    '## Tested builds'
+    ''
+    'RimWebSort compares the installed fix with its recorded game, framework and target files. For an uninstalled fix it checks the offered version. A match with passing checks earns **Verified**. Live multiplayer has its own result. A changed DLL needs another check even when its version label stays the same.'
+    ''
+    'The table shows the latest recorded build per fix. Where a mod omits its version, the table shows the first ten digits of the file hash. Each linked manifest includes the full hashes, managed assembly identifiers, evidence and earlier results when available. [How to record a test](tools/README.md).'
+    ''
+    '| Fix | Target builds | RimWorld | ColonyTogether | Offline | Live |'
+    '| --- | --- | --- | --- | --- | --- |'
+)
+foreach ($module in $modules) {
+    $folder = $module.Name
+    $manifest = Join-Path $module.FullName 'compat.json'
+    $about = ([xml][IO.File]::ReadAllText((Join-Path $module.FullName 'About/About.xml'))).ModMetaData
+    $data = Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json -AsHashtable
+    $baseline = $data.testedAgainst
+    if (!$baseline -or $data.packageId -ne $about.packageId) { throw "Missing or inconsistent record for $folder" }
+    if (!$baseline.patchFiles.Count -or !$baseline.targets.Count -or $data.compatibilityHistory.Count -gt 24) {
+        throw "Missing or oversized evidence for $folder"
+    }
+    foreach ($row in @($baseline) + @($data.compatibilityHistory)) {
+        if (!$row.patchVersion -or !$row.rimworld -or !$row.targets.Count -or
+            $row.offline -notin 'pending','passed','failed' -or $row.live -notin 'pending','confirmed','failed') {
+            throw "Invalid test record for $folder"
+        }
+        foreach ($component in @($row.targets) + @($row.colonyTogether | Where-Object { $_ })) {
+            if (!$component.packageId -or !$component.files.Count) { throw "Incomplete target record for $folder" }
+            foreach ($recordedFile in $component.files) {
+                if (!$recordedFile.path -or $recordedFile.sha256 -notmatch '^[a-f0-9]{64}$') { throw "Invalid file record for $folder" }
+            }
+        }
+    }
+    if ($folder -ceq $Record) {
+        $next = [ordered]@{
+            patchVersion=$about.modVersion
+            patchFiles=@($baseline.patchFiles | ForEach-Object { Read-BuildFile $module.FullName $_.path -Patch })
+            rimworld=[IO.File]::ReadAllText((Join-Path $env:RW_GAME 'Version.txt')).Trim()
+        }
+        if ($baseline.colonyTogether) {
+            $next.colonyTogether = Read-WorkshopBuild $baseline.colonyTogether
+            $next.multiplayerApi = $baseline.multiplayerApi
+        }
+        $next.targets = @($baseline.targets | ForEach-Object { Read-WorkshopBuild $_ })
+        $next.offline = $Offline
+        $next.live = $Live
+        $next.note = $Note
+        if (($next | ConvertTo-Json -Depth 12 -Compress) -cne ($baseline | ConvertTo-Json -Depth 12 -Compress)) {
+            if ($data.compatibilityHistory.Count -ge 24) { throw 'Review the history before adding more than 24 records.' }
+            $data.compatibilityHistory = @($baseline) + @($data.compatibilityHistory)
+            $data.testedAgainst = $baseline = $next
+            [IO.File]::WriteAllText($manifest, ($data | ConvertTo-Json -Depth 12).ReplaceLineEndings("`n") + "`n", $utf8)
+        }
+    }
+    if ($about.modVersion -cne $baseline.patchVersion) { throw "Record the current release for $folder" }
+    foreach ($f in $baseline.patchFiles) {
+        if ((Read-BuildFile $module.FullName $f.path -Patch).sha256 -ne $f.sha256) { throw "Patch file differs from recorded release for $folder" }
+    }
+    $targets = ($baseline.targets | ForEach-Object { Format-Component $_ }) -join '<br>'
+    $ct = if ($baseline.colonyTogether) { "$($baseline.colonyTogether.version) / API $($baseline.multiplayerApi)" } else { 'XML only' }
+    $matrix += "| [$($folder.Substring(9)) $($baseline.patchVersion)]($folder/compat.json) | $targets | $($baseline.rimworld) | $ct | $($baseline.offline) | $($baseline.live) |"
+}
+$matrix += '<!-- tested-builds:end -->'
+$readme = Join-Path $root 'README.md'
+$before = [IO.File]::ReadAllText($readme).ReplaceLineEndings("`n")
+$pattern = '(?s)<!-- tested-builds:start -->.*?<!-- tested-builds:end -->'
+if ([regex]::Matches($before,$pattern).Count -ne 1) { throw 'Expected one generated table in README.md.' }
+$after = [regex]::Replace($before,$pattern,{ $matrix -join "`n" })
+if ($before -cne $after) {
+    if ($Check) { throw 'README matrix is stale.' }
+    [IO.File]::WriteAllText($readme,$after,$utf8)
+}
+Write-Output "Checked $($modules.Count) module records."

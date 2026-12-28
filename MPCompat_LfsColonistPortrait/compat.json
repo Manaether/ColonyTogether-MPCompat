@@ -4,5 +4,52 @@
   "status": "compatible",
   "covers": "Marks all ColonistGroups instance fields local via RegisterLocalField so host GameComponent sync preserves each player's portrait groups/folds/hidden pawns, registers GroupNameWindow and GroupIconPicker as local windows, relays group Draft All / Undraft All, and stores personal, host-validated portrait order by player key without shared displayOrder writes.",
   "missing": "Not yet verified on a live multi-seat session.",
-  "packageId": "mpcompat.lfs.colonistportrait"
+  "packageId": "mpcompat.lfs.colonistportrait",
+  "testedAgainst": {
+    "patchVersion": "1.1.0",
+    "patchFiles": [
+      {
+        "path": "Assemblies/MPCompat_LfsColonistPortrait.dll",
+        "sha256": "c5a4d27bfc326d91b3d4348633c4636d8be3f153e3cf3c4ee719f266a84efed2",
+        "assemblyMvid": "74b928a9-dd86-4b81-ad7d-95b538b70f0b"
+      }
+    ],
+    "rimworld": "1.7.5041 rev1065",
+    "colonyTogether": {
+      "packageId": "Rimworld.Multiplayer",
+      "workshop": "3825809806",
+      "version": "0.63",
+      "files": [
+        {
+          "path": "Assemblies/ColonyTogether.Prototype.dll",
+          "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+          "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+        },
+        {
+          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+        }
+      ]
+    },
+    "multiplayerApi": 11,
+    "targets": [
+      {
+        "packageId": "LazyFridayStudio.UIRethemed.ColonistPortrait",
+        "workshop": "3847790828",
+        "version": "1.9.0",
+        "files": [
+          {
+            "path": "Versions/1.7/Assemblies/UIRethemedColonistPortrait.dll",
+            "sha256": "837623b5e8fa49e70dedb7507a49f07c0b6a8858a342c9f313c32ad2f55f3f97",
+            "assemblyMvid": "b984405c-59f5-4913-acee-aba332cd1b31"
+          }
+        ]
+      }
+    ],
+    "offline": "passed",
+    "live": "pending",
+    "note": "MPCompat_LfsPlayerPreferences/Tests/Probe.csproj checks portrait ordering."
+  },
+  "compatibilityHistory": []
 }

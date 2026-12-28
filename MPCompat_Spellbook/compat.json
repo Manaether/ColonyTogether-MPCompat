@@ -1,1 +1,54 @@
-{"mod":"Spellbook","workshop":"3727983758","status":"experimental","covers":"Per-character shared group membership, group and entry order, collapse, sort mode, stored/hidden entries; server save and authenticated controller access with optimistic revision; narrow nested gizmo owner scope using ColonyTogether v11 native transport. Optional Spirits Ethereal and Corporeal self-casts with host-side ability checks.","missing":"Requires live host/client testing, especially ability targeting, grouped/ambiguous gizmos, right-click deferred callbacks and popup lifecycle. Non-pawn layouts and window settings are not managed by the shared book store.","packageId":"mpcompat.spellbook"}
+{
+  "mod": "Spellbook",
+  "workshop": "3727983758",
+  "status": "experimental",
+  "covers": "Per-character shared group membership, group and entry order, collapse, sort mode, stored/hidden entries; server save and authenticated controller access with optimistic revision; narrow nested gizmo owner scope using ColonyTogether v11 native transport. Optional Spirits Ethereal and Corporeal self-casts with host-side ability checks.",
+  "missing": "Requires live host/client testing, especially ability targeting, grouped/ambiguous gizmos, right-click deferred callbacks and popup lifecycle. Non-pawn layouts and window settings are not managed by the shared book store.",
+  "packageId": "mpcompat.spellbook",
+  "testedAgainst": {
+    "patchVersion": "1.2.0",
+    "patchFiles": [
+      {
+        "path": "Assemblies/MPCompat_Spellbook.dll",
+        "sha256": "4673ee176beb2a39d456b5cbfc1e1e7c8a2a84cdedf78bd02d07cc992960da21",
+        "assemblyMvid": "ce2d7784-7d1d-41fc-9423-a69d676f46e1"
+      }
+    ],
+    "rimworld": "1.7.5041 rev1065",
+    "colonyTogether": {
+      "packageId": "Rimworld.Multiplayer",
+      "workshop": "3825809806",
+      "version": "0.63",
+      "files": [
+        {
+          "path": "Assemblies/ColonyTogether.Prototype.dll",
+          "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+          "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+        },
+        {
+          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+        }
+      ]
+    },
+    "multiplayerApi": 11,
+    "targets": [
+      {
+        "packageId": "MRK.spellbook",
+        "workshop": "3727983758",
+        "files": [
+          {
+            "path": "1.7/Assemblies/MRK.Spellbook.dll",
+            "sha256": "1ee460551ee22f840a107a2ca726fe89bfc15c0c43b1e9b2fd45642602c5549c",
+            "assemblyMvid": "3f17bd5c-4cad-4ab0-83e2-db4a3da50a71"
+          }
+        ]
+      }
+    ],
+    "offline": "passed",
+    "live": "pending",
+    "note": "tests/Probe.csproj checks the installed target. SpiritTests/SpiritProbe.csproj checks spirit behavior."
+  },
+  "compatibilityHistory": []
+}

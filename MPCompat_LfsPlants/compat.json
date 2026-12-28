@@ -4,5 +4,52 @@
   "status": "partial",
   "covers": "Registers PlantPicker as a local window, opens PlantPicker directly on clients from Command_SetPlantToGrow.ProcessInput (preserving IsPlantAvailable and Progression: Agriculture filtering), dispatches crop changes through validated host actions (SetPlantForZones / SetPlantForThings), and updates GetPlantDefToGrow optimistically on clients.",
   "missing": "Uses internal ColonyTogether ownership checks for zone editing. Not yet qualified on a 3-seat (host + guest + observer) live run with save/reload and late join.",
-  "packageId": "mpcompat.lfs.plants"
+  "packageId": "mpcompat.lfs.plants",
+  "testedAgainst": {
+    "patchVersion": "1.0.0",
+    "patchFiles": [
+      {
+        "path": "Assemblies/MPCompat_LfsPlants.dll",
+        "sha256": "5273d6867a297f079eaa3e186945a1cb1ae54d374b19ef3fc86d45b95b75f1ca",
+        "assemblyMvid": "1da89384-75b8-416d-8f2c-3afcfdb49fa1"
+      }
+    ],
+    "rimworld": "1.7.5041 rev1065",
+    "colonyTogether": {
+      "packageId": "Rimworld.Multiplayer",
+      "workshop": "3825809806",
+      "version": "0.63",
+      "files": [
+        {
+          "path": "Assemblies/ColonyTogether.Prototype.dll",
+          "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+          "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+        },
+        {
+          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+        }
+      ]
+    },
+    "multiplayerApi": 11,
+    "targets": [
+      {
+        "packageId": "LazyFridayStudio.UIRethemed.Plants",
+        "workshop": "3854696459",
+        "version": "1.6.0",
+        "files": [
+          {
+            "path": "Versions/1.7/Assemblies/UIRethemedPlants.dll",
+            "sha256": "5efdc526dc0d3cece8a7098a477525fa2b6287d21994451e00127249567ee725",
+            "assemblyMvid": "2bb60135-0fe5-4f14-a4c9-9c8d4f123cbc"
+          }
+        ]
+      }
+    ],
+    "offline": "pending",
+    "live": "pending",
+    "note": "No dedicated offline check identified for the installed target."
+  },
+  "compatibilityHistory": []
 }

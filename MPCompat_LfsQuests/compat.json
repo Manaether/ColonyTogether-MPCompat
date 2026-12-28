@@ -4,5 +4,52 @@
   "status": "partial",
   "covers": "Enables My colony by default for each multiplayer game, preserves manual changes when reopening the Quests tab, filters all quest tabs and counts via ColonyQuestOverview.Visible, displays colony/shared affiliation tags on quest names, suppresses the stray off-screen vanilla checkbox, and guards quest dismiss/delete actions by colony ownership.",
   "missing": "Uses an optional internal reflection bridge for ColonyQuestOverview/ColonyFactions/SharedQuests because RimworldMultiplayer.Api v11 does not yet expose quest-overview filter APIs; not yet qualified on a 3-seat live run.",
-  "packageId": "mpcompat.lfs.quests"
+  "packageId": "mpcompat.lfs.quests",
+  "testedAgainst": {
+    "patchVersion": "1.0.0",
+    "patchFiles": [
+      {
+        "path": "Assemblies/MPCompat_LfsQuests.dll",
+        "sha256": "adc35b637ace164b4a5831dbe1fe73cc58cabbbedbc2344c385911fb22cec5b6",
+        "assemblyMvid": "f5113df8-3617-44a9-aa7c-2d0cd0700914"
+      }
+    ],
+    "rimworld": "1.7.5041 rev1065",
+    "colonyTogether": {
+      "packageId": "Rimworld.Multiplayer",
+      "workshop": "3825809806",
+      "version": "0.63",
+      "files": [
+        {
+          "path": "Assemblies/ColonyTogether.Prototype.dll",
+          "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+          "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+        },
+        {
+          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+        }
+      ]
+    },
+    "multiplayerApi": 11,
+    "targets": [
+      {
+        "packageId": "LazyFridayStudio.UIRethemed.Quests",
+        "workshop": "3829391880",
+        "version": "1.5.0",
+        "files": [
+          {
+            "path": "Versions/1.7/Assemblies/UIRethemedQuests.dll",
+            "sha256": "6fa481df1044aefa2daf86c42471790b0beb9a3747de96da11fbc502265e66c9",
+            "assemblyMvid": "06ea28d0-ccaf-48c2-85a7-a8ad7db9fbbe"
+          }
+        ]
+      }
+    ],
+    "offline": "passed",
+    "live": "pending",
+    "note": "Shared suite in tests/Behavior.cs checks the installed target."
+  },
+  "compatibilityHistory": []
 }

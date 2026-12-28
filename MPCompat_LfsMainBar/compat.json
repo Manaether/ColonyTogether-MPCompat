@@ -4,5 +4,52 @@
   "status": "compatible",
   "covers": "Registers ButtonColorPicker, IconPicker, ScenarioWindow, and SearchCard as local windows, patches BarControls.get_CurrentSpeed via an optional reflection bridge to ColonyClockOwnSpeed.Speed() so OwnClocks mode displays each colony's own speed, and transpiles GenDate.DaysPassed in DateCard.Set and BarControls.DateTip to use DaysPassedSinceSettle.",
   "missing": "Uses an optional internal reflection bridge for ColonyClockOwnSpeed.Speed() because RimworldMultiplayer.Api v11 does not yet expose own-clock speed read APIs; not yet verified on a live multi-seat session.",
-  "packageId": "mpcompat.lfs.mainbar"
+  "packageId": "mpcompat.lfs.mainbar",
+  "testedAgainst": {
+    "patchVersion": "1.0.0",
+    "patchFiles": [
+      {
+        "path": "Assemblies/MPCompat_LfsMainBar.dll",
+        "sha256": "57821b2982b393fae14b832913956108a50c842f76b7a9338fd34edadad4fe01",
+        "assemblyMvid": "7ee30677-e13b-4fbf-b39c-f406940d4897"
+      }
+    ],
+    "rimworld": "1.7.5041 rev1065",
+    "colonyTogether": {
+      "packageId": "Rimworld.Multiplayer",
+      "workshop": "3825809806",
+      "version": "0.63",
+      "files": [
+        {
+          "path": "Assemblies/ColonyTogether.Prototype.dll",
+          "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+          "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+        },
+        {
+          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+        }
+      ]
+    },
+    "multiplayerApi": 11,
+    "targets": [
+      {
+        "packageId": "LazyFridayStudio.UIRethemed.MainBar",
+        "workshop": "3826865706",
+        "version": "1.14.1",
+        "files": [
+          {
+            "path": "Versions/1.7/Assemblies/UIRethemedMainBar.dll",
+            "sha256": "f2107088459019a24356e9acba9ad125c5fcaf999caa47aab9e708e3068e865d",
+            "assemblyMvid": "90222b0f-f4c3-4eb5-98b9-64dc88893165"
+          }
+        ]
+      }
+    ],
+    "offline": "passed",
+    "live": "pending",
+    "note": "Shared suite in tests/Program.cs checks the installed target."
+  },
+  "compatibilityHistory": []
 }

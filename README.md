@@ -4,7 +4,7 @@ Community compatibility fixes for **RimWorld 1.7** and **ColonyTogether 0.63** (
 
 This project grew out of preparations for a three-player campaign where each colony follows a different progression path. A guest needs to issue orders from their own screen, two players sharing a colony need to see the same gameplay state, and a research unlock in one colony should stay there. The fixes here address specific cases where those expectations break.
 
-**[Install a fix](#install-a-fix)** · [Browse 35 modules](#module-index) · [Review a fix for ColonyTogether](#upstream-review) · [Build and test](#building-from-source)
+**[Install a fix](#install-a-fix)** · [Browse 35 modules](#module-index) · [Tested builds](#tested-builds) · [Review a fix for ColonyTogether](#upstream-review) · [Build and test](#building-from-source)
 
 > **Experimental builds.** A passing probe checks a particular code path in isolation. Use a disposable world to verify host, guest, observer and reconnect behavior before trusting a campaign save. See the [multiplayer test checklist](THREE-COLONIES-TESTS.md).
 
@@ -100,6 +100,52 @@ The 34 C# add-ons include source and prebuilt assemblies. The remaining module i
 | [`MPCompat_LfsSaves`](MPCompat_LfsSaves/README.md)<br>`mpcompat.lfs.saves` | 1.0.0 · experimental | LFS Saves (`3853842975`) | API v11 + Harmony internals | Keeps CT in charge of multiplayer saves, autosaves and exit. Blocks LFS file operations during a session. Solo behavior is unchanged. |
 | [`MPCompat_LfsWildlife`](MPCompat_LfsWildlife/README.md)<br>`mpcompat.lfs.wildlife` | 1.0.0 · partial | LFS Wildlife (`3828731834`) | API v11 + internal ownership checks | Routes Hunt/Tame toggles in `WildlifeActions.Mark` through a validated host action, renders optimistic state in `WildlifeData.Read`, and refreshes via `WildlifeData.SetDirty`. |
 | [`MPCompat_LfsWork`](MPCompat_LfsWork/README.md)<br>`mpcompat.lfs.work` | 1.0.0 · partial | LFS Work (`3835296643`) | Pure API v11 | Validates full 24-hour schedules, removal, undo and rescaling on the host. Previews pending edits locally. |
+
+<!-- tested-builds:start -->
+## Tested builds
+
+RimWebSort compares the installed fix with its recorded game, framework and target files. For an uninstalled fix it checks the offered version. A match with passing checks earns **Verified**. Live multiplayer has its own result. A changed DLL needs another check even when its version label stays the same.
+
+The table shows the latest recorded build per fix. Where a mod omits its version, the table shows the first ten digits of the file hash. Each linked manifest includes the full hashes, managed assembly identifiers, evidence and earlier results when available. [How to record a test](tools/README.md).
+
+| Fix | Target builds | RimWorld | ColonyTogether | Offline | Live |
+| --- | --- | --- | --- | --- | --- |
+| [Achtung 1.0.0](MPCompat_Achtung/compat.json) | brrainz.achtung (4.1.15) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [BulletSounds 1.0.0](MPCompat_BulletSounds/compat.json) | senilia.bulletsounds (SHA 7f52c43b39) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [DeadManSwitch 1.0.2](MPCompat_DeadManSwitch/compat.json) | Aoba.DeadManSwitch.Core (2.0.5)<br>Aoba.Exosuit.Framework (SHA 713778c9cc)<br>AOBA.Framework (SHA fa80edca41) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [LfsAnimals 1.0.0](MPCompat_LfsAnimals/compat.json) | LazyFridayStudio.UIRethemed.Animals (1.8.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [LfsAssign 1.0.0](MPCompat_LfsAssign/compat.json) | LazyFridayStudio.UIRethemed.Assign (1.4.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [LfsColonistCard 1.0.0](MPCompat_LfsColonistCard/compat.json) | LazyFridayStudio.UIRethemed.ColonistCard (1.19.1) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [LfsColonistPortrait 1.1.0](MPCompat_LfsColonistPortrait/compat.json) | LazyFridayStudio.UIRethemed.ColonistPortrait (1.9.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [LfsCore 1.0.0](MPCompat_LfsCore/compat.json) | LazyFridayStudio.UIRethemed.Core (1.47.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [LfsFactions 1.0.0](MPCompat_LfsFactions/compat.json) | LazyFridayStudio.UIRethemed.Factions (1.4.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [LfsHistory 1.0.0](MPCompat_LfsHistory/compat.json) | LazyFridayStudio.UIRethemed.History (1.3.0) | 1.7.5041 rev1065 | 0.63 / API 11 | pending | pending |
+| [LfsIdeology 1.0.0](MPCompat_LfsIdeology/compat.json) | LazyFridayStudio.UIRethemed.Ideology (1.6.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [LfsInspectorTabs 1.0.0](MPCompat_LfsInspectorTabs/compat.json) | LazyFridayStudio.UIRethemed.InspectorTabs (2.8.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [LfsMainBar 1.0.0](MPCompat_LfsMainBar/compat.json) | LazyFridayStudio.UIRethemed.MainBar (1.14.1) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [LfsNotifications 1.0.0](MPCompat_LfsNotifications/compat.json) | LazyFridayStudio.UIRethemed.Notifications (1.10.0) | 1.7.5041 rev1065 | 0.63 / API 11 | pending | pending |
+| [LfsPlants 1.0.0](MPCompat_LfsPlants/compat.json) | LazyFridayStudio.UIRethemed.Plants (1.6.0) | 1.7.5041 rev1065 | 0.63 / API 11 | pending | pending |
+| [LfsPlayerPreferences 1.0.0](MPCompat_LfsPlayerPreferences/compat.json) | LazyFridayStudio.UIRethemed.Architect (1.16.0)<br>LazyFridayStudio.UIRethemed.Schedule (1.6.0)<br>LazyFridayStudio.UIRethemed.Work (1.11.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [LfsQuests 1.0.0](MPCompat_LfsQuests/compat.json) | LazyFridayStudio.UIRethemed.Quests (1.5.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [LfsResearch 1.0.1](MPCompat_LfsResearch/compat.json) | LazyFridayStudio.UIRethemed.Research (1.11.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [LfsSaves 1.0.0](MPCompat_LfsSaves/compat.json) | LazyFridayStudio.UIRethemed.Saves (1.3.3) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [LfsWildlife 1.0.0](MPCompat_LfsWildlife/compat.json) | LazyFridayStudio.UIRethemed.Wildlife (1.7.0) | 1.7.5041 rev1065 | 0.63 / API 11 | pending | pending |
+| [LfsWork 1.0.0](MPCompat_LfsWork/compat.json) | LazyFridayStudio.UIRethemed.Work (1.11.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [ManaOdysseyOwnClocks 1.2.1](MPCompat_ManaOdysseyOwnClocks/compat.json) | JellyCreative.AManaOdyssey (1.0.5.1) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [ProgressionAgriculture 1.0.0](MPCompat_ProgressionAgriculture/compat.json) | ferny.progressionagriculture (SHA 6e4b4fa381) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [ProgressionRobotics 1.0.0](MPCompat_ProgressionRobotics/compat.json) | ferny.progressionrobotics2 (SHA 36ed42e480) | 1.7.5041 rev1065 | XML only | pending | pending |
+| [ProgressionRoboticsQuests 1.0.0](MPCompat_ProgressionRoboticsQuests/compat.json) | ferny.progressionrobotics2 (SHA 5bdc44746f) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [RealisticWater 1.0.0](MPCompat_RealisticWater/compat.json) | HoloceneHorror.RealisticRivers (1.7.7) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [RimCitiesQuestContext 1.0.0](MPCompat_RimCitiesQuestContext/compat.json) | Cabbage.RimCities (SHA 35ab14568d) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [RunAndGunFeedback 1.0.0](MPCompat_RunAndGunFeedback/compat.json) | MemeGoddess.RunAndGun (SHA 2f9b2c5177) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [SearchAndDestroyFeedback 1.0.0](MPCompat_SearchAndDestroyFeedback/compat.json) | MemeGoddess.SearchAndDestroy (SHA 1c8416d6be) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [Spellbook 1.2.0](MPCompat_Spellbook/compat.json) | MRK.spellbook (SHA 1ee460551e) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [SynthriadaGeneFarm 1.0.0](MPCompat_SynthriadaGeneFarm/compat.json) | Cephalopod.DeadManSwitch.Synthriada (SHA 5e17cc6676) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [TechAdvancing 1.0.0](MPCompat_TechAdvancing/compat.json) | GHXX.TechAdvancing (SHA 1603939dc6) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [VisualProgression 1.0.0](MPCompat_VisualProgression/compat.json) | groovy.visualprogression.framework (1.8) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [WalkTheWorld 0.3.0](MPCompat_WalkTheWorld/compat.json) | addvans.WalkTheWorld (SHA 1b00540719) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [WH40k 1.1.0](MPCompat_WH40k/compat.json) | emitbreaker.MIM.WH40k.Core (378.1.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+<!-- tested-builds:end -->
 
 ## Building from Source
 

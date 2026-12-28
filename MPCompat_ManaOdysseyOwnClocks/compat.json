@@ -4,5 +4,109 @@
   "status": "partial",
   "covers": "Native ColonyTogether CastSpell v3, summon Cast v2 and SetAuto v1, held spells, transient visuals and attached auras on the verified 1.0.5.1 and 0.63 builds. Clamps CompManaCast mana to [0, MaxMana] with non-negative elapsed ticks, repairs already-negative saved mana on host/singleplayer load (never on clients), and resolves per-map OwnClocks ticks for mana and spell cooldowns when the complete clock API is available.",
   "missing": "Live multiplayer summon healing, rendering, held-spell steering and forged spells require separate verification. Uses an optional internal ColonyTogether clock bridge because RimworldMultiplayer.Api v11 does not expose per-colony OwnClocks ticks yet. Does not replace the official ManaOdysseyMultiplayer add-on (Spellforge/Council/windows).",
-  "packageId": "mpcompat.manaodyssey.ownclocks"
+  "packageId": "mpcompat.manaodyssey.ownclocks",
+  "testedAgainst": {
+    "patchVersion": "1.2.1",
+    "patchFiles": [
+      {
+        "path": "Assemblies/MPCompat_ManaOdysseyOwnClocks.dll",
+        "sha256": "796ae365f95e59f5f5b2a70585cef9e4433d6610e369522aa25372629e5fddf5",
+        "assemblyMvid": "eaf0f9c7-f171-4c48-ad07-b6a96d9d8cdd"
+      }
+    ],
+    "rimworld": "1.7.5041 rev1065",
+    "colonyTogether": {
+      "packageId": "Rimworld.Multiplayer",
+      "workshop": "3825809806",
+      "version": "0.63",
+      "files": [
+        {
+          "path": "Assemblies/ColonyTogether.Prototype.dll",
+          "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+          "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+        },
+        {
+          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+        },
+        {
+          "path": "Compat/ManaOdysseyMultiplayer/Assemblies/ManaOdysseyMultiplayer.dll",
+          "sha256": "96aa32d05c77af7434d1e5e55c6121f4a300e2df99c56160107b96bd8f5af2f8",
+          "assemblyMvid": "b4628a27-5ab5-4f2c-8941-7c5b196620b5"
+        }
+      ]
+    },
+    "multiplayerApi": 11,
+    "targets": [
+      {
+        "packageId": "JellyCreative.AManaOdyssey",
+        "workshop": "3846855664",
+        "version": "1.0.5.1",
+        "files": [
+          {
+            "path": "Assemblies/AManaOdyssey.dll",
+            "sha256": "a1f2275a226da73536db3a99db03c7eb20a15f93bf459023a6f24b911d2442e6",
+            "assemblyMvid": "ca784967-abe1-4e9d-83fb-dab8aff53e28"
+          }
+        ]
+      }
+    ],
+    "offline": "passed",
+    "live": "pending",
+    "note": "tests/Probe.csproj checks the installed target."
+  },
+  "compatibilityHistory": [
+    {
+      "patchVersion": "1.2.0",
+      "patchFiles": [
+        {
+          "path": "Assemblies/MPCompat_ManaOdysseyOwnClocks.dll",
+          "sha256": "f7c7b93ccb39d88ee70d4a0f4635cafd7b64b44991abc3ded99d96967c750c87",
+          "assemblyMvid": "6f51a04a-44b9-4663-8cba-0f3d5571e133"
+        }
+      ],
+      "rimworld": "1.7.5041 rev1065",
+      "colonyTogether": {
+        "packageId": "Rimworld.Multiplayer",
+        "workshop": "3825809806",
+        "version": "0.63",
+        "files": [
+          {
+            "path": "Assemblies/ColonyTogether.Prototype.dll",
+            "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+            "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+          },
+          {
+            "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+            "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+            "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+          },
+          {
+            "path": "Compat/ManaOdysseyMultiplayer/Assemblies/ManaOdysseyMultiplayer.dll",
+            "sha256": "96aa32d05c77af7434d1e5e55c6121f4a300e2df99c56160107b96bd8f5af2f8",
+            "assemblyMvid": "b4628a27-5ab5-4f2c-8941-7c5b196620b5"
+          }
+        ]
+      },
+      "multiplayerApi": 11,
+      "targets": [
+        {
+          "packageId": "JellyCreative.AManaOdyssey",
+          "workshop": "3846855664",
+          "version": "1.0.5.1",
+          "files": [
+            {
+              "path": "Assemblies/AManaOdyssey.dll",
+              "sha256": "a1f2275a226da73536db3a99db03c7eb20a15f93bf459023a6f24b911d2442e6",
+              "assemblyMvid": "ca784967-abe1-4e9d-83fb-dab8aff53e28"
+            }
+          ]
+        }
+      ],
+      "offline": "failed",
+      "live": "failed",
+      "note": "Sproutling Healing Sap started locally and sent zero host orders. Reproduced with the summon probe. Ordinary mage casting worked."
+    }
+  ]
 }

@@ -4,5 +4,51 @@
   "packageId": "mpcompat.walktheworld",
   "status": "experimental",
   "covers": "Local edge selection and explicit confirmation with host-validated travel to free adjacent land or own loaded home or camp, visits to loaded allied colonies, visitor departures, NPC settlement attacks, retreat and caravan trade visits (action v3).",
-  "missing": "Dedicated network verification, replication, native trade UI and loot transfer in play, upstream Walk Tile and abandon commands, quest sites, random events, weather transfer and live map removal."
+  "missing": "Dedicated network verification, replication, native trade UI and loot transfer in play, upstream Walk Tile and abandon commands, quest sites, random events, weather transfer and live map removal.",
+  "testedAgainst": {
+    "patchVersion": "0.3.0",
+    "patchFiles": [
+      {
+        "path": "Assemblies/MPCompat_WalkTheWorld.dll",
+        "sha256": "d1446a476ef54dd882f02e38c6db12907cf9379b709119f36fc3941211f1c4f9",
+        "assemblyMvid": "c8851ff0-326b-4942-a653-64dd6603f506"
+      }
+    ],
+    "rimworld": "1.7.5041 rev1065",
+    "colonyTogether": {
+      "packageId": "Rimworld.Multiplayer",
+      "workshop": "3825809806",
+      "version": "0.63",
+      "files": [
+        {
+          "path": "Assemblies/ColonyTogether.Prototype.dll",
+          "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+          "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+        },
+        {
+          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+        }
+      ]
+    },
+    "multiplayerApi": 11,
+    "targets": [
+      {
+        "packageId": "addvans.WalkTheWorld",
+        "workshop": "3546716725",
+        "files": [
+          {
+            "path": "1.6/Assemblies/WalkTheWorld.dll",
+            "sha256": "1b005407195c7c57408712d0cadcc2e3e86d4e6cea6580c7b3f81bdaf3d7ec9f",
+            "assemblyMvid": "29f6468c-bf8d-4d16-95e8-2ed7a2ac8354"
+          }
+        ]
+      }
+    ],
+    "offline": "passed",
+    "live": "pending",
+    "note": "tests/Probe.csproj checks the installed target."
+  },
+  "compatibilityHistory": []
 }

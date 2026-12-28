@@ -1,1 +1,54 @@
-{"mod":"Bullet Sounds","workshop":"3806470380","status":"experimental","covers":"Raw native camera tails carry source map/cell and Bullet Sounds local context; host nested listener-mix record suppression","missing":"Requires matched host/guest live audio tests; no new gameplay actions; CE/vehicle-specific paths not independently validated.","packageId":"mpcompat.bulletsounds"}
+{
+  "mod": "Bullet Sounds",
+  "workshop": "3806470380",
+  "status": "experimental",
+  "covers": "Raw native camera tails carry source map/cell and Bullet Sounds local context; host nested listener-mix record suppression",
+  "missing": "Requires matched host/guest live audio tests; no new gameplay actions; CE/vehicle-specific paths not independently validated.",
+  "packageId": "mpcompat.bulletsounds",
+  "testedAgainst": {
+    "patchVersion": "1.0.0",
+    "patchFiles": [
+      {
+        "path": "Assemblies/MPCompat_BulletSounds.dll",
+        "sha256": "e9fd7f86f7f907c2e41121bac1947c95732c1e036ab6ef6a94321e6c0eb3cd18",
+        "assemblyMvid": "9954be11-dbc4-443c-91b8-8f0daa4e9184"
+      }
+    ],
+    "rimworld": "1.7.5041 rev1065",
+    "colonyTogether": {
+      "packageId": "Rimworld.Multiplayer",
+      "workshop": "3825809806",
+      "version": "0.63",
+      "files": [
+        {
+          "path": "Assemblies/ColonyTogether.Prototype.dll",
+          "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+          "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+        },
+        {
+          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+        }
+      ]
+    },
+    "multiplayerApi": 11,
+    "targets": [
+      {
+        "packageId": "senilia.bulletsounds",
+        "workshop": "3806470380",
+        "files": [
+          {
+            "path": "1.7/Assemblies/BulletSound.dll",
+            "sha256": "7f52c43b3953292b22c20066ff1bdf1546dc1c4d645f89b133ae5ff27055b39a",
+            "assemblyMvid": "0b7e6601-3500-4163-82d7-a4d8bee358d3"
+          }
+        ]
+      }
+    ],
+    "offline": "passed",
+    "live": "pending",
+    "note": "tests/Probe.csproj checks the installed target."
+  },
+  "compatibilityHistory": []
+}

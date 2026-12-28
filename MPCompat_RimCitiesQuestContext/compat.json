@@ -3,5 +3,52 @@
   "packageId": "mpcompat.rimcities.questcontext",
   "status": "experimental",
   "covers": "RimCities quest incident cache separated by world, colony faction and home map; setup binds candidate home to checked map under ColonyTogether's native incident context; host-only generation; native quest home persistence preserved.",
-  "missing": "Real MP validation, shared-map ownership, clock expiry, city-entry deferred callback and quest reward/lifecycle verification."
+  "missing": "Real MP validation, shared-map ownership, clock expiry, city-entry deferred callback and quest reward/lifecycle verification.",
+  "workshop": "1775170117",
+  "testedAgainst": {
+    "patchVersion": "1.0.0",
+    "patchFiles": [
+      {
+        "path": "Assemblies/MPCompat_RimCitiesQuestContext.dll",
+        "sha256": "a5e873e0928b16e01f502506cfebede3414dd79294a95f892d1c895154fab9ae",
+        "assemblyMvid": "3dea9594-a0e0-49f4-8212-f6ddf85c8b4b"
+      }
+    ],
+    "rimworld": "1.7.5041 rev1065",
+    "colonyTogether": {
+      "packageId": "Rimworld.Multiplayer",
+      "workshop": "3825809806",
+      "version": "0.63",
+      "files": [
+        {
+          "path": "Assemblies/ColonyTogether.Prototype.dll",
+          "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+          "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+        },
+        {
+          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+        }
+      ]
+    },
+    "multiplayerApi": 11,
+    "targets": [
+      {
+        "packageId": "Cabbage.RimCities",
+        "workshop": "1775170117",
+        "files": [
+          {
+            "path": "1.7/Assemblies/RimCities.dll",
+            "sha256": "35ab14568d7c1b62fcd9bedb443e25673cf6ee4af2fbada7a8f3571add82f13e",
+            "assemblyMvid": "90045ca4-54f1-4c2d-9644-18203c267451"
+          }
+        ]
+      }
+    ],
+    "offline": "passed",
+    "live": "pending",
+    "note": "tests/Probe.csproj checks the installed target."
+  },
+  "compatibilityHistory": []
 }

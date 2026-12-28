@@ -4,5 +4,52 @@
   "status": "partial",
   "covers": "Registers GridPicker as a local window and transpiles Find.Maps calls in IdeoData (Places, Styles, Rituals, AnytimeTarget) to exclude other players' colony maps.",
   "missing": "IdeoHistory (TrendBook) ritual records and believer events remain global aggregates; not yet verified on a live multi-seat session.",
-  "packageId": "mpcompat.lfs.ideology"
+  "packageId": "mpcompat.lfs.ideology",
+  "testedAgainst": {
+    "patchVersion": "1.0.0",
+    "patchFiles": [
+      {
+        "path": "Assemblies/MPCompat_LfsIdeology.dll",
+        "sha256": "7b07716ff5a998c9e1fe088a1628b348a980ca2b127a673f11b5f1e6dd84ee23",
+        "assemblyMvid": "33e33b60-2be2-46c3-b0d8-b169673f4b06"
+      }
+    ],
+    "rimworld": "1.7.5041 rev1065",
+    "colonyTogether": {
+      "packageId": "Rimworld.Multiplayer",
+      "workshop": "3825809806",
+      "version": "0.63",
+      "files": [
+        {
+          "path": "Assemblies/ColonyTogether.Prototype.dll",
+          "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+          "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+        },
+        {
+          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+        }
+      ]
+    },
+    "multiplayerApi": 11,
+    "targets": [
+      {
+        "packageId": "LazyFridayStudio.UIRethemed.Ideology",
+        "workshop": "3834172773",
+        "version": "1.6.0",
+        "files": [
+          {
+            "path": "Versions/1.7/Assemblies/UIRethemedIdeology.dll",
+            "sha256": "fb35ab4170ad921f22b6eefc9c38f718baa9cd54e56825eb1937a5ae6c849781",
+            "assemblyMvid": "937d82e3-b680-49b3-9b9c-2c9a4f763025"
+          }
+        ]
+      }
+    ],
+    "offline": "passed",
+    "live": "pending",
+    "note": "Shared suite in tests/Program.cs checks the installed target."
+  },
+  "compatibilityHistory": []
 }

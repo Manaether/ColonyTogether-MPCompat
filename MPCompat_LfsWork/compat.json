@@ -4,5 +4,52 @@
   "status": "partial",
   "covers": "Relays 24-hour work schedules, whole-day priorities, removal, undo and rescaling through a host action that checks the previous schedule. Pending edits are previewed locally. Also keeps WorkTemplate.MadeFrom local on clients.",
   "missing": "Not yet qualified on a 3-seat (host + guest + observer) live run with save/reload and late join.",
-  "packageId": "mpcompat.lfs.work"
+  "packageId": "mpcompat.lfs.work",
+  "testedAgainst": {
+    "patchVersion": "1.0.0",
+    "patchFiles": [
+      {
+        "path": "Assemblies/MPCompat_LfsWork.dll",
+        "sha256": "55dcb46ae242ae3bbec849d837dd912bcef76388bc9204d9dd96b2ef53afd459",
+        "assemblyMvid": "c658715d-20c7-4950-a4de-f951744a61e1"
+      }
+    ],
+    "rimworld": "1.7.5041 rev1065",
+    "colonyTogether": {
+      "packageId": "Rimworld.Multiplayer",
+      "workshop": "3825809806",
+      "version": "0.63",
+      "files": [
+        {
+          "path": "Assemblies/ColonyTogether.Prototype.dll",
+          "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+          "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+        },
+        {
+          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+        }
+      ]
+    },
+    "multiplayerApi": 11,
+    "targets": [
+      {
+        "packageId": "LazyFridayStudio.UIRethemed.Work",
+        "workshop": "3835296643",
+        "version": "1.11.0",
+        "files": [
+          {
+            "path": "Versions/1.7/Assemblies/UIRethemedWork.dll",
+            "sha256": "17e5b897606a6429b52ee15161549f1e2747d89629c71d934ee246675f1373a2",
+            "assemblyMvid": "84087c9b-0225-495f-935d-32e140a26afc"
+          }
+        ]
+      }
+    ],
+    "offline": "passed",
+    "live": "pending",
+    "note": "Shared suite in tests/Behavior.cs checks the installed target."
+  },
+  "compatibilityHistory": []
 }

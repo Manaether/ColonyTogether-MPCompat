@@ -4,5 +4,52 @@
   "status": "partial",
   "covers": "Routes Achtung! forced-work lightning-bolt orders (including map-bound radius drag, host eligibility rechecks and draft restoration on failure) and draft-state changes (opposite-draft FloatMenu commands chained after host draft confirmation, Alt+drag drafting, and Escape cancel-drafting) through validated RimworldMultiplayer.Api host actions with per-pawn ControlRefusal, multi-colony ColonyScope, deterministic host-only target expansion/contraction, immediate ForcedWork WorldComponent sync (SendNow), and client Pawn_AchtungThinker replica refresh. Preserves started and cancelled flags across saves. Enables native eligibility checks for Clean Room, Fight Fire and portal entry with host actions for local menus.",
   "missing": "Movement uses ColonyTogether ordered jobs. Host simulation settings remain authoritative. Client settings and menu previews can differ. Not yet qualified on a 3-seat (host + guest + observer) live run with save/reload and late join.",
-  "packageId": "mpcompat.achtung"
+  "packageId": "mpcompat.achtung",
+  "testedAgainst": {
+    "patchVersion": "1.0.0",
+    "patchFiles": [
+      {
+        "path": "Assemblies/MPCompat_Achtung.dll",
+        "sha256": "125a5df9734250b0f67e7a2a454dcd5dd663963cb39a08308313d7950934e50e",
+        "assemblyMvid": "81b03f6a-54ff-45be-9960-13cfe9c04fde"
+      }
+    ],
+    "rimworld": "1.7.5041 rev1065",
+    "colonyTogether": {
+      "packageId": "Rimworld.Multiplayer",
+      "workshop": "3825809806",
+      "version": "0.63",
+      "files": [
+        {
+          "path": "Assemblies/ColonyTogether.Prototype.dll",
+          "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+          "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+        },
+        {
+          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+        }
+      ]
+    },
+    "multiplayerApi": 11,
+    "targets": [
+      {
+        "packageId": "brrainz.achtung",
+        "workshop": "730936602",
+        "version": "4.1.15",
+        "files": [
+          {
+            "path": "1.7/Assemblies/Achtung.dll",
+            "sha256": "d85f5cc165819f03ac6d93dd546af45ff6c62f3a2f6ece9780ad5aca9a4f6234",
+            "assemblyMvid": "863dc65d-b320-4f29-80db-7995809ae232"
+          }
+        ]
+      }
+    ],
+    "offline": "passed",
+    "live": "pending",
+    "note": "Shared suite in tests/Achtung.cs checks the installed target."
+  },
+  "compatibilityHistory": []
 }

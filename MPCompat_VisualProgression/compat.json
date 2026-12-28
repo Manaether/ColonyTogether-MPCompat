@@ -4,5 +4,52 @@
   "status": "experimental",
   "covers": "Per-execution-thread production markers, local screen-colony catalog style refresh, optional scoped technology look selection for items and blueprint previews; preserves native product/trade/stack/save behavior.",
   "missing": "Requires host/client live verification of item style replication, technology scope, mixed-age piles, processor and harvesting paths, and dedicated multithreading.",
-  "packageId": "mpcompat.visualprogression"
+  "packageId": "mpcompat.visualprogression",
+  "testedAgainst": {
+    "patchVersion": "1.0.0",
+    "patchFiles": [
+      {
+        "path": "Assemblies/MPCompat_VisualProgression.dll",
+        "sha256": "5afdcea3bc3b7581212f5240e1ddcbd89c95e2d73f63803cdbde45c6bf0f0e0d",
+        "assemblyMvid": "a23c1570-8b58-486f-bc67-657efe91d2cf"
+      }
+    ],
+    "rimworld": "1.7.5041 rev1065",
+    "colonyTogether": {
+      "packageId": "Rimworld.Multiplayer",
+      "workshop": "3825809806",
+      "version": "0.63",
+      "files": [
+        {
+          "path": "Assemblies/ColonyTogether.Prototype.dll",
+          "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+          "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+        },
+        {
+          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+        }
+      ]
+    },
+    "multiplayerApi": 11,
+    "targets": [
+      {
+        "packageId": "groovy.visualprogression.framework",
+        "workshop": "3834891951",
+        "version": "1.8",
+        "files": [
+          {
+            "path": "1.7/Assemblies/VisualProgression.dll",
+            "sha256": "bd5ad5aa43f54c60300315eed48f1bb080eb447b9195c8924a4a29c7b836c594",
+            "assemblyMvid": "c021a05e-e002-4ed1-a054-213ec50b0caa"
+          }
+        ]
+      }
+    ],
+    "offline": "passed",
+    "live": "pending",
+    "note": "tests/Probe.csproj checks the installed target."
+  },
+  "compatibilityHistory": []
 }

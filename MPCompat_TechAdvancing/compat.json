@@ -4,5 +4,51 @@
   "status": "experimental",
   "covers": "Per-faction authoritative level calculation and replication, research cost paths, optional scoped Gravship gates; public scoped query for visual progression.",
   "missing": "Two-seat live test, existing non-covered third-party FactionDef.techLevel consumers, separate settings UI and non-shared rules configuration.",
-  "packageId": "mpcompat.techadvancing"
+  "packageId": "mpcompat.techadvancing",
+  "testedAgainst": {
+    "patchVersion": "1.0.0",
+    "patchFiles": [
+      {
+        "path": "Assemblies/MPCompat_TechAdvancing.dll",
+        "sha256": "585ce417d536f0496d6f7a6cfef8b2f3e8362264b72b039ca6834166f1944e0c",
+        "assemblyMvid": "64256cf8-78d4-458e-a380-3657704f276f"
+      }
+    ],
+    "rimworld": "1.7.5041 rev1065",
+    "colonyTogether": {
+      "packageId": "Rimworld.Multiplayer",
+      "workshop": "3825809806",
+      "version": "0.63",
+      "files": [
+        {
+          "path": "Assemblies/ColonyTogether.Prototype.dll",
+          "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+          "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+        },
+        {
+          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+        }
+      ]
+    },
+    "multiplayerApi": 11,
+    "targets": [
+      {
+        "packageId": "GHXX.TechAdvancing",
+        "workshop": "735268789",
+        "files": [
+          {
+            "path": "1.7/Assemblies/TechAdvancing.dll",
+            "sha256": "1603939dc6ade74d3b79724085488f469abc3b7831bda319e086e2dee125a2e9",
+            "assemblyMvid": "413e2f98-b951-4b1f-a8e1-49d8861a223c"
+          }
+        ]
+      }
+    ],
+    "offline": "passed",
+    "live": "pending",
+    "note": "tests/Probe.csproj checks the installed target."
+  },
+  "compatibilityHistory": []
 }

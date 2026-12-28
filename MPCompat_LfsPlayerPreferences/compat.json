@@ -1,1 +1,79 @@
-{"mod":"LFS Architect, Schedule and Work","workshop":"3830054994","status":"experimental","covers":"Server-backed preferences keyed by authenticated PlayerKey. Personal favorites, schedule templates, work templates and role labels; applies schedules with validated host action and work priorities through MPCompat_LfsWork.","missing":"Live host/client save, reconnect, role application and permission tests required. Old shared role assignments cannot be attributed and are not imported.","packageId":"mpcompat.lfs.playerpreferences"}
+{
+  "mod": "LFS Architect, Schedule and Work",
+  "workshop": "3830054994",
+  "status": "experimental",
+  "covers": "Server-backed preferences keyed by authenticated PlayerKey. Personal favorites, schedule templates, work templates and role labels; applies schedules with validated host action and work priorities through MPCompat_LfsWork.",
+  "missing": "Live host/client save, reconnect, role application and permission tests required. Old shared role assignments cannot be attributed and are not imported.",
+  "packageId": "mpcompat.lfs.playerpreferences",
+  "testedAgainst": {
+    "patchVersion": "1.0.0",
+    "patchFiles": [
+      {
+        "path": "Assemblies/MPCompat_LfsPlayerPreferences.dll",
+        "sha256": "ad5555ad190b1b32b8c657820d56b50605e6c6b73338c8085f066465a203e36f",
+        "assemblyMvid": "e2585272-03f6-4fad-9db8-c3a3220ac30c"
+      }
+    ],
+    "rimworld": "1.7.5041 rev1065",
+    "colonyTogether": {
+      "packageId": "Rimworld.Multiplayer",
+      "workshop": "3825809806",
+      "version": "0.63",
+      "files": [
+        {
+          "path": "Assemblies/ColonyTogether.Prototype.dll",
+          "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+          "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+        },
+        {
+          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+        }
+      ]
+    },
+    "multiplayerApi": 11,
+    "targets": [
+      {
+        "packageId": "LazyFridayStudio.UIRethemed.Architect",
+        "workshop": "3830054994",
+        "version": "1.16.0",
+        "files": [
+          {
+            "path": "Versions/1.7/Assemblies/UIRethemedArchitect.dll",
+            "sha256": "7578f6023ec566143545e5f8cc07c6c71b0bd5d8f38e3c48af363269baf765ef",
+            "assemblyMvid": "b416e2cf-ab4f-45d5-a4fd-05b6f89220aa"
+          }
+        ]
+      },
+      {
+        "packageId": "LazyFridayStudio.UIRethemed.Schedule",
+        "workshop": "3844746798",
+        "version": "1.6.0",
+        "files": [
+          {
+            "path": "Versions/1.7/Assemblies/UIRethemedSchedule.dll",
+            "sha256": "9b5b505a036c865a9af522ce89f3ba8bce762680700f2616cb7b8a4a56c2b476",
+            "assemblyMvid": "e2e444c6-ac1a-438a-b0c0-7131512c9043"
+          }
+        ]
+      },
+      {
+        "packageId": "LazyFridayStudio.UIRethemed.Work",
+        "workshop": "3835296643",
+        "version": "1.11.0",
+        "files": [
+          {
+            "path": "Versions/1.7/Assemblies/UIRethemedWork.dll",
+            "sha256": "17e5b897606a6429b52ee15161549f1e2747d89629c71d934ee246675f1373a2",
+            "assemblyMvid": "84087c9b-0225-495f-935d-32e140a26afc"
+          }
+        ]
+      }
+    ],
+    "offline": "passed",
+    "live": "pending",
+    "note": "Tests/Probe.csproj checks the installed target."
+  },
+  "compatibilityHistory": []
+}

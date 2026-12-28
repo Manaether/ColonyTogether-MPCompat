@@ -4,5 +4,52 @@
   "status": "partial",
   "covers": "Filters Letters, Messages (when messagesWithAlerts is enabled), Alerts (before AlertRows.BeginReadout and AlertsHeight), and Calendar/Due Soon events per player by running before LFS priority-800 GUI patches.",
   "missing": "Uses an optional internal ColonyTogether filter bridge for untargeted letters/alerts/dismissals because RimworldMultiplayer.Api v11 does not expose public notification-visibility queries yet. Not upstream-PR ready until ColonyTogether exposes those APIs. Not yet qualified on a 3-seat live run.",
-  "packageId": "mpcompat.lfs.notifications"
+  "packageId": "mpcompat.lfs.notifications",
+  "testedAgainst": {
+    "patchVersion": "1.0.0",
+    "patchFiles": [
+      {
+        "path": "Assemblies/MPCompat_LfsNotifications.dll",
+        "sha256": "fdf3d45e231d2a87427d043d6de643c5310e0e4f641ced349490df2024de8345",
+        "assemblyMvid": "e9b13d9b-d5e5-4bd2-bb80-0d983380a628"
+      }
+    ],
+    "rimworld": "1.7.5041 rev1065",
+    "colonyTogether": {
+      "packageId": "Rimworld.Multiplayer",
+      "workshop": "3825809806",
+      "version": "0.63",
+      "files": [
+        {
+          "path": "Assemblies/ColonyTogether.Prototype.dll",
+          "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+          "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+        },
+        {
+          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+        }
+      ]
+    },
+    "multiplayerApi": 11,
+    "targets": [
+      {
+        "packageId": "LazyFridayStudio.UIRethemed.Notifications",
+        "workshop": "3827650605",
+        "version": "1.10.0",
+        "files": [
+          {
+            "path": "Versions/1.7/Assemblies/UIRethemedNotifications.dll",
+            "sha256": "191fa8b573127cc3ec5c58083c99067cb7cf5940ff093ef59acfd115b6f43ab9",
+            "assemblyMvid": "b835ba9c-4c30-4e0e-93ce-3908ed45de56"
+          }
+        ]
+      }
+    ],
+    "offline": "pending",
+    "live": "pending",
+    "note": "Shared tests/Program.cs checks the CT bridge only. Installed notification hooks are unverified."
+  },
+  "compatibilityHistory": []
 }

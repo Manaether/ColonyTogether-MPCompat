@@ -2,7 +2,101 @@
   "mod": "[LFS] UI Rethemed - Research",
   "workshop": "3856674104",
   "status": "compatible",
-  "covers": "Overrides MultiplayerCompat.Active to return true during multiplayer sessions (preventing forcePause), registers all 6 research popup windows as local, isolates ResearchQueue per player colony in LfsResearchColonyQueues, scopes host ResearchQueue ticks per colony, and relays all 13 QueueActions through a validated ColonyScope host action with immediate SendNow replication.",
+  "covers": "Overrides MultiplayerCompat.Active to return true during multiplayer sessions (preventing forcePause), registers all 6 research popup windows as local, isolates ResearchQueue per player colony in LfsResearchColonyQueues, scopes host ResearchQueue ticks per colony, and relays all 13 QueueActions through a validated ColonyScope host action with immediate SendNow replication. Restores missing dedicated queue ownership from ColonyTogether research records.",
   "missing": "Uses ColonyTogether 0.63's internal research and settlement data and CheatAccess for developer actions. Live multi-seat verification is pending.",
-  "packageId": "mpcompat.lfs.research"
+  "packageId": "mpcompat.lfs.research",
+  "testedAgainst": {
+    "patchVersion": "1.0.1",
+    "patchFiles": [
+      {
+        "path": "Assemblies/MPCompat_LfsResearch.dll",
+        "sha256": "f2e0c52dc9bec3d199a22fd900e7264d812d6588c8e34f554b8456cb78e984bf",
+        "assemblyMvid": "cdafa981-1231-46d6-8e24-9fdf75b3b671"
+      }
+    ],
+    "rimworld": "1.7.5041 rev1065",
+    "colonyTogether": {
+      "packageId": "Rimworld.Multiplayer",
+      "workshop": "3825809806",
+      "version": "0.63",
+      "files": [
+        {
+          "path": "Assemblies/ColonyTogether.Prototype.dll",
+          "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+          "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+        },
+        {
+          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+        }
+      ]
+    },
+    "multiplayerApi": 11,
+    "targets": [
+      {
+        "packageId": "LazyFridayStudio.UIRethemed.Research",
+        "workshop": "3856674104",
+        "version": "1.11.0",
+        "files": [
+          {
+            "path": "Versions/1.7/Assemblies/UIRethemedResearch.dll",
+            "sha256": "7ea4996d738b2b3290ecb76afc74f5f09b262ca55b5488e803b7004924e97da0",
+            "assemblyMvid": "0eed9048-7323-4a00-99dc-77572889c81f"
+          }
+        ]
+      }
+    ],
+    "offline": "passed",
+    "live": "pending",
+    "note": "tests/Probe.csproj checks the installed target."
+  },
+  "compatibilityHistory": [
+    {
+      "patchVersion": "1.0.0",
+      "patchFiles": [
+        {
+          "path": "Assemblies/MPCompat_LfsResearch.dll",
+          "sha256": "b40228d853ca281735312fd38d40dbac7fcb88012997bb085a73db915a0a7816",
+          "assemblyMvid": "e25f8181-5fdf-4e53-a2c3-adf7d09e46df"
+        }
+      ],
+      "rimworld": "1.7.5041 rev1065",
+      "colonyTogether": {
+        "packageId": "Rimworld.Multiplayer",
+        "workshop": "3825809806",
+        "version": "0.63",
+        "files": [
+          {
+            "path": "Assemblies/ColonyTogether.Prototype.dll",
+            "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+            "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+          },
+          {
+            "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+            "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+            "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+          }
+        ]
+      },
+      "multiplayerApi": 11,
+      "targets": [
+        {
+          "packageId": "LazyFridayStudio.UIRethemed.Research",
+          "workshop": "3856674104",
+          "version": "1.11.0",
+          "files": [
+            {
+              "path": "Versions/1.7/Assemblies/UIRethemedResearch.dll",
+              "sha256": "7ea4996d738b2b3290ecb76afc74f5f09b262ca55b5488e803b7004924e97da0",
+              "assemblyMvid": "0eed9048-7323-4a00-99dc-77572889c81f"
+            }
+          ]
+        }
+      ],
+      "offline": "pending",
+      "live": "failed",
+      "note": "On a dedicated server without a slot-zero colony, queue ownership remained unresolved and the guest could not add research."
+    }
+  ]
 }

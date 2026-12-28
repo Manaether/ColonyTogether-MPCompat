@@ -4,5 +4,52 @@
   "status": "partial",
   "covers": "Fixes Assault Pod drop targeting (preventing headless server pause/freeze and binding remote selection to a host-issued ticket for the current drop), relays Assault Pod and Aircraft hop/world-launch orders and direct sortie/ram orders on the ground or in flight, syncs ITab_VehicleCrew boarding/unboarding/seat/gunner actions, syncs Dialog_BillConfigurator, Dialog_ApparelColorCustomizer (opening locally for clients and relaying equipment and body paint colors to the host), and Logistics Requisition requests with ControlRefusal and ColonyScope, scopes requisition cooldowns by durable colony ownership group with host-only writes and world-tick deadlines, and marks client-only WH40k visual/cache components local.",
   "missing": "Live multiplayer verification of aircraft missions and drop expiry, requisition cooldown isolation and save/reconnect. Logistics rating remains global. Custom marking selections, full multi-colony isolation for global WH40k GameComponents (Logistics, Subtlety, ChapterDebts, BlackShip, UnitPresets, CultLeadership) and faction-specific dialogs (MatrixTransport, CultBroodStatus, ChoosePath).",
-  "packageId": "mpcompat.wh40k"
+  "packageId": "mpcompat.wh40k",
+  "testedAgainst": {
+    "patchVersion": "1.1.0",
+    "patchFiles": [
+      {
+        "path": "Assemblies/MPCompat_WH40k.dll",
+        "sha256": "290782153c981e8aeaac05721e812b6a9c639ee7e1477257eb02813d3c0565eb",
+        "assemblyMvid": "32dc263b-b8bc-4233-9bbe-1711f62bf14d"
+      }
+    ],
+    "rimworld": "1.7.5041 rev1065",
+    "colonyTogether": {
+      "packageId": "Rimworld.Multiplayer",
+      "workshop": "3825809806",
+      "version": "0.63",
+      "files": [
+        {
+          "path": "Assemblies/ColonyTogether.Prototype.dll",
+          "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+          "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+        },
+        {
+          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+        }
+      ]
+    },
+    "multiplayerApi": 11,
+    "targets": [
+      {
+        "packageId": "emitbreaker.MIM.WH40k.Core",
+        "workshop": "3092884094",
+        "version": "378.1.0",
+        "files": [
+          {
+            "path": "1.7/Assemblies/MIM40kFactions1.6.dll",
+            "sha256": "bb15eff704cb1617f89fbee8c021968fd66ca26c408f86658188fb49f42ccadd",
+            "assemblyMvid": "c5ea22f3-6658-46c6-8486-6dc01204eeba"
+          }
+        ]
+      }
+    ],
+    "offline": "passed",
+    "live": "pending",
+    "note": "tests/Probe.csproj checks the installed target."
+  },
+  "compatibilityHistory": []
 }

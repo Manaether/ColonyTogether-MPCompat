@@ -4,5 +4,51 @@
   "status": "experimental",
   "covers": "Pending client-side visual acknowledgement for the exact official ColonyTogether RunAndGun toggle RPC; authoritative host validation, request failure rollback, bounded expiry and per-pawn isolation are retained.",
   "missing": "Requires live host/client verification. Search and Destroy uses ColonyTogether's built-in native toggle echo; Run and Hide has no toggle.",
-  "packageId": "mpcompat.runandgun.feedback"
+  "packageId": "mpcompat.runandgun.feedback",
+  "testedAgainst": {
+    "patchVersion": "1.0.0",
+    "patchFiles": [
+      {
+        "path": "Assemblies/MPCompat_RunAndGunFeedback.dll",
+        "sha256": "dc8343295768ad5eefefbeeaa034d0781922f3895a88846aba213814c4cbc030",
+        "assemblyMvid": "d75b8c58-1acf-44d9-9eaa-f60dec282ef0"
+      }
+    ],
+    "rimworld": "1.7.5041 rev1065",
+    "colonyTogether": {
+      "packageId": "Rimworld.Multiplayer",
+      "workshop": "3825809806",
+      "version": "0.63",
+      "files": [
+        {
+          "path": "Assemblies/ColonyTogether.Prototype.dll",
+          "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+          "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+        },
+        {
+          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+        }
+      ]
+    },
+    "multiplayerApi": 11,
+    "targets": [
+      {
+        "packageId": "MemeGoddess.RunAndGun",
+        "workshop": "3562365100",
+        "files": [
+          {
+            "path": "1.7/Assemblies/RunAndGun.dll",
+            "sha256": "2f9b2c5177b71aebcadbafc05c94073266ed0d1f1b28c1642206db5138889d18",
+            "assemblyMvid": "5dad6bb5-c146-4d8b-99ca-ffdc34605119"
+          }
+        ]
+      }
+    ],
+    "offline": "passed",
+    "live": "pending",
+    "note": "tests/Probe.csproj checks the installed target."
+  },
+  "compatibilityHistory": []
 }
