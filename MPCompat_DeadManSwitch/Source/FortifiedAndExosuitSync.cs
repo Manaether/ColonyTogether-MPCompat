@@ -81,9 +81,51 @@ namespace MPCompat_DeadManSwitch
             bool boardOk = hasExosuit && InstallExosuitBayBoarding(harmony);
             bool subTurretOk = hasFortified && InstallSubTurretSync(harmony);
             bool repairOk = hasFortified && InstallRepairSelfSync(harmony);
+            bool paintMech = hasFortified && InstallPaintFilter(harmony, "Mech");
+            bool paintBuilding = hasFortified && InstallPaintFilter(harmony, "Building");
             string permits = hasFortified ? InstallFortifiedPermits(harmony) : "skipped";
 
-            return $"bayBoard={boardOk}, subTurret={subTurretOk}, repairSelf={repairOk}, fffPermits={permits}";
+            return $"bayBoard={boardOk}, subTurret={subTurretOk}, repairSelf={repairOk}, fffPermits={permits}, paintMech={paintMech}, paintBuilding={paintBuilding}";
+        }
+
+        // Fortified evaluates the filter lazily, including during right-click Contains().
+        // Guard just that predicate so a factionless candidate cannot hide later jobs.
+        private static bool InstallPaintFilter(Harmony harmony, string scannerName)
+        {
+            Type scanner = AccessTools.TypeByName("Fortified.WorkGiver_Paint" + scannerName);
+            Type closure = scanner?.GetNestedType("<>c", BindingFlags.NonPublic);
+            if (closure == null)
+                return false;
+
+            MethodInfo target = null;
+            foreach (MethodInfo method in AccessTools.GetDeclaredMethods(closure))
+            {
+                if (!method.Name.StartsWith("<PotentialWorkThingsGlobal>b__", StringComparison.Ordinal)
+                    || method.ReturnType != typeof(bool))
+                    continue;
+
+                ParameterInfo[] args = method.GetParameters();
+                if (args.Length != 1 || args[0].ParameterType != typeof(Thing))
+                    continue;
+                if (target != null)
+                    return false;
+                target = method;
+            }
+
+            if (target == null)
+                return false;
+
+            harmony.Patch(target, prefix: new HarmonyMethod(typeof(FortifiedAndExosuitSync), nameof(PaintFilterPrefix)));
+            return true;
+        }
+
+        private static bool PaintFilterPrefix(Thing __0, ref bool __result)
+        {
+            if (__0?.Faction?.def != null)
+                return true;
+
+            __result = false;
+            return false;
         }
 
         private static bool InstallExosuitBayBoarding(Harmony harmony)

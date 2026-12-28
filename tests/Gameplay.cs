@@ -19,6 +19,47 @@ internal static partial class Behavior
         var mode = mim.GetType("MIM40kFactions.VehiclePawn.VehicleSortieMode", true);
         var install = AccessTools.Method(wh, "Install");
         var harmony = new Harmony("isolated-mission-signature");
+        var paintSync = Mod("DeadManSwitch", "FortifiedAndExosuitSync");
+        var paintType = fort.GetType("Fortified.CompPaintable", true);
+        foreach (string kind in new[] { "Mech", "Building" })
+        {
+            var scanner = fort.GetType("Fortified.WorkGiver_Paint" + kind, true);
+            var closure = scanner.GetNestedType("<>c", BindingFlags.NonPublic);
+            var filter = AccessTools.GetDeclaredMethods(closure).Single(m =>
+                m.Name.StartsWith("<PotentialWorkThingsGlobal>b__") && m.ReturnType == typeof(bool)
+                && m.GetParameters() is [{ ParameterType: var t }] && t == typeof(Thing));
+            var receiver = Dummy(closure);
+            ThingWithComps Candidate(bool? player, bool? request)
+            {
+                var thing = (ThingWithComps)Dummy(kind == "Mech" ? typeof(Pawn) : typeof(Building));
+                thing.def = (ThingDef)Dummy(typeof(ThingDef));
+                if (player.HasValue)
+                {
+                    var faction = (Faction)Dummy(typeof(Faction));
+                    faction.def = (FactionDef)Dummy(typeof(FactionDef));
+                    faction.def.isPlayer = player.Value;
+                    AccessTools.Field(typeof(Thing), "factionInt").SetValue(thing, faction);
+                }
+                if (request.HasValue)
+                {
+                    var paint = (ThingComp)Dummy(paintType);
+                    AccessTools.Field(paintType, "activePaintRequest").SetValue(paint, request.Value);
+                    AccessTools.Field(typeof(ThingWithComps), "comps").SetValue(thing, new List<ThingComp> { paint });
+                }
+                return thing;
+            }
+
+            var unowned = Candidate(null, true);
+            Check((bool)AccessTools.Method(paintSync, "InstallPaintFilter").Invoke(null, [harmony, kind]),
+                kind + " Fortified paint filter installed");
+            var accepts = filter.CreateDelegate<Func<Thing, bool>>(receiver);
+            var valid = Candidate(true, true);
+            Check(!accepts(null) && !accepts(unowned), kind + " skips missing paint targets and factions");
+            Check(!accepts(Candidate(false, true)) && !accepts(Candidate(true, null))
+                && !accepts(Candidate(true, false)), kind + " keeps native paint restrictions");
+            Check(new Thing[] { unowned, valid }.Where(accepts).Contains(valid),
+                kind + " right-click scan reaches later active player paint request");
+        }
         install.Invoke(null, new object[] { harmony });
         foreach (var key in new[] { "flightDef", "startSortie", "startRam", "beginSortie", "beginRam", "aircraftOf", "sortieOf", "ramOf", "sortieBlock", "ramBlock", "inFlightBlock", "lineBlock", "impactBlock" }) Check(AccessTools.Field(wh, key).GetValue(null) != null, key);
         foreach (var (type, method, prefix) in new[] { ("AircraftSortieUtility", "TryStartSortie", "SortiePrefix"), ("AircraftRamUtility", "TryStartRam", "RamPrefix"), ("AircraftSortieCommands", "OrderFlight", "FlightSortiePrefix"), ("AircraftRamCommands", "OrderFlight", "FlightRamPrefix") })

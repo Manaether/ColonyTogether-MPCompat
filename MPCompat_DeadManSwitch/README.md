@@ -4,9 +4,11 @@ Compatibility add-on for [The Dead Man's Switch](https://steamcommunity.com/shar
 
 ## Installation
 
-Copy this complete folder into RimWorld's `Mods/` directory on the host and all clients and enable the same build on every seat. Use the load-after order in [About/About.xml](About/About.xml): `brrainz.harmony`, `Ludeon.RimWorld`, `Rimworld.Multiplayer`, `AOBA.Framework`, `Aoba.Exosuit.Framework`, `Aoba.DeadManSwitch.Core`, `Aoba.DeadManSwitch.Expedition`, `Aoba.DeadManSwitch.AncientCorps`, `Cephalopod.DeadManSwitch.Synthriada`. Optional integration targets are needed only when using their features. See the [repository installation/build instructions](../README.md#installation-drop-in).
+Copy this complete folder into RimWorld's `Mods/` directory on the host and all clients and enable the same build on every seat. Use the load-after order in [About/About.xml](About/About.xml): `brrainz.harmony`, `Ludeon.RimWorld`, `Rimworld.Multiplayer`, `AOBA.Framework`, `Aoba.Exosuit.Framework`, `Aoba.DeadManSwitch.Core`, `Aoba.DeadManSwitch.Expedition`, `Aoba.DeadManSwitch.AncientCorps`, `Cephalopod.DeadManSwitch.Synthriada`. Optional integration targets are needed only when using their features. See the [installation guide](../README.md#install-a-fix) and [build instructions](../README.md#building-from-source).
 
 ## Fixes
+
+- Fortified mech and building paint scans skip factionless targets. Right-click menus and automatic work scans still consider later player-owned targets with active paint requests. A successful startup reports `paintMech=True` and `paintBuilding=True`.
 
 - Bridges supported RWMT `[SyncMethod]` actions in the Exosuit and Fortified integration to ColonyTogether API v11 without depending on Zetrith's multiplayer API.
 - Relays in-game Lifter departures and arrival scenarios, Lifter/Shuttle reward permits and their host-side placement validation, supply requests, selectable raid-group menus, quest decisions, and Occultech renunciation with confirmed project and eligibility checks.
