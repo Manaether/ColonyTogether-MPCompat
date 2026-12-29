@@ -182,10 +182,61 @@ finally
     if(Scribe.mode!=LoadSaveMode.Inactive)Scribe.ForceStop();
     if(File.Exists(fixture))File.Delete(fixture);
 }
+// Exercise TA's real logging entry point. The last prefix captures calls that
+// made it through the filter without sending anything to the game console.
+var writer=ta.GetType("TechAdvancing.LogOutput",true).GetMethod("WriteLogMessage");
+var levelType=ta.GetType("TechAdvancing.Errorlevel",true);
+var filter=typeof(ScopedTech).Assembly.GetType("MPCompat_TechAdvancing.SerializationLog",true);
+shim.Patch(AccessTools.PropertyGetter(typeof(Multiplayer),nameof(Multiplayer.InSession)),
+    prefix:new HarmonyMethod(typeof(Stubs),nameof(Stubs.Session)));
+shim.Patch(AccessTools.PropertyGetter(typeof(Current),nameof(Current.Game)),
+    prefix:new HarmonyMethod(typeof(Stubs),nameof(Stubs.GameForLog)));
+AccessTools.Method(filter,"Install").Invoke(null,new object[]{shim,ta});
+Check(Harmony.GetPatchInfo(writer)?.Prefixes.Count(p=>p.PatchMethod.DeclaringType==filter)==1,"TA logger filter installed once");
+shim.Patch(writer,prefix:new HarmonyMethod(typeof(Stubs),nameof(Stubs.Capture)){priority=Priority.Last});
+const string finished="Loading finished.", flushing="Flushing old Research Manager values.";
+void Emit(string message,string level="Information")=>writer.Invoke(null,new[]{Enum.Parse(levelType,level), message});
+void Pair(){Emit(finished);Emit(flushing);}
+Stubs.Online=true;
+Pair();Pair();
+Check(Stubs.Messages.Count==4,"no current game keeps all startup messages");
+Stubs.World=(Game)RuntimeHelpers.GetUninitializedObject(typeof(Game));
+Stubs.Messages.Clear();
+for(int i=0;i<1046;i++)Pair();
+Check(Stubs.Messages.SequenceEqual(new[]{finished,flushing}),"1046 server pairs keep the first of each information message");
+Stubs.Messages.Clear();
+foreach(var level in Enum.GetNames(levelType).Where(x=>x!="Information"))
+{
+    Emit(finished,level);Emit(finished,level);
+    Check(Stubs.Messages.Count==2,"retain identical messages at "+level+" severity");
+    Stubs.Messages.Clear();
+}
+Emit("Loading finished. More details.");Emit("Loading finished. More details.");
+Check(Stubs.Messages.Count==2,"other information is never filtered");
+Stubs.Online=false;
+Stubs.Messages.Clear();
+Pair();Pair();
+Check(Stubs.Messages.Count==4,"single player preserves both repeated messages");
+Stubs.Online=true;
+Stubs.World=(Game)RuntimeHelpers.GetUninitializedObject(typeof(Game));
+Stubs.Messages.Clear();
+Pair();Pair();
+Check(Stubs.Messages.SequenceEqual(new[]{finished,flushing}),"a different game gets its own pair");
+var managerType=ta.GetType("TechAdvancing.TA_ResearchManager",true);
+var firstPass=AccessTools.Field(managerType,"firstpass");
+firstPass.SetValue(null,false);
+AccessTools.Method(managerType,"FlushCfg").Invoke(null,null);
+Check((bool)firstPass.GetValue(null)&&Stubs.Messages.Count==2,"real TA FlushCfg still resets state with duplicate log suppressed");
 Console.WriteLine("PASS "+checks+" isolated technology checks; no game or network session launched");
 public static class Stubs
 {
     public static object Bank;
+    public static bool Online;
+    public static Game World;
+    public static readonly List<string> Messages=new();
+    public static bool Session(ref bool __result){__result=Online;return false;}
+    public static bool GameForLog(ref Game __result){__result=World;return false;}
+    public static bool Capture(string __1){Messages.Add(__1);return false;}
     public static FactionManager Factions;
     public static Dictionary<int,Scenario> Picks=new();
     public static object GetBank()=>Bank;

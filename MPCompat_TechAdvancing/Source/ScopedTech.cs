@@ -88,6 +88,7 @@ namespace MPCompat_TechAdvancing
                 if (ModsConfig.IsActive("ferny.progressiongravship"))
                     Multiplayer.RegisterCompatibilityFor(typeof(ScopedTech), "ferny.progressiongravship");
                 installed = true;
+                SerializationLog.Install(harmony, ta.Assembly);
                 Log.Message("[MPCompat_TechAdvancing] Scoped research levels and cost/Gravship gates installed.");
             }
             catch(Exception e)
