@@ -52,6 +52,24 @@ With RW_GAME and RW_WS set, run `dotnet run --project MPCompat_ManaOdysseyOwnClo
 
 For a live check, disable auto-cast on a Sproutling, select an injured, hungry ally within sight and order Healing Sap as a guest. After the circle and sap drop, confirm food and injury changes on the server and guest, one cooldown and no second cast. Re-enable auto-cast and verify the host setting. Compare with a normal mage cast and repeat after reconnecting.
 
-Shared offline harness: `dotnet run --project tests -c Release` (from the repository root; see [root README](../README.md)).
+### Optional Aetherion probe
+
+The default probe still runs without Aetherion. For a combined run, set `RW_GAME` and `RW_WS` as above and set `AETHERION_MODS` to the directory containing the five standalone mod folders. Run these commands from the MPCompat repository root.
+
+```powershell
+$probe = 'MPCompat_ManaOdysseyOwnClocks/tests/Probe.csproj'
+dotnet run --project $probe -c Release -- --aetherion
+dotnet run --project $probe -c Release -- --isolation
+```
+
+The first command loads the actual Aetherion DLLs with default settings, installs the OwnClocks hooks and exercises the guest and host handlers with simulated transport. To test a subset, set `AETHERION_SELECT` to a comma-separated selection of `Rebalance`, `Combat`, `Resources`, `Nutrition` and `ColonyAutocast`. Unset it for all five. Each run needs a fresh process. To test failed registration, add `--refuse-visuals` or `--refuse-summons` to the first command separately.
+
+The second command includes the same checks and exits with code 1 if any isolation assertion fails. It compares Mend eligibility for two colony owners sharing a faction, runs the Timber cleanup on a world clock ahead of the map and switches the tick source for the Timber and optional Sproutling timers. The clock switches model an unadjusted timestamp. They do not execute a caravan move. A Mend candidate can pass evaluation without a job reaching the host. A guest HUD check supplies the same state to both roles and does not prove replication.
+
+Aetherion 0.2.0 with OwnClocks 1.3.0 has five known failures in that second run. One covers shared-faction ownership, two cover Timber and two cover the optional patient timer. The native summon probe observes eligible effects immediately before application. With Nutrition active it expects only healing. It does not change hunger or injuries.
+
+For live validation, start each seat with matching builds, load order and settings. Restart every process after changing Aetherion settings. Test distinct factions and a shared-faction visit, revoke Care mid-order, compare paused and faster colonies across world midnight, move a mage and patient in both directions, save, reload and reconnect. Verify the host alone creates automatic jobs and that one paid order produces one effect and one cooldown.
+
+The shared offline harness runs with `dotnet run --project tests -c Release` (from the repository root; see [root README](../README.md)).
 
 See the [three-colony live test checklist](../THREE-COLONIES-TESTS.md). Offline tests do not establish multiplayer runtime compatibility.

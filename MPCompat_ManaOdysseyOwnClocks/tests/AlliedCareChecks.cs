@@ -240,7 +240,12 @@ internal static partial class NativeCastChecks
             prefix: new HarmonyMethod(typeof(NativeCastChecks), nameof(CaptureOrder)));
         AccessTools.Field(MO("ManaDefOf"), "MO_ManaCast").SetValue(null, jobDef);
         mage.jobs = new Pawn_JobTracker(mage);
-        mage.AllComps.Add((ThingComp)RuntimeHelpers.GetUninitializedObject(MO("Core.CompManaCore")));
+        var core = (ThingComp)Activator.CreateInstance(MO("Core.CompManaCore"));
+        core.parent = mage;
+        Set(core, "rolled", true);
+        Set(core, "affinity", "Light");
+        Set(core, "refined", 10000000f);
+        mage.AllComps.Add(core);
         context = castContext;
         int before = sends;
         host = false;
@@ -260,5 +265,6 @@ internal static partial class NativeCastChecks
         check(Order(), "real CT job check accepts the native guest-to-host healing order");
         Set(pact, "Allied", false);
         check(!Order(), "losing the alliance invalidates the same pending order");
+        ModuleChecks.Candidates(settlement, castContext, mage, patient, map, check);
     }
 }

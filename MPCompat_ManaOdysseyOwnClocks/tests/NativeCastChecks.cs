@@ -72,8 +72,13 @@ internal static partial class NativeCastChecks
         caster.thingIDNumber = 915;
         var other = (Pawn)RuntimeHelpers.GetUninitializedObject(typeof(Pawn));
         other.thingIDNumber = 916;
+        var core = (ThingComp)Activator.CreateInstance(coreType);
+        core.parent = caster;
+        AccessTools.Field(coreType, "rolled").SetValue(core, true);
+        AccessTools.Field(coreType, "affinity").SetValue(core, "Mana");
+        AccessTools.Field(coreType, "refined").SetValue(core, 0.125f);
         AccessTools.Field(typeof(ThingWithComps), "comps").SetValue(caster,
-            new List<ThingComp> { (ThingComp)RuntimeHelpers.GetUninitializedObject(coreType) });
+            new List<ThingComp> { core });
 
         var casterField = AccessTools.Field(contextType, "caster");
         var spellField = AccessTools.Field(contextType, "spell");
@@ -146,8 +151,21 @@ internal static partial class NativeCastChecks
         aimAvailable = false;
         check(!Cast(map, smog, 0, point, none) && hostOrders == 1, "native targeting rules can refuse an in-bounds point");
         aimAvailable = true;
+        var level = AccessTools.Field(contextType, "level");
+        if (ModuleChecks.Has("Rebalance")) level.SetValue(context, 5);
         check((bool)castSpell.Invoke(null, payload) && hostOrders == 2 && hostTarget.Cell == point.Cell && sends == 2,
             "host enters the native point order exactly once with the cell sent by the guest");
+        if (ModuleChecks.Has("Rebalance"))
+        {
+            check((int)level.GetValue(context) == 2, "host caps the novice spell at rank two on a black core");
+            var tier = AccessTools.Field(spellType, "tier");
+            tier.SetValue(smog, Enum.ToObject(tier.FieldType, 6));
+            check(!Cast(map, smog, 0, point, none) && hostOrders == 2, "host rejects guest spell above permanent core");
+            AccessTools.Field(coreType, "refined").SetValue(core, 10000000f);
+            level.SetValue(context, 5);
+            check(Cast(map, smog, 0, point, none) && hostOrders == 3, "host permits same tier-6 request after permanent god stage");
+            check((int)level.GetValue(context) == 5, "host retains all five ranks at god stage");
+        }
     }
 
     private static Map MakeMap()

@@ -55,7 +55,9 @@ internal static partial class NativeCastChecks
             var effect = New(name);
             Set(effect, "on", "drop");
             actions.Add(effect);
-            Stub(AccessTools.DeclaredMethod(Mana(name), "Apply"), nameof(ObserveEffect));
+            // Observe only effects that survive the nutrition prefix.
+            harmony.Patch(AccessTools.DeclaredMethod(Mana(name), "Apply"),
+                prefix: new HarmonyMethod(typeof(NativeCastChecks), nameof(ObserveEffect)) { priority = Priority.Last });
         }
         Set(spec, "effects", actions);
         Stub(AccessTools.DeclaredMethod(Mana("ManaCastUtility"), "CastTime",
@@ -127,10 +129,13 @@ internal static partial class NativeCastChecks
         var release = (Action)Get(timed[0], "action");
         timed.Clear();
         release();
-        check(effects.Count == 2 && effects[0].effect == "SpellEffect_Feed" && effects[1].effect == "SpellEffect_Heal" &&
+        bool removeFood = ModuleChecks.Has("Nutrition");
+        var expected = removeFood ? new[] { "SpellEffect_Heal" } : new[] { "SpellEffect_Feed", "SpellEffect_Heal" };
+        check(effects.Select(e => e.effect).SequenceEqual(expected) &&
             effects.All(e => Get(e.run, "source") == sprout && Get(e.run, "caster") == master &&
                 Get(e.run, "targetThing") == ally && (bool)Get(e.run, "released")),
-            "native release reaches feed and heal once each with the right summon, mage and ally");
+            removeFood ? "rebalance blocks feeding, permits one healing step on the chosen guest order"
+                       : "native release reaches feed and heal once each with the right summon, mage and ally");
         check(!HostCast() && timed.Count == 0, "summon cooldown prevents replay after release");
     }
 }

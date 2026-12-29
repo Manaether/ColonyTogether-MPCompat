@@ -53,9 +53,11 @@ Stub(AccessTools.PropertyGetter(typeof(LoadedModManager), "RunningModsListForRea
 foreach (var name in new[] { "RegisterLocalField", "RegisterHostField", "RegisterLocalComponent" })
     Stub(AccessTools.Method(typeof(Multiplayer), name), nameof(Stubs.Installed));
 Stub(AccessTools.Method(typeof(Multiplayer), "RegisterPlayerHandler"), nameof(Stubs.Handler));
+
 Check(!NativeSpells.Install(typeof(Pawn).Assembly), "skip unknown Mana builds");
 NativeCastChecks.Prepare();
 VisualChecks.Prepare(mana);
+ModuleChecks.Load(args, ct, mana, Check);
 if (args.Contains("--refuse-visuals"))
 {
     Stubs.RefuseVisuals = true;
@@ -72,6 +74,7 @@ Stubs.RefuseSummons = args.Contains("--refuse-summons");
 Check(NativeSpells.Install(mana), "install native spell and visual handlers");
 Check(!NativeSpells.Install(mana), "never double-register");
 Check(Stubs.Actions.Count(a => a == "CastSpell:3") == 1, "one native v3 cast action");
+ModuleChecks.StartClocks(mana, Check);
 var summonHooks = new Harmony("mpcompat.manaodyssey.ownclocks.native.summons").GetPatchedMethods();
 if (Stubs.RefuseSummons)
 {
@@ -96,7 +99,13 @@ NativeCastChecks.Run(mana, official, Check);
 VisualChecks.Run(mana, official, Check);
 NativeCastChecks.Summon(mana, official, Check);
 NativeCastChecks.Allied(mana, ct, workshop, Check);
+ModuleChecks.Clocks(mana, Check);
 Console.WriteLine($"{passed} native Mana Odyssey checks passed.");
+if (ModuleChecks.Failures != 0)
+{
+    Console.Error.WriteLine($"{ModuleChecks.Failures} isolation checks failed.");
+    Environment.ExitCode = 1;
+}
 // The native mod references individual Unity modules. RimWorld's test runtime
 // provides those types in UnityStubs, which the game assembly also references.
 static Assembly UnityFacade(AssemblyLoadContext context, AssemblyName identity)
