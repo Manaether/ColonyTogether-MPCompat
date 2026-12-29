@@ -55,7 +55,7 @@ The 34 C# add-ons include source and prebuilt assemblies. The remaining module i
 
 | Module and package ID | Version and scope | Target mod (Workshop) | API use | Behavior and limits |
 | --- | --- | --- | --- | --- |
-| [`MPCompat_Achtung`](MPCompat_Achtung/README.md)<br>`mpcompat.achtung` | 1.0.0 · partial | Achtung! (`730936602`) | Pure API v11 | Relays map-bound forced work, draft changes, thorough cleaning, firefighting and portal entry. Preserves forced-job state on reload. Movement uses ColonyTogether ordered jobs. |
+| [`MPCompat_Achtung`](MPCompat_Achtung/README.md)<br>`mpcompat.achtung` | 1.0.1 · partial | Achtung! (`730936602`) | Pure API v11 | Relays map-bound forced work, draft changes, thorough cleaning, firefighting and portal entry. Preserves forced-job state on reload and prevents stale host queues from retrying removed work. Movement uses ColonyTogether ordered jobs. |
 | [`MPCompat_BulletSounds`](MPCompat_BulletSounds/README.md)<br>`mpcompat.bulletsounds` | 1.0.0 · experimental | Bullet Sounds (`3806470380`) | Optional native audio bridge | Source-context replay, local listener mix and duplicate suppression. |
 | [`MPCompat_DeadManSwitch`](MPCompat_DeadManSwitch/README.md)<br>`mpcompat.deadmanswitch` | 1.0.2 · partial | The Dead Man's Switch (`3819799478`) | API v11 + CT quest ownership | Relays Lifter travel, permits, Exosuit and Fortified actions. Checks extradition ownership and skips factionless paint targets. Sanctions and hunts still share global state. |
 | [`MPCompat_ManaOdysseyOwnClocks`](MPCompat_ManaOdysseyOwnClocks/README.md)<br>`mpcompat.manaodyssey.ownclocks` | 1.3.0 · partial | MANA ODYSSEY (`3846855664`) | API v11 + native CT handlers + optional clock bridge | Restores mage orders, held spells, visuals and auras on Mana Odyssey 1.0.5.1 with CT 0.63. Sends manual summon casts and auto-cast toggles to the host. Clamps mana and uses map clocks for regeneration and cooldowns. Allows 24 targeted support spells between allies with mutual medical permissions. |
@@ -110,7 +110,7 @@ The table shows the latest recorded build per fix. Where a mod omits its version
 
 | Fix | Target builds | RimWorld | ColonyTogether | Offline | Live |
 | --- | --- | --- | --- | --- | --- |
-| [Achtung 1.0.0](MPCompat_Achtung/compat.json) | brrainz.achtung (4.1.15) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [Achtung 1.0.1](MPCompat_Achtung/compat.json) | brrainz.achtung (4.1.15) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
 | [BulletSounds 1.0.0](MPCompat_BulletSounds/compat.json) | senilia.bulletsounds (SHA 7f52c43b39) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
 | [DeadManSwitch 1.0.2](MPCompat_DeadManSwitch/compat.json) | Aoba.DeadManSwitch.Core (2.0.5)<br>Aoba.Exosuit.Framework (SHA 713778c9cc)<br>AOBA.Framework (SHA fa80edca41) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
 | [LfsAnimals 1.0.0](MPCompat_LfsAnimals/compat.json) | LazyFridayStudio.UIRethemed.Animals (1.8.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |

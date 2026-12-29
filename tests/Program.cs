@@ -21,6 +21,7 @@ var sandbox = new Harmony("isolated.compat.probe");
 foreach (var key in new[] { "Available", "InSession", "IsHost" })
     sandbox.Patch(AccessTools.PropertyGetter(typeof(RimworldMultiplayer.Api.Multiplayer), key), prefix: new HarmonyMethod(AccessTools.Method(typeof(TestStub), "Offline")));
 if (args.Contains("--three-colonies")) { Behavior.ThreeColonies(); return; }
+if (args.Contains("--achtung")) { Behavior.Achtung(); return; }
 var shim = Assembly.LoadFrom("MPCompat_RealisticWater/Assemblies/MPCompat_RealisticWater.dll").GetType("MPCompat_RealisticWater.Startup", true);
 var river = Assembly.LoadFrom(Path.Combine(ws, "3836456822/1.7/Assemblies/RealisticRivers.dll")).GetType("RealisticRivers.MapComponent_Rivers", true);
 var check = AccessTools.Method(shim, "IsCoreTextureMissing");

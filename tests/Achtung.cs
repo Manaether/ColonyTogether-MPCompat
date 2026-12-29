@@ -107,6 +107,7 @@ internal static partial class Behavior
             Check(AccessTools.Field(native, "isEnterable").GetValue(null) is MethodInfo, "Native portal availability validator");
             TestStub.Session = false;
             Check(AccessTools.Method(Mod("Achtung", "Startup"), "ForceWorkAction").GetParameters()[1].ParameterType == typeof(Map), "Achtung force includes original map");
+            AchtungQueue(harmony, Target);
         }
         finally
         {

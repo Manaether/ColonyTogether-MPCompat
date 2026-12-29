@@ -500,6 +500,24 @@ namespace MPCompat_Achtung
             }
         }
 
+        // In-place multiplayer loads can replace ForcedWork's dictionary while
+        // Pawn_AchtungThinker still points to a previous list. ContinueJob reads
+        // that list, but removes from the dictionary. If the key is gone it can
+        // retry the same job forever. Rebind only the current host pawn.
+        private static void AlignHostQueue(object forcedWork, Pawn pawn)
+        {
+            if (pawn.thinker == null || !pawnAchtungThinkerType.IsInstanceOfType(pawn.thinker)
+                || allForcedJobsField.GetValue(forcedWork) is not IDictionary queues)
+                return;
+
+            var cached = thinkerForcedJobsField.GetValue(pawn.thinker);
+            var active = queues[pawn];
+            if (active == null && cached != null && (int)forcedJobsCountField.GetValue(cached) == 0)
+                return;
+            if (active == null || !ReferenceEquals(active, cached))
+                updatePawnForcedJobsMethod.Invoke(forcedWork, new[] { pawn, active ?? Activator.CreateInstance(forcedJobsType) });
+        }
+
         private static void ContinueJob_Prefix(Pawn pawn, out ContinueJobState __state)
         {
             __state = default;
@@ -515,6 +533,7 @@ namespace MPCompat_Achtung
             if (forcedWork == null)
                 return;
 
+            AlignHostQueue(forcedWork, pawn);
             object jobBefore = getForcedJobMethod.Invoke(forcedWork, new object[] { pawn });
             __state = new ContinueJobState
             {
