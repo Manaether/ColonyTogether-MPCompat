@@ -143,6 +143,7 @@ namespace MPCompat_LfsPlayerPreferences
             // Keep the saved database field out of live application on clients. Unlike RegisterLocalComponent, RegisterLocalField permits Scribe-backed fields. Host save holds the real database.
             if(!ValidAction(Multiplayer.RegisterLocalField(typeof(PlayerPreferenceStore),"values"))){Log.Error("[MPCompat_PlayerPreferences] Store field declaration refused.");return;}
             var h=new Harmony("mpcompat.lfs.playerpreferences");
+            ColonyGizmos.Install();
             RegisterBinding(h,"favorites","Architect","ArchitectFilter",new[]{"favourites"},new[]{"ToggleFavourite","MoveFavourite"});
             RegisterBinding(h,"schedule","Schedule","Templates",new[]{"templateList","nextTemplate"},new[]{"Save","Remove","SetHidden"});
             if(ModsConfig.IsActive("mpcompat.lfs.work"))RegisterBinding(h,"work","Work","Templates",new[]{"templateList","nextTemplate"},new[]{"Save","Remove","SetHidden"});

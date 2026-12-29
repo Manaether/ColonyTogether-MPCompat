@@ -125,13 +125,13 @@ The table shows the latest recorded build per fix. Where a mod omits its version
 | [LfsMainBar 1.0.0](MPCompat_LfsMainBar/compat.json) | LazyFridayStudio.UIRethemed.MainBar (1.14.1) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
 | [LfsNotifications 1.0.0](MPCompat_LfsNotifications/compat.json) | LazyFridayStudio.UIRethemed.Notifications (1.10.0) | 1.7.5041 rev1065 | 0.63 / API 11 | pending | pending |
 | [LfsPlants 1.0.0](MPCompat_LfsPlants/compat.json) | LazyFridayStudio.UIRethemed.Plants (1.6.0) | 1.7.5041 rev1065 | 0.63 / API 11 | pending | pending |
-| [LfsPlayerPreferences 1.0.0](MPCompat_LfsPlayerPreferences/compat.json) | LazyFridayStudio.UIRethemed.Architect (1.16.0)<br>LazyFridayStudio.UIRethemed.Schedule (1.6.0)<br>LazyFridayStudio.UIRethemed.Work (1.11.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [LfsPlayerPreferences 1.1.1](MPCompat_LfsPlayerPreferences/compat.json) | LazyFridayStudio.UIRethemed.Architect (1.16.0)<br>LazyFridayStudio.UIRethemed.Schedule (1.6.0)<br>LazyFridayStudio.UIRethemed.Work (1.11.0)<br>LazyFridayStudio.UIRethemed.Gizmos (1.9.1) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
 | [LfsQuests 1.0.0](MPCompat_LfsQuests/compat.json) | LazyFridayStudio.UIRethemed.Quests (1.5.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
 | [LfsResearch 1.0.1](MPCompat_LfsResearch/compat.json) | LazyFridayStudio.UIRethemed.Research (1.11.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
 | [LfsSaves 1.0.0](MPCompat_LfsSaves/compat.json) | LazyFridayStudio.UIRethemed.Saves (1.3.3) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
 | [LfsWildlife 1.0.0](MPCompat_LfsWildlife/compat.json) | LazyFridayStudio.UIRethemed.Wildlife (1.7.0) | 1.7.5041 rev1065 | 0.63 / API 11 | pending | pending |
 | [LfsWork 1.0.0](MPCompat_LfsWork/compat.json) | LazyFridayStudio.UIRethemed.Work (1.11.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [ManaOdysseyOwnClocks 1.3.0](MPCompat_ManaOdysseyOwnClocks/compat.json) | JellyCreative.AManaOdyssey (1.0.5.1) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [ManaOdysseyOwnClocks 1.3.1](MPCompat_ManaOdysseyOwnClocks/compat.json) | JellyCreative.AManaOdyssey (1.0.5.1)<br>LazyFridayStudio.UIRethemed.Gizmos (1.9.1) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
 | [ProgressionAgriculture 1.0.0](MPCompat_ProgressionAgriculture/compat.json) | ferny.progressionagriculture (SHA 6e4b4fa381) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
 | [ProgressionRobotics 1.0.0](MPCompat_ProgressionRobotics/compat.json) | ferny.progressionrobotics2 (SHA 36ed42e480) | 1.7.5041 rev1065 | XML only | pending | pending |
 | [ProgressionRoboticsQuests 1.0.0](MPCompat_ProgressionRoboticsQuests/compat.json) | ferny.progressionrobotics2 (SHA 5bdc44746f) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |

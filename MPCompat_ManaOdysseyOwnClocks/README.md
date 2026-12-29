@@ -5,6 +5,14 @@
 **Platform:** RimWorld 1.7, Harmony, ColonyTogether (`Rimworld.Multiplayer`), API v11.
 **Scope:** partial (see [compat.json](compat.json)).
 
+## Compact spell icons in 1.3.1
+
+When LFS Gizmos is loaded, compact spell and summon tiles scale the complete Mana button, including the nameplate. Full-size cards and click targets are unchanged. Test a ready spell, a disabled spell and a summon in an open cluster at two UI scales. The offline probe checks the drawing transform and Harmony bindings. Run it with the installed Mana and Gizmos assemblies.
+
+```powershell
+dotnet run --project MPCompat_ManaOdysseyOwnClocks/IconTests/IconProbe.csproj -c Release -- "$env:RW_WS/3846855664/Assemblies/AManaOdyssey.dll" "$env:RW_WS/3864299640/Versions/1.7/Assemblies/UIRethemedGizmos.dll"
+```
+
 ## Allied spells in 1.3.0
 
 On the verified Mana Odyssey 1.0.5.1 and ColonyTogether 0.63 builds, form an alliance and enable **Medical care and beds** in both directions. Each colony can withdraw its consent separately. Use the usual spell bar or Spellbook to target a living ally on the same map. Look for “Allied spell care enabled with mutual medical permissions” on startup.

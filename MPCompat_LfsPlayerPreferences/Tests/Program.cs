@@ -69,6 +69,128 @@ var encode=AccessTools.Method(ct,"Encode");var decode=AccessTools.Method(ct,"Dec
 string[] RoundTrip(string[] data)=>(string[])decode.Invoke(null,new object[]{encode.Invoke(null,new object[]{data,typeof(string[]),0})!,typeof(string[]),0})!;
 Check(RoundTrip(chunks).SequenceEqual(chunks)&&RoundTrip(Array.Empty<string>()).Length==0,"actual CT wire codec for chunked profile and missing profile");
 
+var ga=Load("3864299640/Versions/1.7/Assemblies/UIRethemedGizmos.dll");
+var layoutType=typeof(PlayerPreferenceStore).Assembly.GetType("MPCompat_LfsPlayerPreferences.ColonyGizmos");
+Check(layoutType!=null,"colony gizmo sync installed");
+var gx=layoutType!;
+object? CallG(string method,params object?[] args)=>AccessTools.Method(gx,method).Invoke(null,args);
+var nativeSettings=Activator.CreateInstance(Native(ga,"Gizmos","UIRethemedGizmosSettings"))!;
+var pawnBars=Activator.CreateInstance(Native(ga,"Gizmos","PawnBars"),new object?[]{null})!;
+object Field(object x,string n)=>AccessTools.Field(x.GetType(),n).GetValue(x)!;
+var bar=Field(nativeSettings,"defaultBar");
+object Add(object to,string n,bool cluster)=>AccessTools.Method(to.GetType(),"AddFolder",new[]{typeof(string),typeof(bool)}).Invoke(to,new object[]{n,cluster})!;
+var f0=Add(bar,"École 🪄",false);
+var f1=Add(bar,"Fire",true);
+AccessTools.Field(f1.GetType(),"parent").SetValue(f1,Field(f0,"id"));
+((List<string>)Field(f1,"keys")).Add("Mana:Fire");
+((List<string>)Field(f1,"labels")).Add("Flame");
+((List<string>)Field(f0,"copies")).Add("Mana:Fire");
+((List<string>)Field(bar,"hiddenKeys")).Add("Attack");
+((List<string>)Field(bar,"gizmoOrder")).AddRange(new[]{"Folder_2","Folder_1"});
+Add(Field(nativeSettings,"multiBar"),"Group",false);
+((System.Collections.IDictionary)Field(pawnBars,"bars")).Add("Human123",bar);
+((List<string>)Field(pawnBars,"customOn")).Add("Human123");
+CallG("Bind",ga);
+h.Patch(AccessTools.PropertyGetter(typeof(Multiplayer),"CurrentPlayer"),prefix:new HarmonyMethod(typeof(Stub),"Actor"));
+CallG("Hooks",h);
+var roster=typeof(MpPlayer).GetConstructors(BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public).Single();
+MpPlayer Controller(bool spectator=false,bool connected=true)=>(MpPlayer)roster.Invoke(new object[]{7,"Controller",0,false,spectator,connected,3});
+Check((int)CallG("Authorize",Controller(),3)! ==3,"host roster selects the colony");
+foreach(var actor in new[]{(Controller(),4),(Controller(true),3),(Controller(false,false),3)})
+{
+    try{CallG("Authorize",actor.Item1,actor.Item2);throw new Exception("allowed unauthorized colony access");}
+    catch(TargetInvocationException ex) when(ex.InnerException is InvalidOperationException){Check(true,"reject foreign colony, spectator or disconnected player");}
+}
+var paths=(string[])AccessTools.Field(gx,"PersonalPaths").GetValue(null)!;
+var without=AccessTools.Method(ct.Assembly.GetType("ColonyTogether.ModSettingsSelfChanging",true)!,"Without");
+var filtered=(string)without.Invoke(null,new object[]{"<SettingsBlock><ModSettings><folders><li>abc</li></folders><gizmoOrder/><multiBar/><nextFolder>3</nextFolder><layout>True</layout></ModSettings></SettingsBlock>",paths})!;
+Check(!filtered.Contains("folders")&&!filtered.Contains("multiBar")&&!filtered.Contains("nextFolder")&&!filtered.Contains("gizmoOrder")&&filtered.Contains("layout"),"CT excludes layout data from settings comparisons and retains unrelated fields");
+MpPlayer Peer(int slot,int group=3,bool spectator=false,bool connected=true)=>
+    (MpPlayer)roster.Invoke(new object[]{slot,"Peer",0,false,spectator,connected,group});
+Stub.Roster=new[]{Controller(),Peer(8),Peer(9,4),Peer(10,3,true),Peer(11,connected:false),Peer(12),Peer(-1)};
+h.Patch(AccessTools.PropertyGetter(typeof(Multiplayer),"Players"),prefix:new HarmonyMethod(typeof(Stub),"Players"));
+h.Patch(AccessTools.Method(typeof(Multiplayer),"SendToPlayer"),prefix:new HarmonyMethod(typeof(Stub),"Send"));
+var packed=(string)CallG("Encode",nativeSettings,pawnBars)!;
+var wire=PreferenceCodec.Unpack(RoundTrip(PreferenceCodec.Pack(packed)));
+var answer=(string)CallG("Exchange",store,3,0,wire)!;
+Check(answer=="1:"+packed,"first colony commit via real CT codec");
+Check((string)CallG("Exchange",store,4,0,"")! =="0:","new colony does not inherit local settings");
+Check(Stub.Messages.Select(x=>x.slot).SequenceEqual(new[]{8,12}),"host pushes only to other active controllers of this colony");
+var firstNotice=Stub.Messages[0].text;
+Stub.Messages.Clear();
+var emptySettings=Activator.CreateInstance(nativeSettings.GetType())!;
+var emptyPawns=Activator.CreateInstance(pawnBars.GetType(),new object?[]{null})!;
+var empty=(string)CallG("Encode",emptySettings,emptyPawns)!;
+Check((string)CallG("Exchange",store,3,0,empty)! ==answer,"stale empty client cannot erase colony layout");
+CallG("Restore",emptySettings,emptyPawns,answer.Split(':',2)[1]);
+Check((string)CallG("Encode",emptySettings,emptyPawns)! ==packed,"settings replacement restores nested clusters, order, copies, hidden, multi and pawn bars");
+Check(((HashSet<string>)Field(emptyPawns,"onSet")).Contains("Human123"),"custom pawn enabled after load");
+try{CallG("Exchange",store,3,1,"not a layout");throw new Exception("accepted malformed data");}catch(TargetInvocationException ex) when(ex.InnerException!=null){Check((string)CallG("Exchange",store,3,-1,"")! ==answer,"malformed write leaves record intact");}
+// Simulate a fresh guest, followed by CT reading and writing its replacement SettingsBlock.
+var sessionField=AccessTools.Field(gx,"session");
+var sessionType=gx.GetNestedType("Session",BindingFlags.NonPublic)!;
+var clientSettings=Activator.CreateInstance(nativeSettings.GetType())!;
+var oldBar=Field(clientSettings,"defaultBar");
+var client=Activator.CreateInstance(sessionType,BindingFlags.NonPublic|BindingFlags.Instance,null,new object?[]{null,3,7,clientSettings},null)!;
+sessionField.SetValue(null,client);
+var accept=AccessTools.Method(sessionType,"Accept");
+accept.Invoke(client,new object?[]{answer,null});
+var replica=Field(client,"Saved");
+Check(ReferenceEquals(AccessTools.PropertyGetter(Native(ga,"Gizmos","GizmoBars"),"Saved").Invoke(null,null),replica),"LFS editor reads the colony pawn replica");
+var profilePath=Path.Combine(Path.GetTempPath(),"gizmo-profile-"+Guid.NewGuid().ToString("N")+".xml");
+try
+{
+    var profile=(ModSettings)clientSettings;
+    Scribe.saver.InitSaving(profilePath,"SettingsBlock");
+    Scribe_Deep.Look(ref profile,"ModSettings");
+    Scribe.saver.FinalizeSaving();
+    Check(!File.ReadAllText(profilePath).Contains("Mana:Fire"),"colony folders never leak to local XML");
+    Scribe.loader.InitLoading(profilePath);
+    Scribe.EnterNode("ModSettings");
+    try{profile.ExposeData();}finally{Scribe.ExitNode();}
+    Scribe.loader.FinalizeLoading();
+    Check((string)CallG("Encode",clientSettings,replica)! ==packed,"downloaded empty XML cannot replace the colony replica");
+    Add(Field(clientSettings,"multiBar"),"New",false);
+    Check((bool)Field(client,"Dirty"),"folder edit queued after settings reload");
+    var edited=(string)CallG("Encode",clientSettings,replica)!;
+    var updated=(string)CallG("Exchange",store,3,1,edited)!;
+    accept.Invoke(client,new object?[]{updated,edited});
+    Check((int)Field(client,"Revision")==2 && (string)Field(client,"Baseline")==edited,"controller acknowledges its own save");
+    Check((string)CallG("Exchange",store,3,1,packed)! ==updated,"second controller cannot replace a newer revision");
+    var first=((System.Collections.IList)Field(Field(clientSettings,"defaultBar"),"folders"))[0];
+    CallG("Restore",clientSettings,replica,edited);
+    Check(ReferenceEquals(first,((System.Collections.IList)Field(Field(clientSettings,"defaultBar"),"folders"))[0]),"open editor keeps its folder when another controller changes the bar");
+    Check(Stub.Messages.Count==2,"stale edits and reads produce no extra broadcasts");
+    var notice=Stub.Messages[0].text;
+    var peerSettings=Activator.CreateInstance(nativeSettings.GetType())!;
+    var peerSession=Activator.CreateInstance(sessionType,BindingFlags.NonPublic|BindingFlags.Instance,null,new object?[]{null,3,8,peerSettings},null)!;
+    sessionField.SetValue(null,peerSession);
+    accept.Invoke(peerSession,new object?[]{answer,null});
+    AccessTools.Field(sessionType,"NextPoll").SetValue(peerSession,long.MaxValue);
+    void Receive(string text)=>CallG("Receive",text);
+    Receive(notice);
+    Receive(firstNotice);
+    CallG("Step",peerSession,1000L);
+    Check((string)CallG("Encode",peerSettings,Field(peerSession,"Saved"))! ==edited &&
+        (int)Field(peerSession,"Revision")==2,"second controller updates live without waiting for polling or a reconnect");
+    Receive("4:3:"+packed);
+    Receive("3:1:"+packed);
+    CallG("Step",peerSession,1100L);
+    Check((int)Field(peerSession,"Revision")==2,"foreign and stale notifications ignored");
+    Stub.Messages.Clear();
+    CallG("Publish",3,"3:"+new string('a',18000));
+    Check(Stub.Messages.Count==2 && Stub.Messages[0].text=="3:3:","oversized live update requests immediate authenticated fetch");
+    CallG("Leave");
+    sessionField.SetValue(null,client);
+    answer=updated;
+}
+finally
+{
+    if(Scribe.mode!=LoadSaveMode.Inactive)Scribe.ForceStop();
+    CallG("Leave");
+    if(File.Exists(profilePath))File.Delete(profilePath);
+}
+Check(ReferenceEquals(oldBar,Field(clientSettings,"defaultBar")),"leaving restores non-session layout");
 var portraitDll=Assembly.LoadFrom(Path.Combine(repo,"MPCompat_LfsColonistPortrait/Assemblies/MPCompat_LfsColonistPortrait.dll"));
 var portrait=portraitDll.GetType("MPCompat_LfsColonistPortrait.PawnOrderSync",true)!;
 var ps=Activator.CreateInstance(portraitDll.GetType("MPCompat_LfsColonistPortrait.PortraitOrderStore",true)!,new object?[]{null})!;
@@ -103,6 +225,7 @@ try{
     Scribe_Deep.Look(ref restored,"preferences",new object[]{null!});
     Scribe_Deep.Look(ref orderRestored,"orders",new object[]{null!});
     Scribe.loader.FinalizeLoading();
+    Check((string)CallG("Exchange",restored,3,-1,"")! ==answer,"colony layout persists through Verse save/reload");
     Check(restored.Read("userA","favorites")==a&&restored.Read("userB","favorites")==b&&restored.Read("userB","roles")==roles,"Verse save restores preferences per owner");
     Check((string)read.Invoke(orderRestored,new object[]{"A"})! == "10:1,20:2"&&(string)read.Invoke(orderRestored,new object[]{"B"})! == "10:2,20:1","Verse save restores personal portrait sort");
 }finally{
@@ -111,4 +234,16 @@ try{
 }
 
 Console.WriteLine("ALL PERSONAL PREFERENCE PROBES PASSED");
-public static class Stub{public static bool Offline(ref bool __result){__result=false;return false;}}
+public static class Stub
+{
+    public static bool Actor(ref int __result){__result=7;return false;}
+    public static bool Offline(ref bool __result){__result=false;return false;}
+    public static MpPlayer[] Roster=Array.Empty<MpPlayer>();
+    public static readonly List<(int slot,string text)> Messages=new();
+    public static bool Players(ref IReadOnlyList<MpPlayer> __result){__result=Roster;return false;}
+    public static bool Send(int __0,string __1,string __2,ref bool __result)
+    {
+        if(__0<0||__2.Length>16384)throw new Exception("invalid CT notification");
+        Messages.Add((__0,__2));__result=true;return false;
+    }
+}

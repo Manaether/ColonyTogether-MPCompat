@@ -11,6 +11,16 @@
 - Keep template editing and pawn role assignments personal, including when two players control the same colony. Apply/reapply explicitly: schedules use a validated host action; work priorities use `MPCompat_LfsWork`.
 - Keep actual pawn changes authoritative. Validate bounded payloads and split transport into chunks; do not adopt ambiguous preexisting shared role assignments.
 
+## Shared Gizmo bars in 1.1.1
+
+With [UI Rethemed Gizmos](https://steamcommunity.com/sharedfiles/filedetails/?id=3864299640) enabled, players controlling the same colony share its default, multi-selection and custom pawn bars. The host stores folder names, nesting, icons, colours, clusters, copies, visibility and order in the campaign save. Hotkeys stay local. Players in other colonies have independent bars. In ordinary cooperative play group zero shares one layout.
+
+After each accepted edit, the host pushes the new layout to the other connected controllers in that colony. They see the change on the next UI update. Larger layouts trigger an immediate fetch through the multiplayer action API. A periodic check recovers missed messages. Spectators and other colonies are excluded.
+
+New colonies start with empty bars. Rebuild the folders once after updating the host and all clients. Existing local bars are preserved outside multiplayer. A settings download keeps the active colony bars intact. The host accepts edits from connected controllers in the assigned colony. If two people edit at once, the first accepted version wins and the stale editor reloads that version. Each layout is limited to 256 KiB of JSON and must fit the multiplayer action transport after compression.
+
+To test live, create a nested cluster and reorder a spell in each bar, check the second controller sees the update, then reconnect after downloading settings. Save and restart the host. Check the original order, a different colony and the local single-player layout separately.
+
 ## Installation
 
 Copy `MPCompat_LfsPlayerPreferences` to RimWorld\Mods on the host and every client, using matching builds. Enable after Harmony, RimWorld, ColonyTogether and these target/related modules where installed: `LazyFridayStudio.UIRethemed.Core`, `LazyFridayStudio.UIRethemed.Architect`, `LazyFridayStudio.UIRethemed.Schedule`, `LazyFridayStudio.UIRethemed.Work`, `mpcompat.lfs.core`, `mpcompat.lfs.work`.
@@ -21,7 +31,7 @@ Architect favorites and Schedule templates work independently with their respect
 
 Dedicated probe covers native fields, cache reset, role and application bindings, independent player stores, Unicode chunks via the real CT wire codec and actual Verse save/restore. Solo reconnect checks are not proof of two-player isolation. Verify opposite preferences on one colony, applying schedules and roles, forbidden pawn edits and rejoining. Players with access to the full raw save can see stored data; this is behavioral isolation, not encryption.
 
-Follow the [shared build steps](../README.md#run-the-checks) first. The probe loads the built Colonist Portrait add-on and needs the original LFS Core, Architect, Schedule, Work and Colonist Portrait assemblies. With `RW_GAME` and `RW_WS` set, run these commands from the repository root.
+Follow the [shared build steps](../README.md#run-the-checks) first. The probe loads the built Colonist Portrait add-on and needs the original LFS Core, Architect, Schedule, Work, Gizmos and Colonist Portrait assemblies. With `RW_GAME` and `RW_WS` set, run these commands from the repository root.
 
 ```powershell
 $env:RW_REPO = (Get-Location).Path
