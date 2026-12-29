@@ -5,6 +5,14 @@
 **Platform:** RimWorld 1.7, Harmony, ColonyTogether (`Rimworld.Multiplayer`), API v11.
 **Scope:** partial (see [compat.json](compat.json)).
 
+## Right-click in LFS Gizmos clusters in 1.3.4
+
+Open a cluster and right-click the spell tile to switch between manual and automatic casting. Left-click still casts. Ctrl+right-click keeps the LFS arrangement menu, and right-clicking empty space keeps the folder menu. Edit mode, preview buttons and unrelated gizmos keep their existing controls.
+
+The tile uses Mana Odyssey's normal spell handler, including eligibility checks, feedback and Shadow Keep's special action. Summons use ColonyTogether's existing SetAuto request. This fix adds no network action for mage settings. Test both a mage and a Sproutling from each seat and compare the mode on both clients after a tick and a reconnect.
+
+To exercise the installed LFS Core and Gizmos assemblies offline, add `--clusters` to the default Mana probe or the `--isolation` run below. The probe sends input through the real compact buttons and simulates rendering, window occlusion, audio and network transport.
+
 ## Aetherion timers in 1.3.3
 
 On ColonyTogether 0.63 the host moves Timber deadlines and optional Sproutling treatment times with each affected pawn. Reading another colony's clock does not consume the wait. World midnight only clears Timber records old enough for every map, including paused maps. A successful placement starts the shared eight-hour Timber cooldown at default settings. The patient limit remains off by default. When enabled its default wait is 1,200 local ticks.
@@ -21,7 +29,7 @@ Automatic support uses stricter rules than deliberate allied orders. Allied Care
 
 ## Compact spell icons in 1.3.1
 
-When LFS Gizmos is loaded, compact spell and summon tiles scale the complete Mana button, including the nameplate. Full-size cards and click targets are unchanged. Test a ready spell, a disabled spell and a summon in an open cluster at two UI scales. The offline probe checks the drawing transform and Harmony bindings. Run it with the installed Mana and Gizmos assemblies.
+When LFS Gizmos is loaded, compact spell and summon tiles scale the complete Mana button, including the nameplate. Full-size cards and tile boundaries are unchanged. Test a ready spell, a disabled spell and a summon in an open cluster at two UI scales. The offline probe checks the drawing transform and Harmony bindings. Run it with the installed Mana and Gizmos assemblies.
 
 ```powershell
 dotnet run --project MPCompat_ManaOdysseyOwnClocks/IconTests/IconProbe.csproj -c Release -- "$env:RW_WS/3846855664/Assemblies/AManaOdyssey.dll" "$env:RW_WS/3864299640/Versions/1.7/Assemblies/UIRethemedGizmos.dll"

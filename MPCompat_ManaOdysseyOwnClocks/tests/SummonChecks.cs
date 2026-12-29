@@ -110,6 +110,9 @@ internal static partial class NativeCastChecks
         ((IList)Get(summoned, "spells")).Add(entry);
         var timed = (IList)Get(clock, "timed");
 
+        if (Environment.GetCommandLineArgs().Contains("--clusters"))
+            ClusterClicks(mana, sprout, summoned, entry, spell, toggle, check);
+
         host = false;
         int before = sends;
         castAt.Invoke(summoned, new object[] { sprout, entry, new LocalTargetInfo(ally) });
