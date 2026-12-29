@@ -31,7 +31,10 @@ internal static class ModuleChecks
         var root = Environment.GetEnvironmentVariable("AETHERION_MODS")
             ?? throw new Exception("Set AETHERION_MODS to the directory containing the chosen ManaOdyssey folders.");
         var filter = Environment.GetEnvironmentVariable("AETHERION_SELECT");
-        var selected = string.IsNullOrWhiteSpace(filter) ? Names
+        bool merged = File.Exists(Path.Combine(root, "ManaOdysseyNutrition", "Assemblies", "Aetherion.ManaOdysseyNutrition.dll"))
+            && !File.Exists(Path.Combine(root, "ManaOdysseyResources", "Assemblies", "Aetherion.ManaOdysseyResources.dll"));
+        var defaults = merged ? new[] { "Rebalance", "Nutrition", "ColonyAutocast" } : Names;
+        var selected = string.IsNullOrWhiteSpace(filter) ? defaults
             : filter.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (selected.Length == 0 || selected.Distinct().Count() != selected.Length || selected.Except(Names).Any())
             throw new Exception("Expected a unique selection from " + string.Join(", ", Names));
@@ -50,7 +53,16 @@ internal static class ModuleChecks
             h.PatchAll(a);
             var patched = h.GetPatchedMethods().ToArray();
             check(patched.Length > 0, name + " patches active (" + patched.Length + " methods)");
-            if (suffix == "Combat") CheckDamage(mana, settings, check);
+            // Spell Balance 0.3.0 keeps the original Nutrition package identity.
+            bool combined = suffix == "Nutrition" && a.GetType("Aetherion.ManaOdysseyRebalance.Resources.TimberCooldowns") != null;
+            if (combined)
+            {
+                if (selected.Contains("Resources") || selected.Contains("Combat"))
+                    throw new Exception("Test Spell Balance without the two retired modules.");
+                Modules.Add("Resources", a);
+                Modules.Add("Combat", a);
+            }
+            if (suffix == "Combat" || combined) CheckDamage(mana, settings, check);
         }
     }
 
@@ -168,20 +180,52 @@ internal static class ModuleChecks
         }
     }
 
-    // Drive the same tick source as the visual fixture. A map step and world
-    // step can have different TicksGame. Advancing one does not advance the other.
+    // CT resolves the real role through a player profile. Leave it unopened.
+    static bool ClockHost(ref bool __result) { __result = NativeCastChecks.host; return false; }
+
+    // Exercise CT's real map clock and the same mod-table shift that MoveTo
+    // uses after walking the moved pawn. No game save or caravan is involved.
     internal static void Clocks(Assembly mana, Action<bool, string> check)
     {
         if (!Has("Resources") && !Has("Nutrition")) return;
-        void Tick(int value) => AccessTools.Field(typeof(VisualChecks), "tick").SetValue(null, value);
         object New(Type type) => RuntimeHelpers.GetUninitializedObject(type);
         var pawn = (Pawn)New(typeof(Pawn));
         pawn.thingIDNumber = 33001;
+        var ct = AppDomain.CurrentDomain.GetAssemblies().Single(a => a.GetName().Name == "ColonyTogether.Prototype");
+        Type CT(string name) => ct.GetType("ColonyTogether." + name, true);
+        new Harmony("isolated.aetherion.clocks").Patch(AccessTools.PropertyGetter(CT("ColonyClocks"), "Host"),
+            prefix: new HarmonyMethod(typeof(ModuleChecks), nameof(ClockHost)));
+        var components = new List<GameComponent>();
+        AccessTools.Field(typeof(Game), "components").SetValue(Current.Game, components);
+        var map = Find.Maps.Single();
+        AccessTools.Field(typeof(NativeCastChecks), "map").SetValue(null, map);
+        var clock = (MapComponent)New(CT("MapClock"));
+        AccessTools.Field(typeof(MapComponent), "map").SetValue(clock, map);
+        AccessTools.Field(clock.GetType(), "On").SetValue(clock, true);
+        map.components = new List<MapComponent> { clock };
+        var clockTicks = AccessTools.Field(clock.GetType(), "Ticks");
+        void World(int value) => AccessTools.Field(typeof(VisualChecks), "tick").SetValue(null, value);
+        void Tick(int value)
+        {
+            World(value);
+            clockTicks.SetValue(clock, value);
+        }
+        var walk = CT("ColonyClockModTables+Walk");
+        var shift = AccessTools.DeclaredMethod(CT("ColonyClockModTables"), "Shift", new[] { walk, typeof(int) });
+        void Transfer(Pawn moved, int delta)
+        {
+            var group = Activator.CreateInstance(walk, true);
+            AccessTools.Method(walk, "Saw").Invoke(group, new object[] { moved });
+            shift.Invoke(null, new object[] { group, delta });
+        }
+        check(pawn.MapHeld == map && (bool)AccessTools.PropertyGetter(CT("ColonyClocks"), "Host").Invoke(null, null)
+            && AccessTools.Method(CT("ColonyClocks"), "Of", new[] { typeof(Map) }).Invoke(null, new[] { map }) == clock,
+            "OwnClocks host resolves the test pawn's actual map clock");
         if (Has("Resources"))
         {
             var cd = T("Resources", "TimberCooldowns");
             var timer = (GameComponent)Activator.CreateInstance(cd, new object[] { Current.Game });
-            AccessTools.Field(typeof(Game), "components").SetValue(Current.Game, new List<GameComponent> { timer });
+            components.Add(timer);
             var run = New(mana.GetType("ManaOdyssey.SpellRun", true));
             AccessTools.Field(run.GetType(), "caster").SetValue(run, pawn);
             AccessTools.Field(run.GetType(), "startTick").SetValue(run, 12000);
@@ -209,13 +253,45 @@ internal static class ModuleChecks
             NativeCastChecks.host = true;
             if (isolation)
             {
+                World(55000);
+                int Read() => (int)cooldown.Invoke(comp, new object[] { spell });
+                Expect(Read() == 20000, "a world-time query reads Timber on the caster's paused map");
+                Transfer(pawn, 43000);
                 var fast = Left(55000);
+                Transfer(pawn, -53000);
                 var slow = Left(2000);
-                Expect(fast == 20000 && slow == 20000, $"Timber reads across clock offsets without rebasing, expected 20000/20000, got {fast}/{slow}");
-                Tick(60000);
+                Expect(fast == 20000 && slow == 20000, $"Timber follows CT transfers, expected 20000/20000, got {fast}/{slow}");
+                Transfer(pawn, 10000);
+                Tick(12000);
+                World(60000);
                 timer.GameComponentTick();
                 var remaining = Left(12001);
                 Expect(remaining == 19999, $"world cleanup leaves a paused map's Timber lock intact, expected 19999, got {remaining}");
+                NativeCastChecks.host = false;
+                Transfer(pawn, 5000);
+                NativeCastChecks.host = true;
+                var other = (Pawn)New(typeof(Pawn));
+                other.thingIDNumber = 33002;
+                Transfer(other, 10000);
+                Expect(Left(31999) == 1 && Left(32000) == 0, "guest and unrelated pawn shifts preserve exact Timber expiry");
+                Tick(60000);
+                timer.GameComponentTick();
+                Expect(!((IDictionary)AccessTools.Field(cd, "readyAt").GetValue(timer)).Contains(pawn.thingIDNumber),
+                    "expired Timber entries are reclaimed once all clocks have passed the deadline");
+                var next = New(run.GetType());
+                AccessTools.Field(run.GetType(), "caster").SetValue(next, pawn);
+                AccessTools.Field(run.GetType(), "startTick").SetValue(next, 60000);
+                AccessTools.Field(run.GetType(), "spell").SetValue(next, spell);
+                World(120000);
+                Expect((bool)AccessTools.Method(cd, "TryReserve").Invoke(timer, new[] { next, 120000 }),
+                    "reserve another Timber cast from a different clock context");
+                timer.GameComponentTick();
+                Expect(Left(60000) == 1 && Left(62501) == 0,
+                    "world cleanup preserves pending casts until their local timeout");
+                World(120000);
+                Expect((bool)AccessTools.Method(cd, "TryHarvest").Invoke(timer,
+                    new object[] { next, 120000, (Func<bool>)(() => true) }) && Left(62501) == 20000,
+                    "placement starts the next eight hours at the caster's tick");
             }
         }
         if (Has("Nutrition"))
@@ -228,9 +304,52 @@ internal static class ModuleChecks
             check(CanHeal(55000) && !CanHeal(56199) && CanHeal(56200), "optional patient gate honors 1200 ticks on one clock");
             if (isolation)
             {
-                // Raw timestamp tests model the current absence of any transfer-time rebase.
+                Transfer(pawn, -54200);
+                Expect(!CanHeal(3199), "patient blocked at tick 1199 on the slower clock");
                 Expect(CanHeal(3200), "patient ready 1200 ticks after changing clock from 56200 to 2000");
+                Transfer(pawn, 76800);
                 Expect(!CanHeal(80000), "no immediate second treatment on switching to an advanced clock");
+                Tick(81199);
+                World(150000);
+                Expect(!(bool)use.Invoke(null, new object[] { pawn }), "world time cannot bypass a patient's local timer");
+                Expect(CanHeal(81200), "patient ready after 1200 local ticks on the faster clock");
+                NativeCastChecks.inSession = false;
+                Transfer(pawn, 5000);
+                World(82400);
+                Expect((bool)use.Invoke(null, new object[] { pawn }), "single-player keeps the original game clock");
+                NativeCastChecks.inSession = true;
+                Tick(83000);
+                Transfer(pawn, -82900);
+                // Exercise the real two timer serializers in isolation from the pawn's body,
+                // renderer and jobs. Loading must preserve the transfer's sub-zero timestamp.
+                var loaded = (Pawn)New(typeof(Pawn));
+                loaded.thingIDNumber = pawn.thingIDNumber;
+                var serializers = Harmony.GetPatchInfo(AccessTools.Method(typeof(Pawn), nameof(Pawn.ExposeData)))
+                    .Postfixes.Select(p => p.PatchMethod)
+                    .Where(m => m.DeclaringType.Name is "SapPatientRecovery" or "AetherionTimers").ToArray();
+                var temp = Path.GetTempFileName();
+                try
+                {
+                    Scribe.saver.InitSaving(temp, "testPawn");
+                    foreach (var m in serializers) m.Invoke(null, new object[] { pawn });
+                    Scribe.saver.FinalizeSaving();
+                    Scribe.loader.InitLoading(temp);
+                    foreach (var m in serializers) m.Invoke(null, new object[] { loaded });
+                }
+                finally
+                {
+                    Scribe.ForceStop();
+                    File.Delete(temp);
+                }
+                Tick(699);
+                bool blocked = !(bool)use.Invoke(null, new object[] { loaded });
+                Tick(700);
+                Expect(blocked && (bool)use.Invoke(null, new object[] { loaded }),
+                    "a patient reloaded after a pre-zero transfer retains the exact remaining time");
+                Expect(!CanHeal(699) && CanHeal(700), "a transfer to tick 100 keeps the 600 ticks of recovery already elapsed");
+                Tick(2500);
+                Transfer(pawn, -2400);
+                Expect(CanHeal(100), "transferring an expired patient timer never restarts it");
             }
             cap.SetValue(null, false);
         }

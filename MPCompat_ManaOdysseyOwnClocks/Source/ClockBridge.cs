@@ -87,13 +87,29 @@ namespace MPCompat_ManaOdysseyOwnClocks
             }
         }
 
-        internal static int NowFor(ThingComp comp)
+        internal static bool HostClocks => hasClocksApi && Multiplayer.InSession && Multiplayer.IsHost && getHost();
+
+        // Never retire a global timer while any map could still be using it.
+        internal static int EarliestTick(int now)
+        {
+            foreach (Map map in Find.Maps)
+            {
+                object clock = clockOfMap.Invoke(null, new object[] { map });
+                if (clock != null && (bool)mapClockOn.GetValue(clock))
+                    now = Math.Min(now, (int)mapClockTicks.GetValue(clock));
+            }
+            return now;
+        }
+
+        internal static int NowFor(ThingComp comp) => NowForThing(comp?.parent);
+
+        internal static int NowForThing(Thing thing)
         {
             if (hasClocksApi && Multiplayer.InSession)
             {
                 try
                 {
-                    Map map = comp?.parent?.MapHeld;
+                    Map map = thing?.MapHeld;
                     if (map != null && map.IsPocketMap)
                     {
                         Map src = map.PocketMapParent?.sourceMap;

@@ -5,6 +5,14 @@
 **Platform:** RimWorld 1.7, Harmony, ColonyTogether (`Rimworld.Multiplayer`), API v11.
 **Scope:** partial (see [compat.json](compat.json)).
 
+## Aetherion timers in 1.3.3
+
+On ColonyTogether 0.63 the host moves Timber deadlines and optional Sproutling treatment times with each affected pawn. Reading another colony's clock does not consume the wait. World midnight only clears Timber records old enough for every map, including paused maps. A successful placement starts the shared eight-hour Timber cooldown at default settings. The patient limit remains off by default. When enabled its default wait is 1,200 local ticks.
+
+The integration detects Spell Balance in the former Healing Sap package. It also supports the older Resources 0.2.0 and Healing Sap 0.2.1 packages independently. Disable retired Resources and Combat when upgrading to Spell Balance. Check for “Aetherion clock transfers enabled” after startup. If the optional hooks cannot bind on a different build, avoid these timers with separate clocks.
+
+Existing Aetherion saves retain their fields. A transfer to a very young map can put the previous treatment before tick zero. OwnClocks saves the remaining offset in a separate pawn field in this case. It keeps the original timer format readable. Earlier incorrectly dated saves cannot be reconstructed.
+
 ## Automatic colony support in 1.3.2
 
 [Aetherion Colony Autocast](https://github.com/Manaether/Aetherion-RimWorld-Mods/tree/main/ManaOdysseyColonyAutocast) remains optional. With 0.2.1, only the host can select a patient or schedule an automatic job in a multiplayer session. Ownership must be known, positive and identical. The policy runs during selection, before payment and for delayed effects. It covers every colonist in the scaled Cheer area. The original 0.2.0 release receives the same filter on individual candidates. No new network action is registered.
@@ -62,13 +70,13 @@ On the supported pair, check both logs for “Native ColonyTogether spell orders
 
 Root probes check the optional clock bridge against installed CT. That bridge uses reflection because v11 does not directly expose per-colony OwnClocks ticks; it does not replace the official ManaOdysseyMultiplayer add-on for Spellforge/Council/windows. Verify mana regeneration and cooldowns across colonies running at different speeds, reconnect and load.
 
-With RW_GAME and RW_WS set, run `dotnet run --project MPCompat_ManaOdysseyOwnClocks/tests/Probe.csproj -c Release` to exercise the installed handlers with simulated transport. The probe checks Mana Shield and Pall of Smog orders, effect delivery to a guest renderer, aura timing and held-spell state. It skips texture loading and GPU drawing. The Sproutling fixture also runs the real guest and host handlers, schedules a manual cast and invokes its release callback. It uses texture-free spell steps, measures the actual food bar on an isolated need and stops at the healing effect. At rank 3 and 2× potency, Healing Sap 0.2.1 raises a 5% food bar to 33% with default settings. Run again with `-- --refuse-visuals` or `-- --refuse-summons` to check each registration failure separately.
+With RW_GAME and RW_WS set, run `dotnet run --project MPCompat_ManaOdysseyOwnClocks/tests/Probe.csproj -c Release` to exercise the installed handlers with simulated transport. The probe checks Mana Shield and Pall of Smog orders, effect delivery to a guest renderer, aura timing and held-spell state. It skips texture loading and GPU drawing. The Sproutling fixture also runs the real guest and host handlers, schedules a manual cast and invokes its release callback. It uses texture-free spell steps, measures the actual food bar on an isolated need and stops at the healing effect. At rank 3 and 2× potency, Spell Balance 0.3.0 or Healing Sap 0.2.1 raises a 5% food bar to 33% with default settings. Run again with `-- --refuse-visuals` or `-- --refuse-summons` to check each registration failure separately.
 
 For a live check, disable auto-cast on a Sproutling, select an injured, hungry ally within sight and order Healing Sap as a guest. After the circle and sap drop, confirm food and injury changes on the server and guest, one cooldown and no second cast. Re-enable auto-cast and verify the host setting. Compare with a normal mage cast and repeat after reconnecting.
 
 ### Optional Aetherion probe
 
-The default probe still runs without Aetherion. For a combined run, set `RW_GAME` and `RW_WS` as above and set `AETHERION_MODS` to the directory containing the five standalone mod folders. Run these commands from the MPCompat repository root.
+The default probe still runs without Aetherion. For a combined run, set `RW_GAME` and `RW_WS` as above and set `AETHERION_MODS` to the directory containing the standalone mod folders. Run these commands from the MPCompat repository root.
 
 ```powershell
 $probe = 'MPCompat_ManaOdysseyOwnClocks/tests/Probe.csproj'
@@ -76,11 +84,9 @@ dotnet run --project $probe -c Release -- --aetherion
 dotnet run --project $probe -c Release -- --isolation
 ```
 
-The first command loads the actual Aetherion DLLs with default settings, installs the OwnClocks hooks and exercises the guest and host handlers with simulated transport. To test a subset, set `AETHERION_SELECT` to a comma-separated selection of `Rebalance`, `Combat`, `Resources`, `Nutrition` and `ColonyAutocast`. Unset it for all five. Each run needs a fresh process. To test failed registration, add `--refuse-visuals` or `--refuse-summons` to the first command separately.
+The first command loads the actual Aetherion DLLs with default settings, installs the OwnClocks hooks and exercises the guest and host handlers with simulated transport. To test a subset, set `AETHERION_SELECT` to a comma-separated selection of `Rebalance`, `Nutrition` and `ColonyAutocast`. The legacy set also includes `Combat` and `Resources`. Each run needs a fresh process. To test failed registration, add `--refuse-visuals` or `--refuse-summons` to the first command separately.
 
-The first run also covers shared-faction ownership, unknown owners, reassignment, guest rejection and single-player. The second command includes the same checks and exits with code 1 if any isolation assertion fails. It runs the Timber cleanup on a world clock ahead of the map and switches the tick source for the Timber and optional Sproutling timers. The clock switches model an unadjusted timestamp. They do not execute a caravan move. A Mend candidate can pass evaluation without a job reaching the host. A guest HUD check supplies the same state to both roles and does not prove replication.
-
-The Colony Autocast isolation probe passes with OwnClocks 1.3.2. Four independent-clock assertions still fail with all modules loaded. Two cover Timber in Resources 0.2.0 and two cover the optional Sproutling patient timer in Healing Sap 0.2.1. The patient timer is off by default. Keep it off with separate clocks. The new food scaling does not rely on that timer.
+The first run also covers shared-faction ownership, unknown owners, reassignment, guest rejection and single-player. The second command includes the same checks and exits with code 1 if any isolation assertion fails. It uses a real CT map clock and invokes `ColonyClockModTables.Shift` on a synthetic set of transferred objects. It exercises both transfer directions, paused-map cleanup, pending reservations, treatment at the exact boundary and a timer save and reload after a transfer near tick zero. It stops short of an actual caravan move. A Mend candidate can pass evaluation without a job reaching the host. A guest HUD check supplies the same state to both roles and does not prove replication.
 
 For live validation, start each seat with matching builds, load order and settings. Restart every process after changing Aetherion settings. Test distinct factions and a shared-faction visit, revoke Care mid-order, compare paused and faster colonies across world midnight, move a mage and patient in both directions, save, reload and reconnect. Verify the host alone creates automatic jobs and that one paid order produces one effect and one cooldown.
 
