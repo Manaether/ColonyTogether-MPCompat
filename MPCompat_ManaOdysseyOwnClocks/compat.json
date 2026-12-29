@@ -2,16 +2,16 @@
   "mod": "MANA ODYSSEY",
   "workshop": "3846855664",
   "status": "partial",
-  "covers": "Compact spell and summon artwork fits LFS Gizmos cluster tiles. 24 targeted support spells for allied pawns with mutual Care grants. Native ColonyTogether CastSpell v3, summon Cast v2 and SetAuto v1, held spells, transient visuals and attached auras on the verified 1.0.5.1 and 0.63 builds. Clamps CompManaCast mana to [0, MaxMana] with non-negative elapsed ticks, repairs already-negative saved mana on host/singleplayer load (never on clients), and resolves per-map OwnClocks ticks for mana and spell cooldowns when the complete clock API is available.",
-  "missing": "Live allied spell care, summon healing, rendering, held-spell steering and forged spells require separate verification. Uses an optional internal ColonyTogether clock bridge because RimworldMultiplayer.Api v11 does not expose per-colony OwnClocks ticks yet. Does not replace the official ManaOdysseyMultiplayer add-on (Spellforge/Council/windows).",
+  "covers": "Compact spell and summon artwork fits LFS Gizmos cluster tiles. 24 targeted support spells for allied pawns with mutual Care grants. Native ColonyTogether CastSpell v3, summon Cast v2 and SetAuto v1, held spells, transient visuals and attached auras on the verified 1.0.5.1 and 0.63 builds. Clamps CompManaCast mana to [0, MaxMana] with non-negative elapsed ticks, repairs already-negative saved mana on host/singleplayer load (never on clients), and resolves per-map OwnClocks ticks for mana and spell cooldowns when the complete clock API is available. Restricts Aetherion automatic colony support to host decisions and matching positive colony owners.",
+  "missing": "Live allied spell care, summon healing, rendering, held-spell steering and forged spells require separate verification. Uses an optional internal ColonyTogether clock bridge because RimworldMultiplayer.Api v11 does not expose per-colony OwnClocks ticks yet. Does not replace the official ManaOdysseyMultiplayer add-on (Spellforge/Council/windows). Divergent clock handling for Aetherion Timber and the optional patient timer remains unresolved.",
   "packageId": "mpcompat.manaodyssey.ownclocks",
   "testedAgainst": {
-    "patchVersion": "1.3.1",
+    "patchVersion": "1.3.2",
     "patchFiles": [
       {
         "path": "Assemblies/MPCompat_ManaOdysseyOwnClocks.dll",
-        "sha256": "fbd7a6c8512392be5c1e8e8539a23230499a7947c6d4b2106d62e1133f944fcd",
-        "assemblyMvid": "eaaae4dd-eed4-4c4c-9470-fa7409d659a1"
+        "sha256": "ea4b075ec488e2866ac9b97b7ffeeab5d81b2cf2635c04b71cdc338a3b5913c0",
+        "assemblyMvid": "cd7571f3-fa26-40ce-9487-af5a1c5f7c1d"
       }
     ],
     "rimworld": "1.7.5041 rev1065",
@@ -66,9 +66,72 @@
     ],
     "offline": "passed",
     "live": "pending",
-    "note": "110 native Mana checks and 11 compact icon checks passed with installed assemblies. Live rendering of caster, summon and disabled spells remains pending."
+    "note": "111 baseline checks, 149 with all five Aetherion modules, 126 in the Colony Autocast isolation run and 11 compact icon checks. Host and owner checks, manual allied Care and guest-ordered Sproutling feeding passed offline. The separate Timber and optional patient timer isolation probes still fail on divergent clocks. Live sessions pending."
   },
   "compatibilityHistory": [
+    {
+      "patchVersion": "1.3.1",
+      "patchFiles": [
+        {
+          "path": "Assemblies/MPCompat_ManaOdysseyOwnClocks.dll",
+          "sha256": "fbd7a6c8512392be5c1e8e8539a23230499a7947c6d4b2106d62e1133f944fcd",
+          "assemblyMvid": "eaaae4dd-eed4-4c4c-9470-fa7409d659a1"
+        }
+      ],
+      "rimworld": "1.7.5041 rev1065",
+      "colonyTogether": {
+        "packageId": "Rimworld.Multiplayer",
+        "workshop": "3825809806",
+        "version": "0.63",
+        "files": [
+          {
+            "path": "Assemblies/ColonyTogether.Prototype.dll",
+            "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+            "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+          },
+          {
+            "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+            "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+            "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+          },
+          {
+            "path": "Compat/ManaOdysseyMultiplayer/Assemblies/ManaOdysseyMultiplayer.dll",
+            "sha256": "96aa32d05c77af7434d1e5e55c6121f4a300e2df99c56160107b96bd8f5af2f8",
+            "assemblyMvid": "b4628a27-5ab5-4f2c-8941-7c5b196620b5"
+          }
+        ]
+      },
+      "multiplayerApi": 11,
+      "targets": [
+        {
+          "packageId": "JellyCreative.AManaOdyssey",
+          "workshop": "3846855664",
+          "version": "1.0.5.1",
+          "files": [
+            {
+              "path": "Assemblies/AManaOdyssey.dll",
+              "sha256": "a1f2275a226da73536db3a99db03c7eb20a15f93bf459023a6f24b911d2442e6",
+              "assemblyMvid": "ca784967-abe1-4e9d-83fb-dab8aff53e28"
+            }
+          ]
+        },
+        {
+          "packageId": "LazyFridayStudio.UIRethemed.Gizmos",
+          "workshop": "3864299640",
+          "version": "1.9.1",
+          "files": [
+            {
+              "path": "Versions/1.7/Assemblies/UIRethemedGizmos.dll",
+              "sha256": "f4ac1c03a78f587466ccb9678005db30a2a1ebc870e56d975252172ff600162b",
+              "assemblyMvid": "26680af9-5a5a-403f-b876-b4ae0330d578"
+            }
+          ]
+        }
+      ],
+      "offline": "passed",
+      "live": "pending",
+      "note": "110 native Mana checks and 11 compact icon checks passed with installed assemblies. Live rendering of caster, summon and disabled spells remains pending."
+    },
     {
       "patchVersion": "1.3.0",
       "patchFiles": [

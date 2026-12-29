@@ -5,6 +5,12 @@
 **Platform:** RimWorld 1.7, Harmony, ColonyTogether (`Rimworld.Multiplayer`), API v11.
 **Scope:** partial (see [compat.json](compat.json)).
 
+## Automatic colony support in 1.3.2
+
+[Aetherion Colony Autocast](https://github.com/Manaether/Aetherion-RimWorld-Mods/tree/main/ManaOdysseyColonyAutocast) remains optional. With 0.2.1, only the host can select a patient or schedule an automatic job in a multiplayer session. Ownership must be known, positive and identical. The policy runs during selection, before payment and for delayed effects. It covers every colonist in the scaled Cheer area. The original 0.2.0 release receives the same filter on individual candidates. No new network action is registered.
+
+Automatic support uses stricter rules than deliberate allied orders. Allied Care remains available for manual casts. In single-player the ownership policy leaves the Aetherion behavior unchanged. If the startup log warns about an unavailable ownership hook, keep automatic profiles disabled until the integration is restored.
+
 ## Compact spell icons in 1.3.1
 
 When LFS Gizmos is loaded, compact spell and summon tiles scale the complete Mana button, including the nameplate. Full-size cards and click targets are unchanged. Test a ready spell, a disabled spell and a summon in an open cluster at two UI scales. The offline probe checks the drawing transform and Harmony bindings. Run it with the installed Mana and Gizmos assemblies.
@@ -56,7 +62,7 @@ On the supported pair, check both logs for “Native ColonyTogether spell orders
 
 Root probes check the optional clock bridge against installed CT. That bridge uses reflection because v11 does not directly expose per-colony OwnClocks ticks; it does not replace the official ManaOdysseyMultiplayer add-on for Spellforge/Council/windows. Verify mana regeneration and cooldowns across colonies running at different speeds, reconnect and load.
 
-With RW_GAME and RW_WS set, run `dotnet run --project MPCompat_ManaOdysseyOwnClocks/tests/Probe.csproj -c Release` to exercise the installed handlers with simulated transport. The probe checks Mana Shield and Pall of Smog orders, effect delivery to a guest renderer, aura timing and held-spell state. It skips texture loading and GPU drawing. The Sproutling fixture also runs the real guest and host handlers, schedules a manual cast and invokes its release callback. It checks that both feeding and healing reach the selected ally once. It uses simplified spell steps without textures and intercepts the effects before they change pawn stats. Run again with `-- --refuse-visuals` or `-- --refuse-summons` to check each registration failure separately.
+With RW_GAME and RW_WS set, run `dotnet run --project MPCompat_ManaOdysseyOwnClocks/tests/Probe.csproj -c Release` to exercise the installed handlers with simulated transport. The probe checks Mana Shield and Pall of Smog orders, effect delivery to a guest renderer, aura timing and held-spell state. It skips texture loading and GPU drawing. The Sproutling fixture also runs the real guest and host handlers, schedules a manual cast and invokes its release callback. It uses texture-free spell steps, measures the actual food bar on an isolated need and stops at the healing effect. At rank 3 and 2× potency, Healing Sap 0.2.1 raises a 5% food bar to 33% with default settings. Run again with `-- --refuse-visuals` or `-- --refuse-summons` to check each registration failure separately.
 
 For a live check, disable auto-cast on a Sproutling, select an injured, hungry ally within sight and order Healing Sap as a guest. After the circle and sap drop, confirm food and injury changes on the server and guest, one cooldown and no second cast. Re-enable auto-cast and verify the host setting. Compare with a normal mage cast and repeat after reconnecting.
 
@@ -72,9 +78,9 @@ dotnet run --project $probe -c Release -- --isolation
 
 The first command loads the actual Aetherion DLLs with default settings, installs the OwnClocks hooks and exercises the guest and host handlers with simulated transport. To test a subset, set `AETHERION_SELECT` to a comma-separated selection of `Rebalance`, `Combat`, `Resources`, `Nutrition` and `ColonyAutocast`. Unset it for all five. Each run needs a fresh process. To test failed registration, add `--refuse-visuals` or `--refuse-summons` to the first command separately.
 
-The second command includes the same checks and exits with code 1 if any isolation assertion fails. It compares Mend eligibility for two colony owners sharing a faction, runs the Timber cleanup on a world clock ahead of the map and switches the tick source for the Timber and optional Sproutling timers. The clock switches model an unadjusted timestamp. They do not execute a caravan move. A Mend candidate can pass evaluation without a job reaching the host. A guest HUD check supplies the same state to both roles and does not prove replication.
+The first run also covers shared-faction ownership, unknown owners, reassignment, guest rejection and single-player. The second command includes the same checks and exits with code 1 if any isolation assertion fails. It runs the Timber cleanup on a world clock ahead of the map and switches the tick source for the Timber and optional Sproutling timers. The clock switches model an unadjusted timestamp. They do not execute a caravan move. A Mend candidate can pass evaluation without a job reaching the host. A guest HUD check supplies the same state to both roles and does not prove replication.
 
-Aetherion 0.2.0 with OwnClocks 1.3.0 has five known failures in that second run. One covers shared-faction ownership, two cover Timber and two cover the optional patient timer. The native summon probe observes eligible effects immediately before application. With Nutrition active it expects only healing. It does not change hunger or injuries.
+The Colony Autocast isolation probe passes with OwnClocks 1.3.2. Four independent-clock assertions still fail with all modules loaded. Two cover Timber in Resources 0.2.0 and two cover the optional Sproutling patient timer in Healing Sap 0.2.1. The patient timer is off by default. Keep it off with separate clocks. The new food scaling does not rely on that timer.
 
 For live validation, start each seat with matching builds, load order and settings. Restart every process after changing Aetherion settings. Test distinct factions and a shared-faction visit, revoke Care mid-order, compare paused and faster colonies across world midnight, move a mage and patient in both directions, save, reload and reconnect. Verify the host alone creates automatic jobs and that one paid order produces one effect and one cooldown.
 

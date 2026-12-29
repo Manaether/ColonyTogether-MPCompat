@@ -14,7 +14,7 @@ internal static class ModuleChecks
     static bool isolation;
     internal static int Failures { get; private set; }
     internal static bool Has(string suffix) => Modules.ContainsKey(suffix);
-    static Type T(string suffix, string name) => Modules[suffix].GetTypes().Single(t => t.Name == name);
+    internal static Type T(string suffix, string name) => Modules[suffix].GetTypes().Single(t => t.Name == name);
 
     static void Expect(bool ok, string description)
     {
@@ -96,6 +96,9 @@ internal static class ModuleChecks
 
     // This exercises the candidate gate only. It does not claim that a guest ticks
     // the AI, submits a job, or that ColonyTogether accepts a resulting job.
+    // Rebuild any already-patched 0.2.0 evaluator after the pawn stubs are in place.
+    // Otherwise an inlined pre-fixture getter can bypass one of the synthetic pawn states.
+    static void AfterFixtureReady() { }
     static bool EmptyColonists(ref List<Pawn> __result) { __result = new(); return false; }
     static bool Yes(ref bool __result) { __result = true; return false; }
     static bool No(ref bool __result) { __result = false; return false; }
@@ -121,6 +124,8 @@ internal static class ModuleChecks
         check(!(bool)mend.GetValue(null), "colony Mend automation defaults off");
         mend.SetValue(null, true);
         var evaluate = AccessTools.Method(T("ColonyAutocast", "ColonyCasting"), "Evaluate");
+        if (Harmony.GetPatchInfo(evaluate) != null)
+            h.Patch(evaluate, postfix: new HarmonyMethod(typeof(ModuleChecks), nameof(AfterFixtureReady)));
         var aid = Enum.Parse(T("ColonyAutocast", "Aid"), "Mend");
         int Rank()
         {
@@ -132,22 +137,35 @@ internal static class ModuleChecks
         var owners = (System.Collections.IDictionary)AccessTools.Field(data.GetType(), "Owners").GetValue(data);
         NativeCastChecks.host = true;
         check(Owner(caster) != Owner(other) && Rank() == 0, "colony Mend rejects another faction's wounded colonist");
-        AccessTools.Field(typeof(Thing), "factionInt").SetValue(other, caster.Faction);
-        int targetOwner = Owner(other);
-        int casterOwner = Owner(caster);
-        if (isolation)
+        var originalFaction = other.Faction;
+        var originalOwner = owners[other];
+        try
         {
-            check(casterOwner == 2 && targetOwner == 3, "CT distinguishes the two owner records under one faction");
-            var cross = Rank();
-            Expect(cross == 0, $"automatic Mend rejects a shared-faction patient with a different colony owner, urgency={cross}");
+            AccessTools.Field(typeof(Thing), "factionInt").SetValue(other, caster.Faction);
+            int casterOwner = Owner(caster);
+            check(casterOwner == 2 && Owner(other) == 3, "CT distinguishes the two owner records under one faction");
+            check(Rank() == 0, "automatic Mend rejects a shared-faction patient with a different colony owner");
+            owners[other] = casterOwner;
+            check(Owner(caster) == Owner(other) && Rank() > 0, "host ranks a wounded colonist it owns");
+            NativeCastChecks.host = false;
+            check(Rank() == 0, "client cannot select an automatic patient even with matching ownership");
+            NativeCastChecks.inSession = false;
+            check(Rank() > 0, "single-player still has automatic care without the host role");
+            NativeCastChecks.inSession = true;
+            NativeCastChecks.host = true;
+            owners[other] = 0;
+            check(Rank() == 0, "unknown owner fails closed");
+            owners[other] = originalOwner;
+            check(Rank() == 0, "reassigned patient is rejected on re-evaluation");
         }
-        owners[other] = casterOwner;
-        check(Owner(caster) == Owner(other) && Rank() > 0, "colony Mend ranks a wounded colonist in its own colony");
-        NativeCastChecks.host = false;
-        if (isolation) Console.WriteLine($"OBS Direct candidate evaluation as guest returned urgency {Rank()}. Guest AI scheduling is not exercised.");
-        NativeCastChecks.host = true;
-        mend.SetValue(null, false);
-        h.UnpatchAll(h.Id);
+        finally
+        {
+            owners[other] = originalOwner;
+            AccessTools.Field(typeof(Thing), "factionInt").SetValue(other, originalFaction);
+            NativeCastChecks.host = NativeCastChecks.inSession = true;
+            mend.SetValue(null, false);
+            h.UnpatchAll(h.Id);
+        }
     }
 
     // Drive the same tick source as the visual fixture. A map step and world

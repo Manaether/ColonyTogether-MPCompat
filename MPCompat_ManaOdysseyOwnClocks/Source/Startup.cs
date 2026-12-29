@@ -38,6 +38,7 @@ namespace MPCompat_ManaOdysseyOwnClocks
                 Log.Warning("[MPCompat_ManaOdysseyOwnClocks] Compact spell artwork unavailable: " + ex.GetBaseException().Message);
             }
             ClockBridge.Init();
+            ColonySupport.Install(compType.Assembly);
             try
             {
                 if (NativeSpells.Install(compType.Assembly))

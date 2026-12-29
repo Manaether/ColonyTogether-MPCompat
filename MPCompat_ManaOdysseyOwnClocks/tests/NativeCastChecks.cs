@@ -8,6 +8,8 @@ internal static partial class NativeCastChecks
 {
     private static Map map;
     internal static bool host;
+    internal static bool inSession = true;
+    private static bool Session(ref bool __result) { __result = inSession; return false; }
     private static bool control = true;
     private static bool learned = true;
     private static bool castAvailable = true;
@@ -26,7 +28,7 @@ internal static partial class NativeCastChecks
         void Stub(MethodBase method, string prefix) =>
             harmony.Patch(method, prefix: new HarmonyMethod(typeof(NativeCastChecks), prefix));
         Stub(AccessTools.PropertyGetter(typeof(Multiplayer), nameof(Multiplayer.IsHost)), nameof(IsHost));
-        Stub(AccessTools.PropertyGetter(typeof(Multiplayer), nameof(Multiplayer.InSession)), nameof(Yes));
+        Stub(AccessTools.PropertyGetter(typeof(Multiplayer), nameof(Multiplayer.InSession)), nameof(Session));
         Stub(AccessTools.Method(typeof(Multiplayer), nameof(Multiplayer.CanControl)), nameof(Permission));
         Stub(AccessTools.Method(typeof(Multiplayer), nameof(Multiplayer.RequestAction)), nameof(Send));
         Stub(AccessTools.PropertyGetter(typeof(Thing), nameof(Thing.Map)), nameof(MapOf));

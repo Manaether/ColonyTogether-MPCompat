@@ -7,6 +7,12 @@ using Verse;
 
 internal static partial class NativeCastChecks
 {
+    private sealed class TestFood : Need_Food
+    {
+        private TestFood(Pawn pawn) : base(pawn) { }
+        public override float MaxLevel => 1f;
+    }
+
     private static Pawn denied;
     private static readonly List<(string effect, object run)> effects = new();
     private static bool No(ref bool __result) { __result = false; return false; }
@@ -14,11 +20,11 @@ internal static partial class NativeCastChecks
     private static bool ObserveEffect(object __instance, object __0)
     {
         effects.Add((__instance.GetType().Name, __0));
-        return false;
+        return __instance.GetType().Name == "SpellEffect_Feed";
     }
 
     // Run the real guest prefix, host handler, CastAt and scheduled spell release.
-    // Use a texture-free Healing Sap fixture and stop at the two gameplay effects.
+    // Use a texture-free Healing Sap fixture and a real food need. Stop at healing.
     internal static void Summon(Assembly mana, Assembly official, Action<bool, string> check)
     {
         var harmony = new Harmony("isolated.manaodyssey.summons");
@@ -55,7 +61,8 @@ internal static partial class NativeCastChecks
             var effect = New(name);
             Set(effect, "on", "drop");
             actions.Add(effect);
-            // Observe only effects that survive the nutrition prefix.
+            if (name == "SpellEffect_Feed") Set(effect, "nutrition", .9f);
+            // Old Nutrition versions remove the Feed effect before this prefix.
             harmony.Patch(AccessTools.DeclaredMethod(Mana(name), "Apply"),
                 prefix: new HarmonyMethod(typeof(NativeCastChecks), nameof(ObserveEffect)) { priority = Priority.Last });
         }
@@ -82,6 +89,8 @@ internal static partial class NativeCastChecks
         var master = Actor(921, 8);
         var sprout = Actor(922, 10);
         var ally = Actor(923, 12);
+        ally.needs = new Pawn_NeedsTracker { food = (Need_Food)RuntimeHelpers.GetUninitializedObject(typeof(TestFood)) };
+        ally.needs.food.CurLevelPercentage = .05f;
         var clock = (MapComponent)Activator.CreateInstance(Mana("MapComponent_ManaCast"), map);
         map.components = new() { clock };
         var summoned = (HediffComp)New("HediffComp_Summoned");
@@ -91,6 +100,8 @@ internal static partial class NativeCastChecks
         sprout.health.hediffSet = new HediffSet(sprout);
         sprout.health.hediffSet.hediffs.Add(hediff);
         Set(summoned, "master", master);
+        Set(summoned, "level", 3);
+        Set(summoned, "potency", 2f);
         Set(summoned, "detect", 15f);
         var entry = New("SummonSpell");
         Set(entry, "spell", spell);
@@ -129,13 +140,18 @@ internal static partial class NativeCastChecks
         var release = (Action)Get(timed[0], "action");
         timed.Clear();
         release();
-        bool removeFood = ModuleChecks.Has("Nutrition");
+        bool nutrition = ModuleChecks.Has("Nutrition");
+        bool scaled = nutrition && AccessTools.Property(ModuleChecks.T("Nutrition", "Options"), "ScaleFood") != null;
+        bool removeFood = nutrition && !scaled;
         var expected = removeFood ? new[] { "SpellEffect_Heal" } : new[] { "SpellEffect_Feed", "SpellEffect_Heal" };
         check(effects.Select(e => e.effect).SequenceEqual(expected) &&
             effects.All(e => Get(e.run, "source") == sprout && Get(e.run, "caster") == master &&
                 Get(e.run, "targetThing") == ally && (bool)Get(e.run, "released")),
             removeFood ? "rebalance blocks feeding, permits one healing step on the chosen guest order"
                        : "native release reaches feed and heal once each with the right summon, mage and ally");
+        float want = scaled ? .33f : removeFood ? .05f : .95f;
+        check(Math.Abs(ally.needs.food.CurLevelPercentage - want) < .0001f,
+            $"guest-ordered Sproutling restores the expected food bar once ({want:P0} total)");
         check(!HostCast() && timed.Count == 0, "summon cooldown prevents replay after release");
     }
 }
