@@ -33,7 +33,9 @@ internal static class ModuleChecks
         var filter = Environment.GetEnvironmentVariable("AETHERION_SELECT");
         bool merged = File.Exists(Path.Combine(root, "ManaOdysseyNutrition", "Assemblies", "Aetherion.ManaOdysseyNutrition.dll"))
             && !File.Exists(Path.Combine(root, "ManaOdysseyResources", "Assemblies", "Aetherion.ManaOdysseyResources.dll"));
-        var defaults = merged ? new[] { "Rebalance", "Nutrition", "ColonyAutocast" } : Names;
+        // Current releases ship Core Mastery and Spell Balance. A legacy ColonyAutocast
+        // assembly can still be exercised explicitly with AETHERION_SELECT.
+        var defaults = merged ? new[] { "Rebalance", "Nutrition" } : Names;
         var selected = string.IsNullOrWhiteSpace(filter) ? defaults
             : filter.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (selected.Length == 0 || selected.Distinct().Count() != selected.Length || selected.Except(Names).Any())
