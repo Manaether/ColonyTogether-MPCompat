@@ -1,4 +1,4 @@
-# [MPCompat] UI Rethemed - Quests
+# [AE-MPCompat] - [LFS] UI Rethemed - Quests
 
 **Target:** [[LFS] UI Rethemed - Quests](https://steamcommunity.com/sharedfiles/filedetails/?id=3829391880).
 **Package:** `mpcompat.lfs.quests`

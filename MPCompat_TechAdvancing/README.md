@@ -1,4 +1,4 @@
-# [MPCompat] Tech Advancing — Colony Research Levels
+# [AE-MPCompat] - Tech Advancing
 
 **Status:** experimental. RimWorld 1.7, ColonyTogether 0.63/API v11, installed Tech Advancing 1.7. Optional Progression: Gravship 1.6 fallback and Vanilla Gravship Expanded.
 

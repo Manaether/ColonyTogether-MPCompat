@@ -1,8 +1,8 @@
 {
-  "mod": "LFS Architect, Schedule, Work and Gizmos",
+  "mod": "[LFS] UI Rethemed - Architect",
   "workshop": "3830054994",
   "status": "experimental",
-  "covers": "Live host updates for other players controlling the same colony. Gizmo folders, clusters and order shared by settlement group with host revision checks. Server-backed preferences keyed by authenticated PlayerKey. Personal favorites, schedule templates, work templates and role labels; applies schedules with validated host action and work priorities through MPCompat_LfsWork.",
+  "covers": "Supports [LFS] UI Rethemed - Architect, Schedule, Work and Gizmos. Live host updates for other players controlling the same colony. Gizmo folders, clusters and order shared by settlement group with host revision checks. Server-backed preferences keyed by authenticated PlayerKey. Personal favorites, schedule templates, work templates and role labels; applies schedules with validated host action and work priorities through MPCompat_LfsWork.",
   "missing": "Recheck shared layout and settings download with two live controllers. Live host/client save, reconnect, role application and permission tests required. Old shared role assignments cannot be attributed and are not imported.",
   "packageId": "mpcompat.lfs.playerpreferences",
   "testedAgainst": {

@@ -1,4 +1,4 @@
-# [MPCompat] Synthriada Gene Farm
+# [AE-MPCompat] - The Dead Man's Switch - Synthriada
 
 Experimental add-on for [The Dead Man's Switch - Synthriada](https://steamcommunity.com/sharedfiles/filedetails/?id=3835512735). Package ID `mpcompat.synthriadagenefarm`. Targets RimWorld 1.7 and ColonyTogether 0.63/API v11.
 

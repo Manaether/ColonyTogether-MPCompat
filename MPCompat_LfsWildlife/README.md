@@ -1,4 +1,4 @@
-# [MPCompat] UI Rethemed - Wildlife
+# [AE-MPCompat] - [LFS] UI Rethemed - Wildlife
 
 **Target:** [[LFS] UI Rethemed - Wildlife](https://steamcommunity.com/sharedfiles/filedetails/?id=3828731834).
 **Package:** `mpcompat.lfs.wildlife`

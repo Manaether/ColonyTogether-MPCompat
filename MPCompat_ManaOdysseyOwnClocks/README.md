@@ -1,4 +1,4 @@
-# [MPCompat] MANA ODYSSEY - Own Clocks
+# [AE-MPCompat] - MANA ODYSSEY
 
 **Target:** [MANA ODYSSEY](https://steamcommunity.com/sharedfiles/filedetails/?id=3846855664).
 **Package:** `mpcompat.manaodyssey.ownclocks`

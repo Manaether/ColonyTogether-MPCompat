@@ -1,4 +1,4 @@
-# [MPCompat] Progression Robotics — Research Quest Ownership
+# [AE-MPCompat] - Progression: Robotics
 
 **Status:** experimental. RimWorld 1.7, ColonyTogether 0.63/API v11, Progression: Robotics effective 1.6 assembly (Workshop 3736402055).
 

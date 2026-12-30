@@ -1,4 +1,4 @@
-# [MPCompat] Progression: Robotics - Missing Spacer Tag
+# [AE-MPCompat] - Progression: Robotics
 
 **Target:** [Progression: Robotics](https://steamcommunity.com/sharedfiles/filedetails/?id=3736402055).
 **Package:** `mpcompat.progressionrobotics`

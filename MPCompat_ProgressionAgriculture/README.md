@@ -1,4 +1,4 @@
-# [MPCompat] Progression: Agriculture - Colony Seed Unlocks
+# [AE-MPCompat] - Progression: Agriculture
 
 **Target:** [Progression: Agriculture](https://steamcommunity.com/sharedfiles/filedetails/?id=3418017359).
 **Package:** `mpcompat.progressionagriculture`

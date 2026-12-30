@@ -1,4 +1,4 @@
-# [MPCompat] RunAndGun - Toggle Feedback
+# [AE-MPCompat] - RunAndGun - Continued
 
 **Target:** [RunAndGun - Continued](https://steamcommunity.com/sharedfiles/filedetails/?id=3562365100).
 **Package:** `mpcompat.runandgun.feedback`

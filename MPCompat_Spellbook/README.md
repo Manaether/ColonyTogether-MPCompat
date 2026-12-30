@@ -1,4 +1,4 @@
-# [MPCompat] Spellbook - Shared Pawn Layouts and Gizmos
+# [AE-MPCompat] - Spellbook
 
 **Target:** [Spellbook](https://steamcommunity.com/sharedfiles/filedetails/?id=3727983758).
 **Package:** `mpcompat.spellbook`

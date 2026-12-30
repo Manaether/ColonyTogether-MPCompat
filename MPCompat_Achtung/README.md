@@ -1,4 +1,4 @@
-# [MPCompat] Achtung!
+# [AE-MPCompat] - Achtung!
 
 Compatibility add-on for [Achtung!](https://steamcommunity.com/sharedfiles/filedetails/?id=730936602). Package ID: `mpcompat.achtung`. Supports **RimWorld 1.7** with ColonyTogether (`Rimworld.Multiplayer` / `RimworldMultiplayer.Api` v11) and Harmony. This module patches the installed target, not a replacement for it.
 

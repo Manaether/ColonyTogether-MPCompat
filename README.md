@@ -43,7 +43,7 @@ For a Discord report or integration proposal, share **one reproducible issue at 
 
 ## Module index
 
-In the RimWorld mod list, look for `[AE-MPCompat] - Mod Name`. The display prefix has changed. Existing package IDs, folders and assembly names stay the same.
+The mod list shows `[AE-MPCompat] - ` followed by the exact name of the primary Workshop mod. Two fixes for the same mod share a title. Expand a row in RimWebSort to see its scope and unique package ID.
 
 **Read the version and status together.** Each row uses the module version from `About/About.xml` and the scope from `compat.json` in this checkout. **Compatible** covers the listed behavior, **partial** has known gaps, **experimental** needs further multiplayer testing and **fix** identifies the XML repair. These labels describe individual features. They do not certify a whole modpack.
 

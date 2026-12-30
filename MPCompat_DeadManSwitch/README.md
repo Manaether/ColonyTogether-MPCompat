@@ -1,4 +1,4 @@
-# [MPCompat] The Dead Man's Switch
+# [AE-MPCompat] - The Dead Man's Switch
 
 Compatibility add-on for [The Dead Man's Switch](https://steamcommunity.com/sharedfiles/filedetails/?id=3819799478). Package ID: `mpcompat.deadmanswitch`. Supports **RimWorld 1.7** with ColonyTogether (`Rimworld.Multiplayer` / `RimworldMultiplayer.Api` v11) and Harmony. This module patches the installed target, not a replacement for it.
 

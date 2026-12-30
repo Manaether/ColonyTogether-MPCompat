@@ -1,4 +1,4 @@
-# [MPCompat] UI Rethemed - Animals
+# [AE-MPCompat] - [LFS] UI Rethemed - Animals
 
 Compatibility add-on for [[LFS] UI Rethemed - Animals](https://steamcommunity.com/sharedfiles/filedetails/?id=3831602102). Package ID: `mpcompat.lfs.animals`. Supports **RimWorld 1.7** with ColonyTogether (`Rimworld.Multiplayer` / `RimworldMultiplayer.Api` v11) and Harmony. This module patches the installed target, not a replacement for it.
 

@@ -1,4 +1,4 @@
-# [MPCompat] UI Rethemed - Research
+# [AE-MPCompat] - [LFS] UI Rethemed - Research
 
 **Target:** [[LFS] UI Rethemed - Research](https://steamcommunity.com/sharedfiles/filedetails/?id=3856674104).
 **Package:** `mpcompat.lfs.research`

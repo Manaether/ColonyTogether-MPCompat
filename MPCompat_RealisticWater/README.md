@@ -1,4 +1,4 @@
-# [MPCompat] Realistic Water
+# [AE-MPCompat] - Realistic Water
 
 **Target:** [Realistic Water](https://steamcommunity.com/sharedfiles/filedetails/?id=3836456822).
 **Package:** `mpcompat.realisticwater`

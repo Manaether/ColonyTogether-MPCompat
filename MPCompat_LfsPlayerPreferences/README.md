@@ -1,6 +1,6 @@
-# [MPCompat] LFS Player Preferences
+# [AE-MPCompat] - [LFS] UI Rethemed - Architect
 
-**Target:** LFS UI Rethemed Architect, Schedule and Work, plus Core.
+**Targets** include [LFS] UI Rethemed - Architect, Schedule, Work and Gizmos.
 **Package:** `mpcompat.lfs.playerpreferences`
 **Platform:** RimWorld 1.7, Harmony, ColonyTogether (`Rimworld.Multiplayer`), API v11.
 **Scope:** experimental (see [compat.json](compat.json)).

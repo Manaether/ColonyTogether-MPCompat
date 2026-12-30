@@ -1,4 +1,4 @@
-# [MPCompat] RimCities – Colony Quest Context
+# [AE-MPCompat] - RimCities
 
 **Target:** [RimCities](https://steamcommunity.com/sharedfiles/filedetails/?id=1775170117), 1.7 assembly.
 **Package:** `mpcompat.rimcities.questcontext`

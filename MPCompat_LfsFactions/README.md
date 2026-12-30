@@ -1,4 +1,4 @@
-# [MPCompat] UI Rethemed - Factions
+# [AE-MPCompat] - [LFS] UI Rethemed - Factions
 
 Compatibility add-on for [[LFS] UI Rethemed - Factions](https://steamcommunity.com/sharedfiles/filedetails/?id=3832850311). Package ID: `mpcompat.lfs.factions`. Supports **RimWorld 1.7** with ColonyTogether (`Rimworld.Multiplayer` / `RimworldMultiplayer.Api` v11) and Harmony. This module patches the installed target, not a replacement for it.
 

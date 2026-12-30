@@ -1,4 +1,4 @@
-# [MPCompat] Giddy-Up - Riders and Mounts
+# [AE-MPCompat] - Giddy-Up 2 - Continued
 
 Version 1.0.0 for RimWorld 1.7 and ColonyTogether 0.63 (API v11). Experimental. The [build record](compat.json) lists the exact files used in offline tests. A live test with two colonies is pending.
 

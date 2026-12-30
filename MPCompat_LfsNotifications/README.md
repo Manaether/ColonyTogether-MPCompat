@@ -1,4 +1,4 @@
-# [MPCompat] UI Rethemed - Notifications
+# [AE-MPCompat] - [LFS] UI Rethemed - Notifications
 
 Compatibility add-on for [[LFS] UI Rethemed - Notifications](https://steamcommunity.com/sharedfiles/filedetails/?id=3827650605). Package ID: `mpcompat.lfs.notifications`. Supports **RimWorld 1.7** with ColonyTogether (`Rimworld.Multiplayer` / `RimworldMultiplayer.Api` v11) and Harmony. This module patches the installed target, not a replacement for it.
 

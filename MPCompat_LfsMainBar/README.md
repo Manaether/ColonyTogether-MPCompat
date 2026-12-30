@@ -1,4 +1,4 @@
-# [MPCompat] UI Rethemed - Main Bar
+# [AE-MPCompat] - [LFS] UI Rethemed - Main Bar
 
 Compatibility add-on for [[LFS] UI Rethemed - Main Bar](https://steamcommunity.com/sharedfiles/filedetails/?id=3826865706). Package ID: `mpcompat.lfs.mainbar`. Supports **RimWorld 1.7** with ColonyTogether (`Rimworld.Multiplayer` / `RimworldMultiplayer.Api` v11) and Harmony. This module patches the installed target, not a replacement for it.
 

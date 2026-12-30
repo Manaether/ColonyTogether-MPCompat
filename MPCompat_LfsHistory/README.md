@@ -1,4 +1,4 @@
-# [MPCompat] UI Rethemed - History
+# [AE-MPCompat] - [LFS] UI Rethemed - History
 
 Compatibility add-on for [[LFS] UI Rethemed - History](https://steamcommunity.com/sharedfiles/filedetails/?id=3830774158). Package ID: `mpcompat.lfs.history`. Supports **RimWorld 1.7** with ColonyTogether (`Rimworld.Multiplayer` / `RimworldMultiplayer.Api` v11) and Harmony. This module patches the installed target, not a replacement for it.
 

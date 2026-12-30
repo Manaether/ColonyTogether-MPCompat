@@ -1,4 +1,4 @@
-# [MPCompat] MIM - WH40k Core
+# [AE-MPCompat] - MIM - WH40k Core
 
 **Target:** [MIM - WH40k Core](https://steamcommunity.com/sharedfiles/filedetails/?id=3092884094).
 **Package:** `mpcompat.wh40k`

@@ -1,4 +1,4 @@
-# [MPCompat] UI Rethemed - Plants
+# [AE-MPCompat] - [LFS] UI Rethemed - Plants
 
 **Target:** [[LFS] UI Rethemed - Plants](https://steamcommunity.com/sharedfiles/filedetails/?id=3854696459).
 **Package:** `mpcompat.lfs.plants`

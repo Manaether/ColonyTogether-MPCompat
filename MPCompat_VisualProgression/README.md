@@ -1,4 +1,4 @@
-# [MPCompat] Visual Progression Framework
+# [AE-MPCompat] - Visual Progression Framework
 
 ## Purpose
 

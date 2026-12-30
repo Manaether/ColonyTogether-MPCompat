@@ -45,11 +45,14 @@ function Read-BuildFile([string]$base, [string]$relative, [switch]$Patch) {
     return $file
 }
 
-function Read-WorkshopBuild($spec) {
+function Read-WorkshopBuild($spec, [string]$ExpectedName) {
     if ($spec.workshop -notmatch '^\d+$') { throw 'Missing Workshop ID.' }
     $base = Join-Path $env:RW_WS $spec.workshop
     $about = ([xml][IO.File]::ReadAllText("$base/About/About.xml")).ModMetaData
     if ($about.packageId -ne $spec.packageId) { throw "Unexpected package for $($spec.workshop)" }
+    if ($ExpectedName -and $about.name -cne $ExpectedName) {
+        throw "Expected primary mod name '$($about.name)' for Workshop item $($spec.workshop)"
+    }
     $build = [ordered]@{packageId=$about.packageId; workshop=$spec.workshop}
     if ($about.modVersion) { $build.version = $about.SelectSingleNode('modVersion').InnerText.Trim() }
     $build.files = @($spec.files | ForEach-Object {
@@ -83,12 +86,15 @@ foreach ($module in $modules) {
     $folder = $module.Name
     $manifest = Join-Path $module.FullName 'compat.json'
     $about = ([xml][IO.File]::ReadAllText((Join-Path $module.FullName 'About/About.xml'))).ModMetaData
-    if ($about.name -cnotmatch '^\[AE-MPCompat\] - \S(?:[^\r\n]*\S)?$') {
-        throw "Expected [AE-MPCompat] - Mod Name for $folder"
-    }
     $data = Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json -AsHashtable
+    if ($data.mod -cnotmatch '^\S(?:[^\r\n]*\S)?$' -or $about.name -cne "[AE-MPCompat] - $($data.mod)") {
+        throw "Expected [AE-MPCompat] - $($data.mod) for $folder. Keep the fix description in covers."
+    }
     $baseline = $data.testedAgainst
     if (!$baseline -or $data.packageId -ne $about.packageId) { throw "Missing or inconsistent record for $folder" }
+    if ($data.workshop -notmatch '^\d+$' -or @($baseline.targets | Where-Object workshop -eq $data.workshop).Count -ne 1) {
+        throw "Expected one primary Workshop target for $folder"
+    }
     if (!$baseline.patchFiles.Count -or !$baseline.targets.Count -or $data.compatibilityHistory.Count -gt 24) {
         throw "Missing or oversized evidence for $folder"
     }
@@ -117,7 +123,10 @@ foreach ($module in $modules) {
                 throw 'Expected the selected host API in the framework record.'
             }
         }
-        $next.targets = @($baseline.targets | ForEach-Object { Read-WorkshopBuild $_ })
+        $next.targets = @($baseline.targets | ForEach-Object {
+            $expectedName = if ($_.workshop -eq $data.workshop) { $data.mod }
+            Read-WorkshopBuild $_ $expectedName
+        })
         $next.offline = $Offline
         $next.live = $Live
         $next.note = $Note

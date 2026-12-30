@@ -1,4 +1,4 @@
-# [MPCompat] Bullet Sounds
+# [AE-MPCompat] - Bullet Sounds
 
 Compatibility add-on for [Bullet Sounds](https://steamcommunity.com/sharedfiles/filedetails/?id=3806470380). Package ID: `mpcompat.bulletsounds`. Supports **RimWorld 1.7** with ColonyTogether (`Rimworld.Multiplayer` / `RimworldMultiplayer.Api` v11) and Harmony. This module patches the installed target, not a replacement for it.
 

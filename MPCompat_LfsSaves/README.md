@@ -1,4 +1,4 @@
-# [MPCompat] UI Rethemed - Saves
+# [AE-MPCompat] - [LFS] UI Rethemed - Saves
 
 **Target:** [UI Rethemed - Saves](https://steamcommunity.com/sharedfiles/filedetails/?id=3853842975).  
 **Package:** `mpcompat.lfs.saves`  

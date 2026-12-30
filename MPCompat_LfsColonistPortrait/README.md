@@ -1,4 +1,4 @@
-# [MPCompat] UI Rethemed - Colonist Portrait
+# [AE-MPCompat] - [LFS] UI Rethemed - Colonist Portrait
 
 Compatibility add-on for [[LFS] UI Rethemed - Colonist Portrait](https://steamcommunity.com/sharedfiles/filedetails/?id=3847790828). Package ID: `mpcompat.lfs.colonistportrait`. Supports **RimWorld 1.7** with ColonyTogether (`Rimworld.Multiplayer` / `RimworldMultiplayer.Api` v11) and Harmony. This module patches the installed target, not a replacement for it.
 

@@ -1,4 +1,4 @@
-# [MPCompat] UI Rethemed - Work
+# [AE-MPCompat] - [LFS] UI Rethemed - Work
 
 **Target:** [[LFS] UI Rethemed - Work](https://steamcommunity.com/sharedfiles/filedetails/?id=3835296643).
 **Package:** `mpcompat.lfs.work`

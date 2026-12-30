@@ -2,6 +2,8 @@
 
 Each module’s `compat.json` describes the latest recorded build in `testedAgainst`. `compatibilityHistory` keeps up to 24 older records, newest first. The ordinary `status` describes the scope of the fix. Test evidence is specific to one combination of files.
 
+Copy the name from the primary Workshop mod’s `About/About.xml` into the `mod` field of `compat.json`. Use the same name with the `[AE-MPCompat] - ` prefix in the compatibility mod’s `About/About.xml` and README heading. Describe the fix and any additional targets in `covers`. The offline check compares the two metadata fields. Recording a build also checks the primary Workshop name.
+
 ## Review a change
 
 1. Open **Multiplayer → Compat Fixes** in RimWebSort, select **Needs review** and download the **Revalidation report**. Compare the installed and tested versions and hashes. An updated DLL can keep the same version label.

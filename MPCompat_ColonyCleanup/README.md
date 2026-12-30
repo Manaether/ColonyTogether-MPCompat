@@ -1,4 +1,4 @@
-# [AE-MPCompat] - Colony Cleanup
+# [AE-MPCompat] - RimWorld Multiplayer
 
 Version 1.0.0 · `mpcompat.colonycleanup` · experimental for RimWorld 1.7 and RimWorld Multiplayer (ColonyTogether) 0.64.
 

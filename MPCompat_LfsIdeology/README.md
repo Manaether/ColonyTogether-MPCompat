@@ -1,4 +1,4 @@
-# [MPCompat] UI Rethemed - Ideology
+# [AE-MPCompat] - [LFS] UI Rethemed - Ideology
 
 Compatibility add-on for [[LFS] UI Rethemed - Ideology](https://steamcommunity.com/sharedfiles/filedetails/?id=3834172773). Package ID: `mpcompat.lfs.ideology`. Supports **RimWorld 1.7** with ColonyTogether (`Rimworld.Multiplayer` / `RimworldMultiplayer.Api` v11) and Harmony. This module patches the installed target, not a replacement for it.
 

@@ -1,4 +1,4 @@
-# [MPCompat] Search and Destroy - Toggle Feedback
+# [AE-MPCompat] - Search and Destroy (Continued)
 
 **Target:** [Search and Destroy (Continued)](https://steamcommunity.com/sharedfiles/filedetails/?id=3232242247).
 **Package:** `mpcompat.searchanddestroy.feedback`
