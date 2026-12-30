@@ -187,8 +187,10 @@ internal static partial class NativeCastChecks
     private static bool MapOf(ref Map __result) { __result = map; return false; }
     private static bool Skip() => false;
 
-    private static bool Send(string __0, int __1, object[] __2)
+    private static Action<ActionStatus, object, string> reply;
+    private static bool Send(string __0, int __1, object[] __2, Action<ActionStatus, object, string> __3)
     {
+        reply = __3;
         requestId = __0;
         requestVersion = __1;
         payload = __2;

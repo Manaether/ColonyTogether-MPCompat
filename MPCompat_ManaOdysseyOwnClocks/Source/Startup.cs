@@ -59,6 +59,16 @@ namespace MPCompat_ManaOdysseyOwnClocks
                 Log.Warning("[MPCompat_ManaOdysseyOwnClocks] Native spell integration unavailable: " + ex.GetBaseException().Message);
             }
 
+            try
+            {
+                if (SmartModes.Install(compType.Assembly))
+                    Log.Message("[MPCompat_ManaOdysseyOwnClocks] SmartAutoCast 1.1.13 host controls and faction scopes enabled.");
+            }
+            catch (Exception ex)
+            {
+                Log.Warning("[MPCompat_ManaOdysseyOwnClocks] Disable SmartAutoCast in multiplayer. " + ex.GetBaseException().Message);
+            }
+
             FieldInfo manaAtField = AccessTools.Field(compType, "manaAt");
             FieldInfo manaTickField = AccessTools.Field(compType, "manaTick");
             MethodInfo maxManaGetter = AccessTools.PropertyGetter(compType, "MaxMana");

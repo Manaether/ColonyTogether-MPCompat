@@ -223,6 +223,27 @@ internal static class ModuleChecks
         check(pawn.MapHeld == map && (bool)AccessTools.PropertyGetter(CT("ColonyClocks"), "Host").Invoke(null, null)
             && AccessTools.Method(CT("ColonyClocks"), "Of", new[] { typeof(Map) }).Invoke(null, new[] { map }) == clock,
             "OwnClocks host resolves the test pawn's actual map clock");
+        if (Stubs.Actions.Contains("SpellModes:1"))
+        {
+            var smart = AccessTools.TypeByName("MOSmartAutocast.ManaPeaceCast");
+            var now = AccessTools.DeclaredMethod(smart, "Now").CreateDelegate<Func<int>>();
+            var stamps = (IDictionary)AccessTools.Field(smart, "stamps").GetValue(null);
+            var view = AccessTools.Method(typeof(SmartAuthority), "Enter").Invoke(null, new object[] { pawn });
+            try
+            {
+                World(71000);
+                clockTicks.SetValue(clock, 40000);
+                check(now() == 40000, "Smart decisions follow the mage map rather than world time");
+                stamps["sentinel"] = 40000;
+                clockTicks.SetValue(clock, 50);
+                check(now() == 50 && stamps.Contains("sentinel"), "an earlier map clock cannot clear Smart's other colony history");
+            }
+            finally
+            {
+                stamps.Remove("sentinel");
+                AccessTools.Method(typeof(SmartAuthority), "Leave").Invoke(null, new[] { view });
+            }
+        }
         if (Has("Resources"))
         {
             var cd = T("Resources", "TimberCooldowns");

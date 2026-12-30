@@ -5,11 +5,34 @@
 **Platform:** RimWorld 1.7, Harmony, ColonyTogether (`Rimworld.Multiplayer`), API v11.
 **Scope:** partial (see [compat.json](compat.json)).
 
+## SmartAutoCast support in 1.4.0
+
+Install [SmartAutoCast for MANA ODYSSEY](https://steamcommunity.com/sharedfiles/filedetails/?id=3856532344) 1.1.13 on every seat if you want these rules. Disable the retired Aetherion Colony Autocast module. Use the same mod versions and order on the host and guests, then load OwnClocks after SmartAutoCast. Look for “SmartAutoCast 1.1.13 host controls and faction scopes enabled” at startup. If registration fails or the builds change, disable SmartAutoCast for multiplayer until verified.
+
+| Mage control | Full-size and compact LFS spell buttons |
+| --- | --- |
+| Right-click | Switch combat AUTO on or off. |
+| Shift + right-click | Switch PEACE on or off independently for supported spells. |
+| Ctrl + right-click | Open the LFS arrangement menu. |
+| Left-click | Cast normally. |
+
+CT authenticates the player making a change. The host checks control, colony owner, map, spell source and eligibility. Requests specify the desired setting so retries are safe. The guest waits for the host response. SmartAutoCast stores PEACE in a separate table, so visible guest mages also refresh both lists at most once per eight seconds per mage. A controller changing the same preference concurrently can already have applied the requested setting. Only the original mods save these lists.
+
+The host evaluates combat and peaceful automation in the caster's faction context. AI checks direct player targets and rechecks deferred treatment. A visiting mage can help their own party. Automatic farming, mining and repairs are withheld on another player's home map. Manual allied care still uses the mutual grants below. Smart's decision timers use the acting pawn's map clock. A slower colony no longer looks like a save rewind to Smart's global timer reset. Pending decisions are temporary and can be dropped on reload.
+
+**Offline checks** run with the game, Workshop and optional Aetherion paths described below. Add `--smart --clusters --isolation` to the Mana probe for both Aetherion modules and real LFS button dispatch. Use `--smart --clusters` without Aetherion, `--smart` without LFS or `--smart --refuse-smart` for a failed registration. The harness simulates transport, the roster, permissions and drawing. It exercises the installed SmartAutoCast handlers and checks that CT can encode the action.
+
+**Live checks still needed** with separate factions
+
+1. On each seat, toggle AUTO and PEACE separately for two mages with the same spell. Try the normal bar and an open cluster. Verify the markers again after reconnect and save/reload.
+2. Visit the other colony. Try allied and unowned targets, manual Care and a queued heal canceled by disabling PEACE. Compare equipment, mana, work interruptions and cooldowns on both screens.
+3. Run colonies at different speeds, then transfer a mage. Inspect area effects, neutral maps, hostile factions and summoned units. Target checks cannot guarantee isolation of every secondary effect. Full synchronization of queued and in-flight spells, clock transfers of Smart's transient timers and parallel map simulation remain unverified.
+
 ## Right-click in LFS Gizmos clusters in 1.3.4
 
 Open a cluster and right-click the spell tile to switch between manual and automatic casting. Left-click still casts. Ctrl+right-click keeps the LFS arrangement menu, and right-clicking empty space keeps the folder menu. Edit mode, preview buttons and unrelated gizmos keep their existing controls.
 
-The tile uses Mana Odyssey's normal spell handler, including eligibility checks, feedback and Shadow Keep's special action. Summons use ColonyTogether's existing SetAuto request. This fix adds no network action for mage settings. Test both a mage and a Sproutling from each seat and compare the mode on both clients after a tick and a reconnect.
+The tile uses Mana Odyssey's normal spell handler, including Shadow Keep's special action. Summons use ColonyTogether's existing SetAuto request. The additional mage network action in 1.4.0 is active only with the verified SmartAutoCast build. Test both a mage and a Sproutling from each seat and compare the mode on both clients after a tick and a reconnect.
 
 To exercise the installed LFS Core and Gizmos assemblies offline, add `--clusters` to the default Mana probe or the `--isolation` run below. The probe sends input through the real compact buttons and simulates rendering, window occlusion, audio and network transport.
 
@@ -23,7 +46,7 @@ Existing Aetherion saves retain their fields. A transfer to a very young map can
 
 ## Legacy Colony Autocast support
 
-Aetherion retired Colony Autocast. Remove old copies on every machine when switching to another autocast mod. The ownership guard only runs if the legacy Aetherion assembly is present. It provides no multiplayer coverage for third-party autocast mods. With 0.2.1, only the host can select a patient or schedule an automatic job in a multiplayer session. Ownership must be known, positive and identical. The policy runs during selection, before payment and for delayed effects. It covers every colonist in the scaled Cheer area. The original 0.2.0 release receives the same filter on individual candidates. No new network action is registered.
+Aetherion retired Colony Autocast. Remove old copies on every machine when switching to another autocast mod. The ownership guard only runs if the legacy Aetherion assembly is present. The new SmartAutoCast hooks are independent of this legacy guard. With 0.2.1, only the host can select a patient or schedule an automatic job in a multiplayer session. Ownership must be known, positive and identical. The policy runs during selection, before payment and for delayed effects. It covers every colonist in the scaled Cheer area. The original 0.2.0 release receives the same filter on individual candidates. No new network action is registered.
 
 Automatic support uses stricter rules than deliberate allied orders. Allied Care remains available for manual casts. In single-player the ownership policy leaves the Aetherion behavior unchanged. If the startup log warns about an unavailable ownership hook, keep automatic profiles disabled until the integration is restored.
 

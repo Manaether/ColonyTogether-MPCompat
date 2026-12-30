@@ -138,6 +138,11 @@ internal static partial class NativeCastChecks
                 "a second guest click requests auto mode exactly once");
             host = true;
             check(setAuto.Invoke(null, payload) is true && SummonAuto(), "host restores automatic mode");
+            if (Environment.GetCommandLineArgs().Contains("--smart"))
+            {
+                Set(mage, "looksOnly", null);
+                SmartChecks(mana, workshop, caster, comp, spell, mage, Draw, check);
+            }
         }
         finally
         {

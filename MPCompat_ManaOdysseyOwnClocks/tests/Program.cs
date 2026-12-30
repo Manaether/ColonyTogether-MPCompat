@@ -74,6 +74,27 @@ Stubs.RefuseSummons = args.Contains("--refuse-summons");
 Check(NativeSpells.Install(mana), "install native spell and visual handlers");
 Check(!NativeSpells.Install(mana), "never double-register");
 Check(Stubs.Actions.Count(a => a == "CastSpell:3") == 1, "one native v3 cast action");
+if (args.Contains("--smart"))
+{
+    // Supply the two DefOf values SmartAutoCast binds at startup in a real game.
+    RimWorld.JobDefOf.AttackMelee ??= new JobDef { defName = "AttackMelee" };
+    RimWorld.StatDefOf.PainShockThreshold ??= new RimWorld.StatDef { defName = "PainShockThreshold" };
+}
+// The no-LFS run exercises the actual startup constructor, including when
+// SmartAutoCast is loaded but has not yet run its startup constructor.
+if (args.Contains("--smart") && !args.Contains("--clusters"))
+{
+    Assembly.LoadFrom(Path.Combine(workshop, "3856532344/1.7/Assemblies/MOSmartAutocast.dll"));
+    Stubs.RefuseSmart = args.Contains("--refuse-smart");
+    System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(Startup).TypeHandle);
+    var active = new Harmony("mpcompat.manaodyssey.smartautocast").GetPatchedMethods().ToArray();
+    if (Stubs.RefuseSmart)
+        Check(active.Length == 0 && Stubs.SmartAttempted, "a refused Smart action rolls back Smart hooks only");
+    else
+        Check(Stubs.Actions.Count(s => s == "SpellModes:1") == 1 && active.Any(m => m.Name == "GizmoOnGUI")
+            && active.Any(m => m.Name == "Think"), "SmartAutoCast startup with no LFS registers modes and AI hooks once");
+    Check(AccessTools.TypeByName("UIRethemed.Gizmos.GizmoDraw") == null, "SmartAutoCast does not require LFS Gizmos");
+}
 ModuleChecks.StartClocks(mana, Check);
 var summonHooks = new Harmony("mpcompat.manaodyssey.ownclocks.native.summons").GetPatchedMethods();
 if (Stubs.RefuseSummons)
@@ -140,6 +161,7 @@ static Assembly UnityFacade(AssemblyLoadContext context, AssemblyName identity)
 internal static class Stubs
 {
     internal static bool RefuseVisuals, RefuseSummons;
+    internal static bool RefuseSmart, SmartAttempted;
     internal static readonly Dictionary<string, Action<string>> Handlers = new();
     internal static readonly List<string> Actions = new();
     public static bool NoMods(ref List<ModContentPack> __result) { __result = new(); return false; }
@@ -148,7 +170,12 @@ internal static class Stubs
     public static bool Version(ref int __result) { __result = 11; return false; }
     public static bool Register(Type __0, string __1, int __2, ref string __result)
     {
-        if (__0.Assembly.GetName().Name != "ManaOdysseyMultiplayer")
+        if (__0 == typeof(SmartModes))
+        {
+            SmartAttempted = true;
+            if (RefuseSmart) { __result = "refused|probe"; return false; }
+        }
+        else if (__0.Assembly.GetName().Name != "ManaOdysseyMultiplayer")
             throw new Exception("Unexpected action provider");
         if (RefuseSummons && __1 == "SetAuto") { __result = "refused|probe"; return false; }
         __result = __1 + ":" + __2;
