@@ -5,6 +5,18 @@
 **Platform:** RimWorld 1.7, Harmony, ColonyTogether (`Rimworld.Multiplayer`), API v11.
 **Scope:** experimental (see [compat.json](compat.json)).
 
+## Architect subcategories in 1.2.0
+
+Install the same module on every client and the host, including [Common/ArchitectGroups.xml](Common/ArchitectGroups.xml). In LFS Architect, choose **Group by → Automatic**. If the tab remembers a previous grouping for Production or another category, set that category to Automatic too.
+
+Choose **Cooking**, **Research**, **Walls**, **Doors**, **Lighting** or another section above the grid. The arrows page through available sections and **All** brings the full grid back. Only sections with currently available entries appear. When the grid is too narrow for the selector, it returns to the complete list with section headings. Explicit LFS grouping choices, search, favourites, material views, mirrored menus and the separate command column retain their normal behavior. The selection is local and temporary. No new save data or network requests are required.
+
+The initial table uses the assignments from the Ferny config preset (Workshop 3256902751), with additional exact matches from Better Architect Menu (3563882422). We added groups for other installed content, split Orders into related actions and used Cooking for Feed. Neither Workshop item is a dependency. LFS still decides which buildings and commands are available and how dropdowns expand.
+
+To customize the XML, move a Build (defName), Order (full type name) or Dropdown (dropdown defName) between Group elements. Keep IDs unique and list each key only once per kind. Group order controls section order. The original LFS sort applies inside each section. Unassigned cards appear in Other, or keep the native layout if there are no matches. Restart after editing. Mod updates can replace this file, so keep a copy of customizations.
+
+The grouping adapter checks the reviewed LFS Architect assembly ID and leaves the normal view available on an unknown build or a malformed file. The view and hotkeys still use native LFS entries. Verify page navigation, narrow layouts, hotkeys, live permissions and reconnect behavior in game.
+
 ## Fixes
 
 - Store Architect favorites and their ordering, Schedule templates, Work templates and pawn role assignments in the host save by the authenticated `PlayerKey`; restore them when the player joins.
@@ -36,6 +48,7 @@ Follow the [shared build steps](../README.md#run-the-checks) first. The probe lo
 ```powershell
 $env:RW_REPO = (Get-Location).Path
 dotnet run --project MPCompat_LfsPlayerPreferences/Tests/Probe.csproj -c Release
+dotnet run --project MPCompat_LfsPlayerPreferences/Tests/Probe.csproj -c Release -- --architect
 ```
 
 See the [three-colony live test checklist](../THREE-COLONIES-TESTS.md). Offline tests do not establish multiplayer runtime compatibility.

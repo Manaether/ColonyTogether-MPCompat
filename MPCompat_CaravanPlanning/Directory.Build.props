@@ -1,0 +1,19 @@
+<Project>
+  <PropertyGroup>
+    <RimWorldDir Condition="'$(RimWorldDir)' == ''">$(RW_GAME)</RimWorldDir>
+    <HarmonyDll Condition="'$(HarmonyDll)' == '' and '$(RW_WS)' != ''">$(RW_WS)\2009463077\1.7\Assemblies\0Harmony.dll</HarmonyDll>
+  </PropertyGroup>
+  <Import Project="../Directory.Build.props" Condition="Exists('../Directory.Build.props')" />
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <DebugType>none</DebugType>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp" HintPath="$(RimWorldDir)\Assembly-CSharp.dll" Private="false"/>
+    <Reference Include="UnityStubs" HintPath="$(RimWorldDir)\UnityStubs.dll" Private="false"/>
+    <Reference Include="0Harmony" HintPath="$(HarmonyDll)" Private="false"/>
+  </ItemGroup>
+</Project>

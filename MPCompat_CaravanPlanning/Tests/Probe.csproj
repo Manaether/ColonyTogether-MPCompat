@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateDependencyFile>true</GenerateDependencyFile>
+    <AppendTargetFrameworkToOutputPath>true</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Update="Assembly-CSharp;UnityStubs;0Harmony" Private="true"/>
+    <ProjectReference Include="../Source/CaravanPlanning.csproj"/>
+  </ItemGroup>
+</Project>

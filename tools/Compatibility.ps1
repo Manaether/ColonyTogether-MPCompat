@@ -66,6 +66,17 @@ function Read-WorkshopBuild($spec, [string]$ExpectedName) {
     return $build
 }
 
+function Read-CoreBuild($spec) {
+    if ($spec.packageId -ne "Ludeon.RimWorld" -or $spec.workshop) { throw "Invalid RimWorld Core target." }
+    $base = Join-Path $env:RW_GAME "Data/Core"
+    $about = ([xml][IO.File]::ReadAllText("$base/About/About.xml")).ModMetaData
+    if ($about.packageId -ne $spec.packageId) { throw "Core package mismatch." }
+    return [ordered]@{
+        packageId = $about.packageId
+        files = @($spec.files | ForEach-Object { Read-BuildFile $base $_.path })
+    }
+}
+
 function Format-Component($build) {
     $label = if ($build.version) { $build.version } else { 'SHA ' + $build.files[0].sha256.Substring(0,10) }
     return "$($build.packageId) ($label)"
@@ -92,7 +103,13 @@ foreach ($module in $modules) {
     }
     $baseline = $data.testedAgainst
     if (!$baseline -or $data.packageId -ne $about.packageId) { throw "Missing or inconsistent record for $folder" }
-    if ($data.workshop -notmatch '^\d+$' -or @($baseline.targets | Where-Object workshop -eq $data.workshop).Count -ne 1) {
+    $core = $data.targetKind -ceq "core"
+    if ($core) {
+        if ($data.workshop -or $baseline.targets.Count -ne 1 -or $baseline.targets[0].workshop -or
+            $baseline.targets[0].packageId -ne "Ludeon.RimWorld") {
+            throw "Expected a single RimWorld Core target for $folder"
+        }
+    } elseif ($data.workshop -notmatch '^\d+$' -or @($baseline.targets | Where-Object workshop -eq $data.workshop).Count -ne 1) {
         throw "Expected one primary Workshop target for $folder"
     }
     if (!$baseline.patchFiles.Count -or !$baseline.targets.Count -or $data.compatibilityHistory.Count -gt 24) {
@@ -124,9 +141,16 @@ foreach ($module in $modules) {
             }
         }
         $next.targets = @($baseline.targets | ForEach-Object {
-            $expectedName = if ($_.workshop -eq $data.workshop) { $data.mod }
-            Read-WorkshopBuild $_ $expectedName
+            if ($core) {
+                Read-CoreBuild $_
+            } else {
+                $expectedName = if ($_.workshop -eq $data.workshop) { $data.mod }
+                Read-WorkshopBuild $_ $expectedName
+            }
         })
+        if ($baseline.configFiles) {
+            $next.configFiles = @($baseline.configFiles | ForEach-Object { Read-BuildFile $module.FullName $_.path -Patch })
+        }
         $next.offline = $Offline
         $next.live = $Live
         $next.note = $Note
@@ -138,7 +162,8 @@ foreach ($module in $modules) {
         }
     }
     if ($about.modVersion -cne $baseline.patchVersion) { throw "Record the current release for $folder" }
-    foreach ($f in $baseline.patchFiles) {
+    # Editable settings are shipped and checked here. RimWebSort fingerprints binaries and game XML only.
+    foreach ($f in @($baseline.patchFiles) + @($baseline.configFiles | Where-Object { $_ })) {
         if ((Read-BuildFile $module.FullName $f.path -Patch).sha256 -ne $f.sha256) { throw "Patch file differs from recorded release for $folder" }
     }
     $targets = ($baseline.targets | ForEach-Object { Format-Component $_ }) -join '<br>'

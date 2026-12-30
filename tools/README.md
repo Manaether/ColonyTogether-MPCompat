@@ -4,6 +4,10 @@ Each module’s `compat.json` describes the latest recorded build in `testedAgai
 
 Copy the name from the primary Workshop mod’s `About/About.xml` into the `mod` field of `compat.json`. Use the same name with the `[AE-MPCompat] - ` prefix in the compatibility mod’s `About/About.xml` and README heading. Describe the fix and any additional targets in `covers`. The offline check compares the two metadata fields. Recording a build also checks the primary Workshop name.
 
+For a standalone fix targeting RimWorld itself, use `"targetKind": "core"`, omit the Workshop ID and supply one `Ludeon.RimWorld` target with file paths relative to `Data/Core`. Give the module its own title. The ColonyTogether record documents the multiplayer test environment. Keep runtime dependencies in About.xml.
+
+List editable settings such as `Common/ArchitectGroups.xml` in `testedAgainst.configFiles`. This script verifies the shipped files. RimWebSort reserves `patchFiles` for its supported assembly, Def and Patch paths.
+
 ## Review a change
 
 1. Open **Multiplayer → Compat Fixes** in RimWebSort, select **Needs review** and download the **Revalidation report**. Compare the installed and tested versions and hashes. An updated DLL can keep the same version label.
