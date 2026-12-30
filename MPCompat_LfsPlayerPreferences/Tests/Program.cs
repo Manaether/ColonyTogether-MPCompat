@@ -37,7 +37,6 @@ Reject(()=>PreferenceCodec.Pack(new string('x',28001)),"oversize preference");
 Assembly Load(string file)=>Assembly.LoadFrom(Path.Combine(ws,file));
 Load("3832843406/Versions/1.7/Assemblies/UIRethemedCore.dll");
 var ao=Load("3830054994/Versions/1.7/Assemblies/UIRethemedArchitect.dll");
-if (args.Contains("--architect")) { ArchitectChecks.Run(ao,repo,Check); return; }
 var so=Load("3844746798/Versions/1.7/Assemblies/UIRethemedSchedule.dll");
 var wo=Load("3835296643/Versions/1.7/Assemblies/UIRethemedWork.dll");
 var po=Load("3847790828/Versions/1.7/Assemblies/UIRethemedColonistPortrait.dll");

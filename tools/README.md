@@ -6,7 +6,7 @@ Copy the name from the primary Workshop mod’s `About/About.xml` into the `mod`
 
 For a standalone fix targeting RimWorld itself, use `"targetKind": "core"`, omit the Workshop ID and supply one `Ludeon.RimWorld` target with file paths relative to `Data/Core`. Give the module its own title. The ColonyTogether record documents the multiplayer test environment. Keep runtime dependencies in About.xml.
 
-List editable settings such as `Common/ArchitectGroups.xml` in `testedAgainst.configFiles`. This script verifies the shipped files. RimWebSort reserves `patchFiles` for its supported assembly, Def and Patch paths.
+List editable settings in `testedAgainst.configFiles`. This script verifies the shipped files. RimWebSort reserves `patchFiles` for its supported assembly, Def and Patch paths.
 
 ## Review a change
 
