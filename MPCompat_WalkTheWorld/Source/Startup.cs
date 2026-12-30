@@ -17,7 +17,7 @@ public static class Startup
     internal const string Id = "mpcompat.walktheworld";
     private static volatile bool ready;
     private static string travelAction;
-    [ThreadStatic] private static bool transferring;
+    [ThreadStatic] internal static bool Transferring;
 
     static Startup()
     {
@@ -54,6 +54,8 @@ public static class Startup
             travelAction = Multiplayer.RegisterAction(typeof(Startup), nameof(Travel), 3, ActionPolicy.CancelNullArguments);
             Require(travelAction, "edge travel");
             Require(Multiplayer.RegisterCompatibilityFor(typeof(Startup), "addvans.WalkTheWorld"), "compatibility");
+            WorldCommands.Install(harmony, travel.Assembly);
+            MountedParty.Install(harmony);
             ready = true;
             Log.Message("[MPCompat_WalkTheWorld] Host-validated edge travel enabled.");
         }
@@ -65,7 +67,7 @@ public static class Startup
         }
     }
 
-    private static void Require(string value, string operation)
+    internal static void Require(string value, string operation)
     {
         if (string.IsNullOrWhiteSpace(value) || value.StartsWith("refused|", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("CT refused " + operation);
@@ -89,15 +91,18 @@ public static class Startup
         Multiplayer.RequestAction(travelAction, 3, new object[] { origin, targetTileId, ids, (int)intent, settlementId, factionId }, done);
     }
 
+    internal static bool CanStart => ready && Multiplayer.InSession && Multiplayer.IsHost && UnityData.IsInMainThread &&
+        !Transferring && Scribe.mode == LoadSaveMode.Inactive;
+
     internal static int Travel(Map origin, int targetTileId, int[] ids, int intent = 0,
         int settlementId = -1, int factionId = -1)
     {
-        if (!ready || !Multiplayer.InSession || !Multiplayer.IsHost || !UnityData.IsInMainThread || transferring || Scribe.mode != LoadSaveMode.Inactive ||
+        if (!CanStart ||
             origin == null || targetTileId < 0 || !HostTravel.ValidIds(ids)) return -1;
         if (intent is < 0 or > (int)TravelIntent.VisitAlly ||
             (intent == 0 ? settlementId != -1 || factionId != -1 : settlementId < 0 || factionId < 0)) return -9;
-        transferring = true;
+        Transferring = true;
         try { return HostTravel.Execute(origin, targetTileId, ids, (TravelIntent)intent, settlementId, factionId); }
-        finally { transferring = false; }
+        finally { Transferring = false; }
     }
 }

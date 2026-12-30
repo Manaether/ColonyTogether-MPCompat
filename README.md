@@ -147,7 +147,7 @@ The table shows the latest recorded build per fix. Where a mod omits its version
 | [SynthriadaGeneFarm 1.0.0](MPCompat_SynthriadaGeneFarm/compat.json) | Cephalopod.DeadManSwitch.Synthriada (SHA 5e17cc6676) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
 | [TechAdvancing 1.0.1](MPCompat_TechAdvancing/compat.json) | GHXX.TechAdvancing (SHA 1603939dc6) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
 | [VisualProgression 1.0.0](MPCompat_VisualProgression/compat.json) | groovy.visualprogression.framework (1.8) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [WalkTheWorld 0.3.0](MPCompat_WalkTheWorld/compat.json) | addvans.WalkTheWorld (SHA 1b00540719) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [WalkTheWorld 0.4.0](MPCompat_WalkTheWorld/compat.json) | addvans.WalkTheWorld (SHA 1b00540719)<br>MemeGoddess.GiddyUp (2.2.5) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
 | [WH40k 1.1.0](MPCompat_WH40k/compat.json) | emitbreaker.MIM.WH40k.Core (378.1.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
 <!-- tested-builds:end -->
 

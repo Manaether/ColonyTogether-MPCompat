@@ -24,17 +24,60 @@ namespace MPCompat_WalkTheWorld
         private static EdgeWindow window;
         private static TravelRequest request;
 
-        private sealed class TravelRequest
+        internal sealed class TravelRequest
         {
-            internal Map Origin;
-            internal int[] Pawns;
-            internal TravelIntent Intent;
-            internal int TargetTileId;
-            internal float Deadline;
-            internal ActionStatus? Status;
-            internal int Destination = -1;
-            internal string Reason;
-            internal bool OpenedMap;
+            internal TravelRequest(Map origin, int[] pawns, TravelIntent intent, int targetTileId, float now)
+            {
+                Origin = origin;
+                Pawns = pawns;
+                Intent = intent;
+                TargetTileId = targetTileId;
+                Deadline = now + (intent is TravelIntent.Attack or TravelIntent.AttackFriendly ? RaidTimeout : ReplyTimeout);
+            }
+
+            internal int CaravanId { get; init; } = -1;
+            internal Map Origin { get; }
+            internal int[] Pawns { get; }
+            internal TravelIntent Intent { get; }
+            private int TargetTileId { get; }
+            internal float Deadline { get; private set; }
+            internal ActionStatus? Status { get; private set; }
+            internal int Destination { get; private set; } = -1;
+            internal string Reason { get; private set; }
+            internal bool FollowView { get; private set; } = true;
+            internal Map FocusedMap { get; private set; }
+
+            internal void Receive(ActionStatus status, object result, string reason, float now)
+            {
+                if (status == ActionStatus.Pending) return;
+                Status = status;
+                Destination = result is int destinationId ? destinationId : -1;
+                Reason = reason;
+                if (status == ActionStatus.Completed)
+                    Deadline = now + ReplicaTimeout;
+                else if (status == ActionStatus.Uncertain)
+                    Deadline = Math.Max(Deadline, now + ReplicaTimeout);
+            }
+
+            internal bool WaitForReply(float now)
+            {
+                if (Status.HasValue) return false;
+                if (now < Deadline) return true;
+                Receive(ActionStatus.Uncertain, null, null, now);
+                return false;
+            }
+
+            internal bool MatchesDestination(int tile, int id) => tile == TargetTileId &&
+                (Status == ActionStatus.Uncertain || (Status == ActionStatus.Completed && id == Destination));
+
+            internal void ObserveView(Map current, bool drawingMap, bool originLoaded, bool unrelatedSelection)
+            {
+                if (!drawingMap || unrelatedSelection ||
+                    (FocusedMap != null ? current != FocusedMap : originLoaded && current != Origin))
+                    FollowView = false;
+            }
+
+            internal void Focus(Map map) => FocusedMap = map;
         }
 
         internal static void Frame()
@@ -158,49 +201,62 @@ namespace MPCompat_WalkTheWorld
                 return;
             }
 
-            var submitted = new TravelRequest
-            {
-                Origin = origin,
-                Pawns = pawns.Select(pawn => pawn.thingIDNumber).ToArray(),
-                Intent = intent,
-                TargetTileId = targetTileId,
-                Deadline = Time.realtimeSinceStartup +
-                    (intent is TravelIntent.Attack or TravelIntent.AttackFriendly ? RaidTimeout : ReplyTimeout),
-            };
+            var submitted = new TravelRequest(origin, pawns.Select(pawn => pawn.thingIDNumber).ToArray(),
+                intent, targetTileId, Time.realtimeSinceStartup);
             request = submitted;
             try
             {
                 Startup.Submit(origin, targetTileId, submitted.Pawns, intent, offer?.SettlementId ?? -1,
                     offer?.FactionId ?? -1, (status, result, reason) =>
                     {
-                        if (!ReferenceEquals(request, submitted) || status == ActionStatus.Pending)
-                            return;
-
-                        submitted.Status = status;
-                        submitted.Destination = result is int destinationId ? destinationId : -1;
-                        submitted.Reason = reason;
-                        submitted.Deadline = Time.realtimeSinceStartup + ReplicaTimeout;
+                        if (ReferenceEquals(request, submitted))
+                            submitted.Receive(status, result, reason, Time.realtimeSinceStartup);
                     });
             }
             catch (Exception error)
             {
-                submitted.Status = ActionStatus.Uncertain;
+                submitted.Receive(ActionStatus.Uncertain, null, null, Time.realtimeSinceStartup);
                 Log.Warning("[MPCompat_WalkTheWorld] Travel request failed: " + error.Message);
+            }
+        }
+
+        internal static void RequestCaravan(string action, int caravanId, int tileId, int[] ids)
+        {
+            if (request != null) return;
+            var submitted = new TravelRequest(null, ids, TravelIntent.Walk, tileId, Time.realtimeSinceStartup)
+                { CaravanId = caravanId };
+            request = submitted;
+            try
+            {
+                Multiplayer.RequestAction(action, 1, new object[] { caravanId, tileId, ids }, (status, result, reason) =>
+                {
+                    if (ReferenceEquals(request, submitted))
+                        submitted.Receive(status, result, reason, Time.realtimeSinceStartup);
+                });
+            }
+            catch (Exception error)
+            {
+                submitted.Receive(ActionStatus.Uncertain, null, null, Time.realtimeSinceStartup);
+                Log.Warning("[MPCompat_WalkTheWorld] Caravan request failed: " + error.Message);
             }
         }
 
         private static void UpdateRequest(float now)
         {
             TravelRequest pending = request;
-            if (!pending.Status.HasValue)
+            bool unrelatedSelection = Find.Selector.SelectedObjects.Any(selected =>
+                selected is not Pawn pawn || Array.BinarySearch(pending.Pawns, pawn.thingIDNumber) < 0);
+            Map current = Find.CurrentMap;
+            if (pending.CaravanId >= 0 && pending.FocusedMap == null)
             {
-                if (now >= pending.Deadline)
-                    FinishWithFailure(CheckCaravan(pending,
-                        Text("The host did not confirm travel.", "L’hôte n’a pas confirmé le déplacement.")));
-                return;
+                bool switched = WorldRendererUtility.DrawingMap ||
+                    Find.WorldSelector.SelectedObjects.Any(o => o.ID != pending.CaravanId);
+                if (switched) pending.ObserveView(current, false, false, true);
             }
+            else pending.ObserveView(current, WorldRendererUtility.DrawingMap, Find.Maps.Contains(pending.Origin), unrelatedSelection);
+            if (pending.WaitForReply(now)) return;
 
-            if (pending.Status != ActionStatus.Completed)
+            if (pending.Status is not (ActionStatus.Completed or ActionStatus.Uncertain))
             {
                 string reason = string.IsNullOrWhiteSpace(pending.Reason) ?
                     Text("The host could not confirm travel.", "L’hôte n’a pas pu confirmer le déplacement.") : pending.Reason;
@@ -208,7 +264,7 @@ namespace MPCompat_WalkTheWorld
                 return;
             }
 
-            if (pending.Destination < 0)
+            if (pending.Status == ActionStatus.Completed && pending.Destination < 0)
             {
                 FinishWithFailure(Refusal(pending.Destination));
                 return;
@@ -220,36 +276,14 @@ namespace MPCompat_WalkTheWorld
                 return;
             }
 
-            Map destination = Find.Maps.FirstOrDefault(map => map.uniqueID == pending.Destination);
-            if (destination != null && destination.Tile.tileId == pending.TargetTileId)
+            foreach (Map destination in Find.Maps)
             {
-                if (!pending.OpenedMap)
-                {
-                    Map current = Find.CurrentMap;
-                    if (current != null && current != pending.Origin && current != destination &&
-                        Find.Maps.Contains(pending.Origin))
-                    {
-                        request = null;
-                        return;
-                    }
-
-                    pending.OpenedMap = true;
-                    if (current != destination || !WorldRendererUtility.DrawingMap)
-                        CameraJumper.TryJump(destination.Center, destination);
-                }
-
-                if (Find.CurrentMap != destination)
-                {
-                    request = null;
-                    return;
-                }
+                if (destination.Disposed || !pending.MatchesDestination(destination.Tile.tileId, destination.uniqueID))
+                    continue;
 
                 // CT can create the map replica before applying its pawn snapshots.
-                var arrived = destination.mapPawns.AllPawnsSpawned
-                    .Where(pawn => Array.BinarySearch(pending.Pawns, pawn.thingIDNumber) >= 0)
-                    .OrderBy(pawn => pawn.thingIDNumber).ToArray();
-
-                if (pending.Pawns.SequenceEqual(arrived.Select(pawn => pawn.thingIDNumber)))
+                var arrived = ArrivedGroup(pending.Pawns, destination.mapPawns.AllPawnsSpawned);
+                if (arrived != null)
                 {
                     request = null;
                     foreach (Pawn pawn in arrived)
@@ -257,7 +291,8 @@ namespace MPCompat_WalkTheWorld
                         if (OnEdge(pawn))
                             edgeLatch.Add(pawn);
                     }
-                    CameraJumper.TryJumpAndSelect(arrived[0]);
+                    if (pending.FollowView)
+                        CameraJumper.TryJumpAndSelect(arrived.FirstOrDefault(p => p.RaceProps?.Humanlike == true) ?? arrived[0]);
                     if (pending.Intent is TravelIntent.Attack or TravelIntent.AttackFriendly)
                     {
                         ShowHint(Text("After winning the raid, reform the caravan to take your group and loot.",
@@ -265,22 +300,56 @@ namespace MPCompat_WalkTheWorld
                     }
                     return;
                 }
+
+                // Open a preview only for a host-confirmed map. An uncertain reply
+                // needs the complete observed party before anything changes on screen.
+                if (pending.Status == ActionStatus.Completed && pending.FollowView && pending.FocusedMap == null)
+                {
+                    pending.Focus(destination);
+                    if (current != destination)
+                        CameraJumper.TryJump(destination.Center, destination);
+                    break;
+                }
             }
 
             if (now >= pending.Deadline)
-                FinishWithFailure(Text("Travel completed, but the destination group is still unavailable.",
+                FinishWithoutReplica(pending, Text("Travel completed, but the destination group is still unavailable.",
                     "Le déplacement est terminé, mais le groupe à destination n’est pas encore disponible."));
+        }
+
+        internal static Pawn[] ArrivedGroup(int[] expected, IEnumerable<Pawn> spawned)
+        {
+            Pawn[] arrived = spawned.Where(pawn => Array.BinarySearch(expected, pawn.thingIDNumber) >= 0)
+                .OrderBy(pawn => pawn.thingIDNumber).ToArray();
+            return expected.SequenceEqual(arrived.Select(pawn => pawn.thingIDNumber)) ? arrived : null;
+        }
+
+        // The host has verified the full manifest. The guest only submitted the selected
+        // colonists, so allow up to one additional animal per rider on that exact caravan.
+        internal static bool MatchesTrade(int[] selected, List<Pawn> members)
+        {
+            if (members.Count < selected.Length || members.Count > selected.Length * 2) return false;
+            var missing = new HashSet<int>(selected);
+            var seen = new HashSet<int>();
+            foreach (var member in members)
+            {
+                if (member == null || !seen.Add(member.thingIDNumber)) return false;
+                if (!missing.Remove(member.thingIDNumber) && member.RaceProps?.Animal != true) return false;
+            }
+            return missing.Count == 0;
         }
 
         private static void UpdateTrade(TravelRequest pending, float now)
         {
-            Caravan caravan = Find.WorldObjects.AllWorldObjects.OfType<Caravan>()
-                .FirstOrDefault(candidate => candidate.ID == pending.Destination && candidate.Tile.tileId == pending.TargetTileId);
-            if (caravan != null && pending.Pawns.SequenceEqual(
-                caravan.PawnsListForReading.Select(pawn => pawn.thingIDNumber).OrderBy(id => id)))
+            var caravans = Find.WorldObjects.AllWorldObjects.OfType<Caravan>()
+                .Where(candidate => pending.MatchesDestination(candidate.Tile.tileId, candidate.ID) &&
+                    MatchesTrade(pending.Pawns, candidate.PawnsListForReading))
+                .Take(2).ToArray();
+            if (caravans.Length == 1)
             {
                 request = null;
-                CameraJumper.TryJumpAndSelect(caravan);
+                if (pending.FollowView)
+                    CameraJumper.TryJumpAndSelect(caravans[0]);
                 ShowHint(Text("Use the caravan’s Trade command at the settlement.",
                     "Utilisez la commande Commercer de la caravane dans la colonie."));
                 return;
@@ -288,9 +357,23 @@ namespace MPCompat_WalkTheWorld
 
             if (now >= pending.Deadline)
             {
-                FinishWithFailure(CheckCaravan(pending, Text("The caravan was formed, but it is still unavailable here.",
-                    "La caravane a été formée, mais elle n’est pas encore disponible ici.")));
+                FinishWithoutReplica(pending, Text("The caravan was formed, but it is still unavailable here.",
+                    "La caravane a été formée, mais elle n’est pas encore disponible ici."));
             }
+        }
+
+        private static void FinishWithoutReplica(TravelRequest pending, string confirmedMessage)
+        {
+            if (pending.Status == ActionStatus.Completed)
+            {
+                FinishWithFailure(CheckCaravan(pending, confirmedMessage));
+                return;
+            }
+
+            string reason = string.IsNullOrWhiteSpace(pending.Reason) ?
+                Text("The host did not confirm travel.", "L’hôte n’a pas confirmé le déplacement.") : pending.Reason;
+            FinishWithFailure(reason + " " + Text("Check the party and world map before trying again.",
+                "Vérifiez le groupe et la carte du monde avant de réessayer."));
         }
 
         private static string CheckCaravan(TravelRequest pending, string message) =>
@@ -315,6 +398,14 @@ namespace MPCompat_WalkTheWorld
                 "Visite indisponible. Vérifiez l’alliance, le chargement de la colonie et le délai d’entrée."),
             -15 => Text("Put down carried items or pawns before walking out.",
                 "Déposez les objets ou les personnages portés avant de partir."),
+            -20 => Text("The caravan moved or its members changed. Select it again on the world map.",
+                "La caravane a bougé ou sa composition a changé. Sélectionnez-la à nouveau sur la carte du monde."),
+            -19 => Text("ColonyTogether delays entry here. Wait for the map to resume or use a regular caravan.",
+                "ColonyTogether diffère cette arrivée. Attendez la reprise ou utilisez une caravane classique."),
+            -18 => Text("The destination is frozen. Wait for it to resume before leaving.",
+                "La carte de destination est gelée. Attendez sa reprise avant de partir."),
+            -17 => Text("The mount is unavailable or changed. Check the rider and mount before travelling.",
+                "La monture a changé ou est indisponible. Vérifiez le cavalier et sa monture avant de partir."),
             -16 => Text("The group is still in a caravan. Check its route on the world map before trying again.",
                 "Le groupe est encore en caravane. Vérifiez son trajet sur la carte du monde avant de réessayer."),
             -7 or -12 => Text("Travel may have started. Check the party and world map before trying again.",

@@ -84,9 +84,10 @@ internal static class SettlementTravel
         };
     }
 
-    internal static int Visit(PlanetTile tile, Pawn[] pawns, Faction faction, int slot,
+    internal static int Visit(PlanetTile tile, MountedParty party, Faction faction, int slot,
         TravelIntent intent, int settlementId, int factionId, Func<int> recheck)
     {
+        Pawn[] pawns = party.Riders; // Only selected colonists can negotiate.
         Settlement settlement = Resolve(tile);
         if (settlement == null) return -9;
         int denied = Check(Describe(settlement, pawns), intent, settlementId, factionId);
@@ -101,11 +102,11 @@ internal static class SettlementTravel
         try
         {
             // One adjacent step. A valid destination would auto-execute the first world menu choice.
-            Caravan caravan = CaravanExitMapUtility.ExitMapAndCreateCaravan(pawns, faction, tile,
+            Caravan caravan = CaravanExitMapUtility.ExitMapAndCreateCaravan(party.Members, faction, tile,
                 tile, PlanetTile.Invalid, sendMessage: false);
             if (caravan == null || !caravan.Spawned || caravan.Faction != faction || caravan.Tile != tile ||
-                caravan.pather.Moving || caravan.PawnsListForReading.Count != pawns.Length ||
-                !pawns.All(caravan.PawnsListForReading.Contains) || Resolve(tile, caravan) != settlement ||
+                caravan.pather.Moving || caravan.PawnsListForReading.Count != party.Members.Length ||
+                !party.Members.All(caravan.PawnsListForReading.Contains) || Resolve(tile, caravan) != settlement ||
                 Check(Describe(settlement, pawns), intent, settlementId, factionId) != 0) return -12;
 
             // Let the guest invoke CT's native trade command on the replicated caravan.
@@ -115,9 +116,9 @@ internal static class SettlementTravel
                     (bool)CaravanArrivalAction_Trade.CanTradeWith(caravan, settlement) ? caravan.ID : -12;
 
             if (!(bool)CaravanArrivalAction_AttackSettlement.CanAttack(caravan, settlement)) return -12;
-            attackNow(caravan, settlement);
+            party.Enter(() => attackNow(caravan, settlement));
             Map map = settlement.Map;
-            return map != null && map.Parent == settlement && pawns.All(p => p.Spawned && p.Map == map)
+            return map != null && map.Parent == settlement && party.Arrived(map, faction)
                 ? map.uniqueID : -12;
         }
         catch (Exception ex)

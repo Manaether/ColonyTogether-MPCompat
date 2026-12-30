@@ -44,11 +44,34 @@ foreach (string prop in new[]{"Available","InSession","IsHost"})
     Stub(AccessTools.PropertyGetter(typeof(Multiplayer),prop),nameof(Stubs.Flag));
 Stub(AccessTools.PropertyGetter(typeof(Multiplayer),"HostApiVersion"),nameof(Stubs.Version));
 Stub(AccessTools.Method(typeof(Multiplayer),"RegisterAction",new[]{typeof(Type),typeof(string),typeof(int),typeof(ActionPolicy)}),nameof(Stubs.Register));
+Stub(AccessTools.Method(typeof(Multiplayer),"RegisterLocalMethod",new[]{typeof(Type),typeof(string)}),nameof(Stubs.Accept));
 Stub(AccessTools.Method(typeof(Multiplayer),"RegisterWindowRule"),nameof(Stubs.Accept));
 Stub(AccessTools.Method(typeof(Multiplayer),"RegisterCompatibilityFor"),nameof(Stubs.Accept));
 Stub(AccessTools.Method(typeof(Multiplayer),"RequestAction"),nameof(Stubs.Send));
 Stub(AccessTools.Method(typeof(Log),"Message",new[]{typeof(string)}),nameof(Stubs.Log));
 Stub(AccessTools.Method(typeof(Log),"Error",new[]{typeof(string)}),nameof(Stubs.Log));
+var giddyFile=Path.Combine(ws,"3674332861/1.7/Assemblies/GiddyUpCore.dll");
+bool withGiddy=File.Exists(giddyFile) && !args.Contains("--without-giddy");
+HashSet<int> mounted=null;
+Action<Pawn,string,Pawn> Link=null;
+if(withGiddy)
+{
+    var gu=Assembly.LoadFrom(giddyFile);
+    var storageType=gu.GetType("GiddyUp.ExtendedDataStorage",true);
+    var storage=RuntimeHelpers.GetUninitializedObject(storageType);
+    AccessTools.PropertySetter(storageType,"Singleton").Invoke(null,new[]{storage});
+    var field=AccessTools.Field(storageType,"_extendedPawnDataStore");
+    var records=(System.Collections.IDictionary)Activator.CreateInstance(field.FieldType);
+    field.SetValue(storage,records);
+    mounted=(HashSet<int>)AccessTools.Field(storageType,"isMounted").GetValue(null);
+    var recordType=gu.GetType("GiddyUp.ExtendedPawnData",true);
+    Link=(subject,name,value)=>
+    {
+        if(!records.Contains(subject.thingIDNumber))records.Add(subject.thingIDNumber,Activator.CreateInstance(recordType));
+        AccessTools.PropertySetter(recordType,name).Invoke(records[subject.thingIDNumber],new object[]{value});
+    };
+    Stub(AccessTools.Method(gu.GetType("GiddyUp.MountUtility",true),"GoMount"),nameof(Stubs.Remount));
+}
 RuntimeHelpers.RunClassConstructor(typeof(Startup).TypeHandle);
 var detector = AccessTools.DeclaredMethod(native,"GetLeavingPawn",Type.EmptyTypes);
 bool Hooked(MethodInfo m) => Harmony.GetPatchInfo(m)?.Prefixes.Any(p=>p.owner==Startup.Id)==true;
@@ -58,6 +81,8 @@ Check(Harmony.GetPatchInfo(AccessTools.Method(typeof(UIRoot_Play),"UIRootUpdate"
     "installed real play UI hook outside simulation");
 Check(Startup.NativeTick(),"single player keeps original travel");
 Stubs.Session=true;
+EdgeChecks.Run(Check);
+ArrivalChecks.Run(Check);
 Check(!Startup.NativeTick(),"server and client never use server screen selection");
 if (Hooked(detector))
     Check(detector.Invoke(RuntimeHelpers.GetUninitializedObject(native),null)==null, "fallback stops original detection without consulting server selection");
@@ -268,10 +293,171 @@ Check(Allied()==29 && Stubs.Exits==exits+1 && Stubs.Here==home,"enter the loaded
 Check(Allied()==-1 && Stubs.Exits==exits+1,"replay cannot move visitors twice");
 Stubs.Here=origin; Stubs.Defer=true;
 Check(Allied()==-16 && Stubs.Exits==exits+2 && Stubs.Here==null,"deferred CT arrival leaves one intact caravan without retry");
+// Walk This Tile uses the native VisitCell parent without assigning a faction.
+var visitType=wt.GetType("WalkTheWorld.VisitCell",true);
+var camp=(Camp)RuntimeHelpers.GetUninitializedObject(visitType);
+AccessTools.Field(typeof(WorldObject),"tile").SetValue(camp,(PlanetTile)47);
+camp.def=new WorldObjectDef{defName="ExplorationTile",worldObjectClass=visitType,canBePlayerHome=false};
+origin.info.parent=camp;
+origin.uniqueID=84;
+Stubs.Here=Stubs.Battle=origin;
+Stubs.Unowned=true; Stubs.Defer=false;
+int beforeTile=Stubs.Exits;
+Check(Travel()==77 && Stubs.Exits==beforeTile+1 && camp.Faction==null,"walk out of a neutral Walk This Tile map without claiming it");
+Check(Travel()==-1 && Stubs.Exits==beforeTile+1,"cannot repeat departure from Walk This Tile");
+Stubs.Here=origin;
+Check(Visit(TravelIntent.AttackFriendly)==-13 && Visit(TravelIntent.VisitAlly)==-13,"neutral exploration does not authorize settlement actions");
+Stubs.Foreign=true;
+Check(Travel()==-2,"cannot take another player's pawn from an exploration map");
+Stubs.Foreign=false; Stubs.Occupied=true;
+Check(Travel()==-4,"normal destination checks apply to Walk This Tile");
+Stubs.Occupied=false;
+Check(Travel(47)==-3,"exploration departure still requires the correct edge");
+origin.uniqueID=29;
+Check(Travel()==-13,"registered maps are not neutral exploration");
+site.GetType().GetField("Retired").SetValue(site,true);
+Check(Travel()==-13,"retired colony sites cannot become exploration exits");
+site.GetType().GetField("Retired").SetValue(site,false);
+origin.uniqueID=84;
+camp.def.defName="Camp";
+Check(Travel()==-13,"ordinary camps cannot use the exploration exit");
+camp.def.defName="ExplorationTile";
+var ordinary=(Camp)RuntimeHelpers.GetUninitializedObject(typeof(Camp));
+ordinary.def=camp.def; origin.info.parent=ordinary;
+Check(Travel()==-13,"the exploration def alone is insufficient");
+origin.info.parent=camp; Stubs.Battle=home;
+Check(Travel()==-13,"stale exploration parent rejected");
+Stubs.Battle=origin;
+Stubs.OnRecheck=()=>AccessTools.Field(typeof(WorldObject),"factionInt").SetValue(camp,Stubs.Town.Faction);
+Check(Travel()==-13 && Stubs.Exits==beforeTile+1,"a faction claiming the map before exit cancels travel");
+origin.info.parent=Stubs.Town; origin.uniqueID=33;
+Stubs.Battle=home; Stubs.Unowned=false;
+WorldChecks.Run(Check,h,wt,camp,origin);
+Stubs.Here=origin;Stubs.Battle=home;Stubs.Unowned=false;
+if(!withGiddy){Console.WriteLine($"PASS {count} isolated walk checks without Giddy-Up.");return;}
+// A real Giddy-Up storage record and mounted cache. The RPC contains only the two riders.
+Stubs.Defer=false;
+Stubs.Here=origin;
+var rider=Stubs.Pawns[0];
+var other=Stubs.Pawns[1];
+var animal=Stubs.NewPawn(33);
+animal.def.race=new RaceProperties{intelligence=Intelligence.Animal};
+Property(typeof(RaceProperties),"Animal",nameof(Stubs.Animal));
+var roster=new List<Pawn>(Stubs.Pawns){animal};
+AccessTools.Field(typeof(MapPawns),"pawnsSpawned").SetValue(origin.mapPawns,roster);
+Link(rider,"ReservedMount",animal);
+Check(Allied()==29 && Stubs.LastParty.SequenceEqual(Stubs.Pawns),"a reservation alone never takes a mount");
+Stubs.Here=origin;
+Link(rider,"Mount",animal);
+Link(animal,"Rider",rider);
+mounted.Add(11);
+Stubs.AfterExit=()=>{mounted.Remove(11);Link(rider,"Mount",null);Link(animal,"Rider",null);};
+Check(Allied()==29 && Stubs.LastParty.SequenceEqual(roster),"a mounted colonist brings the animal through allied entry without selecting it");
+Check(Stubs.Remounts.Count==1 && Stubs.Remounts[0]==(rider,animal),"same rider remounts the exact animal after arrival");
+Stubs.Here=origin;
+Stubs.AfterExit=null;
+Link(rider,"Mount",animal);Link(animal,"Rider",rider);mounted.Add(11);
+int before=Stubs.Exits;
+Stubs.ForeignMount=true;
+Check(Travel()==-2 && Stubs.Exits==before,"foreign mount blocks the whole departure");
+Stubs.ForeignMount=false;
+var healthState=AccessTools.GetDeclaredFields(typeof(Pawn_HealthTracker)).Single(f=>f.FieldType.Name=="PawnHealthState");
+healthState.SetValue(animal.health,Enum.Parse(healthState.FieldType,"Down"));
+Check(Travel()==-17 && Stubs.Exits==before,"a downed mount prevents departure");
+healthState.SetValue(animal.health,Enum.Parse(healthState.FieldType,"Mobile"));
+Stubs.RefuseAnimal=true;
+Check(Travel()==-2 && Stubs.Exits==before,"CT control veto on mount blocks both travellers");
+Stubs.RefuseAnimal=false;
+Link(animal,"Rider",other);
+Check(Travel()==-17 && Stubs.Exits==before,"stale reverse rider link blocks travel");
+Link(animal,"Rider",rider);
+Stubs.OnRecheck=()=>mounted.Clear();
+Check(Travel()==-17 && Stubs.Exits==before,"dismount during target validation leaves everyone at origin");
+mounted.Add(11);
+Stubs.NoEntry=true;
+Check(Travel()==-6 && Stubs.Exits==before,"missing arrival space keeps mount and rider together");
+Stubs.NoEntry=false;
+Stubs.Defer=true;
+Check(Allied()==-16 && Stubs.LastParty.SequenceEqual(roster) && Stubs.Remounts.Count==1,"held caravan contains the mount and does not remount prematurely");
+Stubs.Here=origin;
+Stubs.Defer=false;
+Stubs.AfterExit=()=>{mounted.Clear();Link(rider,"Mount",null);Link(animal,"Rider",null);};
+Check(Travel()==77 && Stubs.LastParty.SequenceEqual(roster) && Stubs.Remounts.Count==2,"ordinary edge travel moves and remounts a mixed party");
+Stubs.Here=origin;
+var second=Stubs.NewPawn(44);
+second.def.race=animal.def.race;
+roster.Add(second);
+void MountPair()
+{
+    mounted.UnionWith(new[]{11,22});
+    Link(rider,"Mount",animal); Link(animal,"Rider",rider);
+    Link(other,"Mount",second); Link(second,"Rider",other);
+}
+MountPair();
+var party=MountedParty.Capture(Stubs.Pawns.ToArray(),origin);
+var hook=AccessTools.Method(typeof(MountedParty),"UseNativeMounts");
+bool NativeMounts(List<Pawn> list)=>(bool)hook.Invoke(null,new object[]{list});
+party.Enter(()=>Check(!NativeMounts(roster) && NativeMounts(Stubs.Pawns),
+    "suppress historical reservations only for the exact party entering now"));
+Check(NativeMounts(roster),"Giddy-Up keeps its normal behavior for unrelated caravans");
+// Native Giddy-Up caravan entry auto-mounts reservations. An animal still at home must never be selected.
+var travelling=new List<Pawn>{rider,other,animal};
+Link(rider,"ReservedMount",animal); Link(other,"ReservedMount",second);
+Link(animal,"Rider",null);
+object[] captured={travelling};
+MountedParty.EnterCaravan(travelling.ToArray(),()=>
+{
+    Check(hook.Invoke(null,captured) is true && ((List<Pawn>)captured[0]).SequenceEqual(new[]{rider}) &&
+        travelling.Count==3,"Walk This Tile only remounts a reserved animal that actually arrived");
+    Check(NativeMounts(roster),"a nested unrelated caravan retains its own Giddy-Up behavior");
+});
+object[] ordinaryEntry={travelling};
+Check(hook.Invoke(null,ordinaryEntry) is true && ReferenceEquals(ordinaryEntry[0],travelling),
+    "normal caravan entry is restored outside Walk This Tile");
+MountPair();
+Stubs.AfterExit=()=>{
+    mounted.Clear();Link(rider,"Mount",null);Link(animal,"Rider",null);
+    Link(other,"Mount",null);Link(second,"Rider",null);
+};
+Check(Travel()==77 && Stubs.LastParty.SequenceEqual(roster) && Stubs.Remounts.TakeLast(2).SequenceEqual(new[]{(rider,animal),(other,second)}),
+    "two riders keep distinct mounts in one crossing");
+AccessTools.Field(typeof(WorldObject),"factionInt").SetValue(camp,null);
+origin.info.parent=camp; origin.uniqueID=84;
+Stubs.Here=Stubs.Battle=origin; Stubs.Unowned=true;
+MountPair();
+int remountCount=Stubs.Remounts.Count;
+Check(Travel()==77 && Stubs.LastParty.SequenceEqual(roster) && Stubs.Remounts.Count==remountCount+2 &&
+    Stubs.Remounts.TakeLast(2).SequenceEqual(new[]{(rider,animal),(other,second)}) && camp.Faction==null,
+    "both riders leave Walk This Tile with their original mounts and no change of ownership");
+origin.info.parent=Stubs.Town; origin.uniqueID=33; Stubs.Unowned=false;
+Stubs.Here=origin;
+MountPair();
+Stubs.Battle=null;Stubs.RefuseNative=false;Stubs.Town.Faction.def.isPlayer=false;
+Stubs.Hostile=false;
+int mountedCount=Stubs.Remounts.Count;
+Check(Visit(TravelIntent.Trade)==82 && Stubs.LastParty.SequenceEqual(roster) && Stubs.Remounts.Count==mountedCount,
+    "trading caravan keeps the animals without trying to ride them off-map");
+Check(EdgeUI.MatchesTrade(ids,roster) && EdgeUI.MatchesTrade(ids,Stubs.Pawns) &&
+    !EdgeUI.MatchesTrade(ids,new(){rider,animal}) && !EdgeUI.MatchesTrade(ids,new(){rider,other,Stubs.NewPawn(46)}) &&
+    !EdgeUI.MatchesTrade(ids,new(){rider,other,animal,animal}),"guest identifies mounted trade caravan but rejects wrong or duplicate passengers");
+Stubs.Here=origin;
+MountPair();
+Stubs.Hostile=true;
+Check(Visit(TravelIntent.Attack)==88 && Stubs.LastParty.SequenceEqual(roster) &&
+    Stubs.Remounts.Count==mountedCount+2,"both mounts travel on a settlement attack");
 Console.WriteLine($"PASS {count} isolated walk checks. No live map or network session.");
 
 public static class Stubs
 {
+    internal static Pawn[] LastParty;
+    internal static bool ForeignMount, RefuseAnimal;
+    internal static Action AfterExit;
+    internal static readonly List<(Pawn,Pawn)> Remounts=new();
+    public static bool Remount(Pawn __0,Pawn __1,object __2)
+    {
+        if(__2.ToString()!="Instant" || Here==null)throw new Exception("invalid remount");
+        Remounts.Add((__0,__1));return false;
+    }
     internal static Settlement Town;
     internal static WorldObjectsHolder World;
     internal static Map Battle;
@@ -315,14 +501,18 @@ public static class Stubs
     internal static bool Unowned, Foreign, Denied, Occupied, Revoke, NoEntry;
     internal static int Generations, Exits, Entries;
     private static Map target;
+    internal static Map NewExploration;
     private static readonly Faction faction = NewFaction();
     private static readonly FakeRules data = new();
     public class FakeRules { public bool Active => true; }
     internal static readonly List<Pawn> Pawns = new(){ NewPawn(11),NewPawn(22) };
-    private static Pawn NewPawn(int id)
+    internal static Pawn NewPawn(int id)
     {
         var pawn=(Pawn)RuntimeHelpers.GetUninitializedObject(typeof(Pawn));
         pawn.thingIDNumber=id;
+        pawn.health=(Pawn_HealthTracker)RuntimeHelpers.GetUninitializedObject(typeof(Pawn_HealthTracker));
+        var state=AccessTools.GetDeclaredFields(typeof(Pawn_HealthTracker)).Single(f=>f.FieldType.Name=="PawnHealthState");
+        state.SetValue(pawn.health,Enum.Parse(state.FieldType,"Mobile"));
         pawn.def=new ThingDef { defName="ProbePawn" };
         return pawn;
     }
@@ -338,12 +528,13 @@ public static class Stubs
             new object[]{7,"probe",0,false,false,true,2},null)};
         return false;
     }
+    public static bool Animal(RaceProperties __instance,ref bool __result){__result=__instance.intelligence==Intelligence.Animal;return false;}
     public static bool Spawned(ref bool __result){__result=true;return false;}
     public static bool MapOf(ref Map __result){__result=Here;return false;}
     public static bool FactionOf(ref Faction __result){__result=faction;return false;}
     public static bool PlayerFaction(ref Faction __result){__result=faction;return false;}
-    public static bool Permission(ref string __result){__result=Denied?"veto":"";return false;}
-    public static bool Owner(object __0,ref int __result){__result=Foreign && ((Pawn)__0).thingIDNumber==22?3:2;return false;}
+    public static bool Permission(object __1,ref string __result){__result=Denied||(RefuseAnimal && ((Pawn)__1).thingIDNumber==33)?"veto":"";return false;}
+    public static bool Owner(object __0,ref int __result){__result=(Foreign && ((Pawn)__0).thingIDNumber==22)||(ForeignMount && ((Pawn)__0).thingIDNumber==33)?3:2;return false;}
     public static bool Scope(ref IDisposable __result){__result=null;return false;}
     public static bool Cargo(ref List<Thing> __result){__result=new();return false;}
     private static Action NextCheck;
@@ -354,18 +545,26 @@ public static class Stubs
     public static bool Generate(ref Map __result)
     {
         Generations++;
+        if (NewExploration != null)
+        {
+            if (NewExploration.ParentFaction!=Faction.OfPlayer) throw new Exception("wrong exploration owner");
+            World.AllWorldObjects.Add(NewExploration.Parent);
+            Battle=__result=NewExploration;
+            return false;
+        }
         target=(Map)RuntimeHelpers.GetUninitializedObject(typeof(Map));
-        target.uniqueID=77;
+        target.info=new MapInfo();target.uniqueID=77;
         __result=target;Denied=Revoke;return false;
     }
-    public static bool Arrivals(ref Dictionary<Pawn,IntVec3> __result)
+    public static bool Arrivals(Pawn[] __2,ref Dictionary<Pawn,IntVec3> __result)
     {
-        __result=NoEntry?null:Pawns.ToDictionary(p=>p,p=>new IntVec3(p.thingIDNumber,0,1));return false;
+        __result=NoEntry?null:__2.ToDictionary(p=>p,p=>new IntVec3(p.thingIDNumber,0,1));return false;
     }
     public static bool SkipIcon()=>false;
     public static bool Exit(IEnumerable<Pawn> __0,PlanetTile __2,PlanetTile __3,PlanetTile __4,ref Caravan __result)
     {
-        if (__4.Valid || !__0.SequenceEqual(Pawns)) throw new Exception("unexpected automatic path or passengers");
+        LastParty=__0.ToArray(); AfterExit?.Invoke();
+        if (__4.Valid || !LastParty.Take(Pawns.Count).SequenceEqual(Pawns)) throw new Exception("unexpected automatic path or passengers");
         Exits++;
         var caravan=(Caravan)RuntimeHelpers.GetUninitializedObject(typeof(Caravan));
         var contents=new ThingOwner<Pawn>(caravan);
@@ -374,7 +573,7 @@ public static class Stubs
         AccessTools.Field(typeof(WorldObject),"factionInt").SetValue(caravan,faction);
         if (Town!=null)
         {
-            if (__2.tileId!=48 || __3!=__2) throw new Exception("unexpected placement");
+            if (__2.tileId!=(Here?.Parent is Camp ? 47 : 48) || __3!=__2) throw new Exception("unexpected placement");
             caravan.ID=82; caravan.pather=(Caravan_PathFollower)RuntimeHelpers.GetUninitializedObject(typeof(Caravan_PathFollower));
             AccessTools.Field(typeof(WorldObject),"tile").SetValue(caravan,__2);
             Here=null;
@@ -383,7 +582,7 @@ public static class Stubs
     }
     public static bool Enter(Map __1,Func<Pawn,IntVec3> __2)
     {
-        if ((__1!=target && __1!=Battle) || Pawns.Select(__2).Distinct().Count()!=2) throw new Exception("invalid arrival");
+        if ((__1!=target && __1!=Battle) || LastParty.Select(__2).Distinct().Count()!=LastParty.Length) throw new Exception("invalid arrival");
         if (!Defer) Here=__1;Entries++;return false;
     }
     internal static bool Session, Host;
@@ -397,13 +596,14 @@ public static class Stubs
     public static bool Accept(ref string __result){__result="applied|test";return false;}
     public static bool Register(Type __0, string __1, int __2, ActionPolicy __3, ref string __result)
     {
+        if (__0==typeof(WorldCommands) && __1=="WalkTile" && __2==1 && __3==ActionPolicy.CancelNullArguments) {__result="test.tile";return false;}
         if (__0!=typeof(Startup)||__1!="Travel"||__2!=3||__3!=ActionPolicy.CancelNullArguments)
             throw new Exception("unexpected action contract");
         __result="test.edge";return false;
     }
     public static bool Send(string __0, int __1, object[] __2)
     {
-        if (__0!="test.edge"||__1!=3) throw new Exception("unexpected request");
+        if (!((__0=="test.edge" && __1==3) || (__0=="test.tile" && __1==1))) throw new Exception("unexpected request");
         Payload=__2;return false;
     }
     public static bool Log(string __0){Console.WriteLine(__0);return false;}
