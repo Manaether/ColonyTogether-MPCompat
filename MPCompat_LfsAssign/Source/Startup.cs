@@ -14,15 +14,9 @@ namespace MPCompat_LfsAssign
         private const string HarmonyId = "mpcompat.lfs.assign";
         private const string TargetPackageId = "LazyFridayStudio.UIRethemed.Assign";
 
-        private static readonly string[] PolicyKindTypes =
-        {
-            "UIRethemed.Assign.PolicyKind+ApparelKind",
-            "UIRethemed.Assign.PolicyKind+FoodKind",
-            "UIRethemed.Assign.PolicyKind+DrugKind",
-            "UIRethemed.Assign.PolicyKind+ReadingKind"
-        };
-
-        private static MethodInfo keyGetter;
+        private static MethodInfo policyGetter;
+        private static readonly Dictionary<Type, string> keys = new();
+        [ThreadStatic] private static Panel panel;
 
         static Startup()
         {
@@ -52,44 +46,68 @@ namespace MPCompat_LfsAssign
                 return;
             }
 
-            keyGetter = AccessTools.PropertyGetter(policyKindType, "Key");
-            if (keyGetter == null)
-            {
-                Log.Error("[MPCompat_LfsAssign] PolicyKind.Key getter missing; policy filters were not installed.");
-                return;
-            }
-
-            var harmony = new Harmony(HarmonyId);
-            var postfix = new HarmonyMethod(typeof(Startup), nameof(Policies_Postfix));
-            int patched = 0;
-
-            foreach (string typeName in PolicyKindTypes)
-            {
-                Type nestedType = AccessTools.TypeByName(typeName);
-                MethodInfo getter = nestedType != null ? AccessTools.PropertyGetter(nestedType, "Policies") : null;
-                if (getter == null)
-                {
-                    Log.Warning("[MPCompat_LfsAssign] Missing Policies getter on " + typeName);
-                    continue;
-                }
-
-                harmony.Patch(getter, postfix: postfix);
-                patched++;
-            }
-
-            Log.Message($"[MPCompat_LfsAssign] Installed {patched} per-colony policy list filters.");
+            InstallLists(new Harmony(HarmonyId), policyKindType);
+            Log.Message("[MPCompat_LfsAssign] Installed per-colony Assign and Manage Policies filters.");
         }
 
-        private static void Policies_Postfix(object __instance, ref IReadOnlyList<Policy> __result)
+        // Patch only the five display reads. Undo/redo, uniqueness checks and
+        // synchronisation still receive the original complete database.
+        private static void InstallLists(Harmony harmony, Type kind)
         {
-            if (__instance == null || __result == null || !PolicyBridge.IsFilteringActive)
-                return;
+            Type View(string name) => kind.Assembly.GetType("UIRethemed.Assign." + name, true);
+            policyGetter = AccessTools.PropertyGetter(kind, "Policies");
+            foreach (var name in new[] { "Apparel", "Food", "Drug", "Reading" })
+                keys[View("PolicyKind+" + name + "Kind")] = name.ToLowerInvariant();
 
-            var kind = keyGetter.Invoke(__instance, null) as string;
-            if (string.IsNullOrEmpty(kind))
-                return;
+            foreach (var (type, method) in new[] { ("AssignTable", "PolicyChoices"), ("PolicyPanel", "TrayHeight"),
+                ("PolicyPanel", "KindTray"), ("PolicyWindow", "List"), ("PolicyWindow", "First") })
+                harmony.Patch(AccessTools.DeclaredMethod(View(type), method),
+                    transpiler: new HarmonyMethod(typeof(Startup), nameof(DisplayReads)));
+            harmony.Patch(AccessTools.DeclaredMethod(View("PolicyPanel"), "Draw"),
+                prefix: new HarmonyMethod(typeof(Startup), nameof(EnterPanel)),
+                finalizer: new HarmonyMethod(typeof(Startup), nameof(LeavePanel)));
+        }
 
-            __result = PolicyBridge.FilterPolicies(__result, kind);
+        private static IEnumerable<CodeInstruction> DisplayReads(IEnumerable<CodeInstruction> instructions, MethodBase original)
+        {
+            var param = Array.FindIndex(original.GetParameters(), p => p.ParameterType == policyGetter.DeclaringType);
+            int found = 0;
+            foreach (var instruction in instructions)
+            {
+                yield return instruction;
+                if (param < 0 || !instruction.Calls(policyGetter)) continue;
+                yield return CodeInstruction.LoadArgument(param);
+                yield return CodeInstruction.Call(typeof(Startup), nameof(Display));
+                found++;
+            }
+            if (found != 1) Log.Warning("[MPCompat_LfsAssign] Unexpected policy reads in " + original.Name);
+        }
+
+        private sealed class Panel
+        {
+            internal readonly Dictionary<object, (IReadOnlyList<Policy> Source, int Count, int Colony,
+                IReadOnlyList<Policy> Rows)> Lists = new();
+        }
+
+        private static void EnterPanel(out Panel __state)
+        {
+            __state = panel;
+            panel = new Panel();
+        }
+
+        private static void LeavePanel(Panel __state) => panel = __state;
+
+        private static IReadOnlyList<Policy> Display(IReadOnlyList<Policy> source, object kind)
+        {
+            if (source == null || kind == null || !keys.TryGetValue(kind.GetType(), out string key) ||
+                !PolicyBridge.IsFilteringActive) return source;
+            int colony = PolicyBridge.Acting;
+            if (panel != null && panel.Lists.TryGetValue(kind, out var cached) &&
+                ReferenceEquals(cached.Source, source) && cached.Count == source.Count && cached.Colony == colony)
+                return cached.Rows;
+            var rows = PolicyBridge.FilterPolicies(source, key);
+            if (panel != null) panel.Lists[kind] = (source, source.Count, colony, rows);
+            return rows;
         }
     }
 }

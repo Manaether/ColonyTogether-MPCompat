@@ -20,6 +20,7 @@ object Dummy(Type type) => RuntimeHelpers.GetUninitializedObject(type);
 var sandbox = new Harmony("isolated.compat.probe");
 foreach (var key in new[] { "Available", "InSession", "IsHost" })
     sandbox.Patch(AccessTools.PropertyGetter(typeof(RimworldMultiplayer.Api.Multiplayer), key), prefix: new HarmonyMethod(AccessTools.Method(typeof(TestStub), "Offline")));
+if (args.Contains("--policies")) { PolicyMenus.Run(); return; }
 if (args.Contains("--three-colonies")) { Behavior.ThreeColonies(); return; }
 if (args.Contains("--achtung")) { Behavior.Achtung(); return; }
 var shim = Assembly.LoadFrom("MPCompat_RealisticWater/Assemblies/MPCompat_RealisticWater.dll").GetType("MPCompat_RealisticWater.Startup", true);
@@ -79,8 +80,9 @@ AccessTools.Field(river, "anyWater").SetValue(comp, true);
 Recover(10);
 Check((bool)dirty.GetValue(comp), "New wet period may recover");
 if (args.Contains("--water")) return;
-Behavior.Achtung();
+// The drag probe loads CT itself. Exercise standalone registration before CT is present.
 Behavior.Gameplay();
+Behavior.Achtung();
 var ct = Assembly.LoadFrom(Path.Combine(ws, "3825809806/Assemblies/ColonyTogether.Prototype.dll"));
 Type Lfs(string mod, string type)
 {
@@ -213,6 +215,8 @@ foreach (var dir in Directory.GetDirectories(".", "MPCompat_*"))
                 {
                     if (Path.GetFileName(dir) != "MPCompat_RunAndGunFeedback" || Path.GetFileName(file) != "Startup.cs" || !NativeToggle(req))
                         throw new Exception("Unresolved action at " + location);
+                    var v12 = Path.Combine(ws, "3825809806/Compat/Api/Assemblies/RimworldMultiplayer.Api.v12.dll");
+                    if (File.Exists(v12)) Assembly.LoadFrom(v12);
                     var official = Assembly.LoadFrom(Path.Combine(ws, "3825809806/Compat/RunAndGunMultiplayer/Assemblies/RunAndGunMultiplayer.dll"))
                         .GetType("RunAndGunMultiplayer.Startup", true);
                     var feedback = Mod("RunAndGunFeedback", "Startup");
@@ -236,15 +240,24 @@ foreach (var dir in Directory.GetDirectories(".", "MPCompat_*"))
                     continue;
                 }
                 int i = helper.ParameterList.Parameters.IndexOf(parameter);
-                var calls = inv.Where(m => m.Expression.ToString() == helper.Identifier.Text).ToArray();
-                if (calls.Length == 0) throw new Exception(id);
+                // A helper such as EdgeUI.RequestCaravan can be called from a
+                // sibling class that owns both the action ID and its registration.
+                var helperOwner = helper.Ancestors().OfType<ClassDeclarationSyntax>().First().Identifier.Text;
+                var qualified = helperOwner + "." + helper.Identifier.Text;
+                var calls = Directory.GetFiles(dir + "/Source", "*.cs")
+                    .SelectMany(path => (path == file ? root : CSharpSyntaxTree.ParseText(File.ReadAllText(path)).GetRoot())
+                        .DescendantNodes().OfType<InvocationExpressionSyntax>()
+                        .Where(m => m.Expression.ToString() == qualified || (path == file && m.Expression.ToString() == helper.Identifier.Text)))
+                    .ToArray();
+                if (calls.Length == 0) throw new Exception("No caller of " + qualified + " at " + location);
                 foreach (var use in calls)
                 {
                     string actual = use.ArgumentList.Arguments[i].Expression.ToString();
-                    var reg = inv.Single(m => m.Expression.ToString() == "Multiplayer.RegisterAction" && m.Parent is AssignmentExpressionSyntax a && a.Left.ToString() == actual);
+                    var callerRoot = use.SyntaxTree.GetRoot();
+                    var reg = callerRoot.DescendantNodes().OfType<InvocationExpressionSyntax>().Single(m => m.Expression.ToString() == "Multiplayer.RegisterAction" && m.Parent is AssignmentExpressionSyntax a && a.Left.ToString() == actual);
                     var parts = reg.ArgumentList.Arguments;
                     var handler = ((InvocationExpressionSyntax)parts[1].Expression).ArgumentList.Arguments[0].Expression.ToString();
-                    var declaration = root.DescendantNodes().OfType<MethodDeclarationSyntax>().Single(m => m.Identifier.Text == handler);
+                    var declaration = callerRoot.DescendantNodes().OfType<MethodDeclarationSyntax>().Single(m => m.Identifier.Text == handler);
                     if (declaration.ParameterList.Parameters.Count != payload.Initializer.Expressions.Count || parts[2].Expression.ToString() != args1[1].Expression.ToString()) throw new Exception(handler);
                     deferred++;
                 }

@@ -18,21 +18,21 @@
     "colonyTogether": {
       "packageId": "Rimworld.Multiplayer",
       "workshop": "3825809806",
-      "version": "0.63",
+      "version": "0.64",
       "files": [
         {
           "path": "Assemblies/ColonyTogether.Prototype.dll",
-          "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
-          "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+          "sha256": "0bfecca47dacfd41d7c1840cd866c63be99b570330b709580b59c4eb7df95ebc",
+          "assemblyMvid": "756c567e-e714-4b13-820a-276642c1c53f"
         },
         {
-          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
-          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
-          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v12.dll",
+          "sha256": "1c2e4a092329c51b8a0e8cb87a8684aee3bd8de5fe65e6f2461d9c8106f11ec8",
+          "assemblyMvid": "67777728-c9ce-437e-958a-817bda76b98a"
         }
       ]
     },
-    "multiplayerApi": 11,
+    "multiplayerApi": 12,
     "targets": [
       {
         "packageId": "Aoba.DeadManSwitch.Core",
@@ -41,8 +41,8 @@
         "files": [
           {
             "path": "1.7/Assemblies/DMS.dll",
-            "sha256": "7359b95120b3121474ce6a9650c3ba06111621b568e12ffa58aebd159d3690a4",
-            "assemblyMvid": "2794dc81-c4b4-430e-bb22-820c505f3290"
+            "sha256": "46f970390da52c64e155aa5216b689663d9fb6a0f38c13332ad9af83a3a357cb",
+            "assemblyMvid": "b3d6accb-85ac-4ce3-a95c-5a6645d33e31"
           }
         ]
       },
@@ -52,8 +52,8 @@
         "files": [
           {
             "path": "1.7/Assemblies/Exosuit.dll",
-            "sha256": "713778c9cc14e2375f212ff49d5869ed9dffd2072281eca470cc28b2ba69e6a0",
-            "assemblyMvid": "8ed2283d-60f6-404c-bba5-6a3a0b539e36"
+            "sha256": "ea15f88b8a5f7d367427f78eb783bf1c18192674e301c52165626950b5fef7db",
+            "assemblyMvid": "b107cfe2-cbaa-4fcc-99f0-49759f186149"
           }
         ]
       },
@@ -63,15 +63,84 @@
         "files": [
           {
             "path": "1.7/Assemblies/Fortified.dll",
-            "sha256": "fa80edca41004e20a17c28f88e2d6252641881446ea311776887e6dfbf86b750",
-            "assemblyMvid": "564f5236-f58a-4035-85d5-5560a8791cdc"
+            "sha256": "2ac5e7bc21b3b1066d8f094b60c6a5d0b0eb376dc2a586e64f6d51b88d270cba",
+            "assemblyMvid": "15d1f3fe-1c2f-4bea-a4fd-ff61fc5a32b3"
           }
         ]
       }
     ],
     "offline": "passed",
     "live": "pending",
-    "note": "Shared tests/Gameplay.cs checks DMS, Exosuit and Fortified. Optional expansions are unverified."
+    "note": "Shared gameplay checks passed for the installed DMS, Exosuit and Fortified pair, including paint guards and 68 handled / 12 excluded bridge entries. Optional expansions unverified."
   },
-  "compatibilityHistory": []
+  "compatibilityHistory": [
+    {
+      "patchVersion": "1.0.2",
+      "patchFiles": [
+        {
+          "path": "Assemblies/MPCompat_DeadManSwitch.dll",
+          "sha256": "7b07f1f590a23ba45b5c2b2363028c3f035e631a172122cdb560e71d4fe977f4",
+          "assemblyMvid": "b202508b-654a-4639-9103-5d24bfc569b5"
+        }
+      ],
+      "rimworld": "1.7.5041 rev1065",
+      "colonyTogether": {
+        "packageId": "Rimworld.Multiplayer",
+        "workshop": "3825809806",
+        "version": "0.63",
+        "files": [
+          {
+            "path": "Assemblies/ColonyTogether.Prototype.dll",
+            "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+            "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+          },
+          {
+            "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+            "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+            "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+          }
+        ]
+      },
+      "multiplayerApi": 11,
+      "targets": [
+        {
+          "packageId": "Aoba.DeadManSwitch.Core",
+          "workshop": "3819799478",
+          "version": "2.0.5",
+          "files": [
+            {
+              "path": "1.7/Assemblies/DMS.dll",
+              "sha256": "7359b95120b3121474ce6a9650c3ba06111621b568e12ffa58aebd159d3690a4",
+              "assemblyMvid": "2794dc81-c4b4-430e-bb22-820c505f3290"
+            }
+          ]
+        },
+        {
+          "packageId": "Aoba.Exosuit.Framework",
+          "workshop": "3352894993",
+          "files": [
+            {
+              "path": "1.7/Assemblies/Exosuit.dll",
+              "sha256": "713778c9cc14e2375f212ff49d5869ed9dffd2072281eca470cc28b2ba69e6a0",
+              "assemblyMvid": "8ed2283d-60f6-404c-bba5-6a3a0b539e36"
+            }
+          ]
+        },
+        {
+          "packageId": "AOBA.Framework",
+          "workshop": "3498575851",
+          "files": [
+            {
+              "path": "1.7/Assemblies/Fortified.dll",
+              "sha256": "fa80edca41004e20a17c28f88e2d6252641881446ea311776887e6dfbf86b750",
+              "assemblyMvid": "564f5236-f58a-4035-85d5-5560a8791cdc"
+            }
+          ]
+        }
+      ],
+      "offline": "passed",
+      "live": "pending",
+      "note": "Shared tests/Gameplay.cs checks DMS, Exosuit and Fortified. Optional expansions are unverified."
+    }
+  ]
 }

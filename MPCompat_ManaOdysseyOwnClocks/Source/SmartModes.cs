@@ -36,10 +36,9 @@ internal static class SmartModes
         if (smart == null) return false;
         var official = AccessTools.TypeByName("ManaOdysseyMultiplayer.SpellOrders");
         if (smart.Assembly.ManifestModule.ModuleVersionId != new Guid("ac1b0784-7fee-4083-bf50-a6ed193875d9") ||
-            mana.ManifestModule.ModuleVersionId != new Guid("ca784967-abe1-4e9d-83fb-dab8aff53e28") ||
-            official?.Assembly.ManifestModule.ModuleVersionId != new Guid("b4628a27-5ab5-4f2c-8941-7c5b196620b5") ||
-            AccessTools.TypeByName("ColonyTogether.OwnershipContext")?.Assembly.ManifestModule.ModuleVersionId
-                != new Guid("d7ff6516-be96-42a1-aa41-2d23a7f4eb62"))
+            mana.ManifestModule.ModuleVersionId != ReviewedBuilds.Mana ||
+            official == null || ReviewedBuilds.Core() is not Assembly core ||
+            !ReviewedBuilds.Matches(core.ManifestModule.ModuleVersionId, official.Assembly.ManifestModule.ModuleVersionId))
             throw new InvalidOperationException("Unverified SmartAutoCast, Mana Odyssey or ColonyTogether build.");
 
         // StaticConstructorOnStartup order can vary with the two optional mods.

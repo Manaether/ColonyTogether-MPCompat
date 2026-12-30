@@ -59,6 +59,7 @@ namespace MPCompat_ManaOdysseyOwnClocks
                 Log.Warning("[MPCompat_ManaOdysseyOwnClocks] Native spell integration unavailable: " + ex.GetBaseException().Message);
             }
 
+            AlliedCare.Install(compType.Assembly);
             try
             {
                 if (SmartModes.Install(compType.Assembly))

@@ -18,6 +18,8 @@ namespace MPCompat_LfsAssign
         private static Func<Pawn, int> ownerFunc;
         private static Func<string, Policy> currentDefaultFunc;
 
+        internal static int Acting => actingGetter();
+
         public static bool HasBridge => enabledGetter != null && visibleFunc != null && actingGetter != null;
 
         public static bool IsFilteringActive => HasBridge && Multiplayer.InSession && enabledGetter();
@@ -49,6 +51,7 @@ namespace MPCompat_LfsAssign
             if (ctAssembly == null)
                 return;
 
+            MPCompat.Shared.LfsPolicyLists.Bind(ctAssembly);
             Type visibilityType = ctAssembly.GetType("ColonyTogether.ColonyPolicyVisibility", throwOnError: false);
             Type policiesType = ctAssembly.GetType("ColonyTogether.ColonyPolicies", throwOnError: false);
             if (visibilityType == null || policiesType == null)
@@ -108,12 +111,10 @@ namespace MPCompat_LfsAssign
             if (!IsFilteringActive || string.IsNullOrEmpty(kind))
                 return source is List<T> list ? list : source.ToList();
 
-            int colony = (pawn != null && ownerFunc != null) ? ownerFunc(pawn) : actingGetter();
-            Policy defaultPolicy = currentDefaultFunc?.Invoke(kind);
-
-            return source
-                .Where(p => p != null && (ReferenceEquals(p, keepCurrent) || ReferenceEquals(p, defaultPolicy) || visibleFunc(kind, p.id, colony)))
-                .ToList();
+            int colony = actingGetter();
+            if (pawn != null && ownerFunc != null && ownerFunc(pawn) != colony) keepCurrent = null;
+            return MPCompat.Shared.LfsPolicyLists.Filter(source, kind, colony, visibleFunc,
+                currentDefaultFunc?.Invoke(kind), keepCurrent);
         }
     }
 }

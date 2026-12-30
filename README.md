@@ -1,10 +1,10 @@
 # ColonyTogether-MPCompat
 
-Community compatibility fixes for **RimWorld 1.7** and **ColonyTogether 0.63** (`Rimworld.Multiplayer`, API v11). Pick the add-ons that match your mod list. Each `MPCompat_*` folder works as a local RimWorld mod alongside the original mod.
+Community compatibility fixes for **RimWorld 1.7** and **ColonyTogether 0.63 and 0.64** (`Rimworld.Multiplayer`, host APIs v11 and v12). Pick the add-ons that match your mod list. Each `MPCompat_*` folder works as a local RimWorld mod alongside the original mod.
 
 This project grew out of preparations for a three-player campaign where each colony follows a different progression path. A guest needs to issue orders from their own screen, two players sharing a colony need to see the same gameplay state, and a research unlock in one colony should stay there. The fixes here address specific cases where those expectations break.
 
-**[Install a fix](#install-a-fix)** · [Browse 37 modules](#module-index) · [Tested builds](#tested-builds) · [Review a fix for ColonyTogether](#upstream-review) · [Build and test](#building-from-source)
+**[Install a fix](#install-a-fix)** · [Browse 38 modules](#module-index) · [Tested builds](#tested-builds) · [Review a fix for ColonyTogether](#upstream-review) · [Build and test](#building-from-source)
 
 > **Experimental builds.** A passing probe checks a particular code path in isolation. Use a disposable world to verify host, guest, observer and reconnect behavior before trusting a campaign save. See the [multiplayer test checklist](THREE-COLONIES-TESTS.md).
 
@@ -43,6 +43,8 @@ For a Discord report or integration proposal, share **one reproducible issue at 
 
 ## Module index
 
+In the RimWorld mod list, look for `[AE-MPCompat] - Mod Name`. The display prefix has changed. Existing package IDs, folders and assembly names stay the same.
+
 **Read the version and status together.** Each row uses the module version from `About/About.xml` and the scope from `compat.json` in this checkout. **Compatible** covers the listed behavior, **partial** has known gaps, **experimental** needs further multiplayer testing and **fix** identifies the XML repair. These labels describe individual features. They do not certify a whole modpack.
 
 Network action versions are separate from mod versions. Achtung forced work, DMS lifter launches, renunciation and extradition, WH40k pod drops and LFS Work schedules use v2. Personal portrait reordering and Walk the World edge travel use v3. Mana Odyssey 1.3.0 uses CastSpell v3 for mages and Cast v2 / SetAuto v1 for summons.
@@ -59,11 +61,12 @@ The 36 C# add-ons include source and prebuilt assemblies. The remaining module i
 | [`MPCompat_BulletSounds`](MPCompat_BulletSounds/README.md)<br>`mpcompat.bulletsounds` | 1.0.0 · experimental | Bullet Sounds (`3806470380`) | Optional native audio bridge | Source-context replay, local listener mix and duplicate suppression. |
 | [`MPCompat_DeadManSwitch`](MPCompat_DeadManSwitch/README.md)<br>`mpcompat.deadmanswitch` | 1.0.2 · partial | The Dead Man's Switch (`3819799478`) | API v11 + CT quest ownership | Relays Lifter travel, permits, Exosuit and Fortified actions. Checks extradition ownership and skips factionless paint targets. Sanctions and hunts still share global state. |
 | [`MPCompat_GiddyUp`](MPCompat_GiddyUp/README.md)<br>`mpcompat.giddyup` | 1.0.0 · experimental | Giddy-Up 2 - Continued (`3674332861`) | API v11 + optional MIM WH40k | Corrects guest saddle height and labels. Lets a rider and pawns under a mounted drakesteed leave its footprint. |
-| [`MPCompat_ManaOdysseyOwnClocks`](MPCompat_ManaOdysseyOwnClocks/README.md)<br>`mpcompat.manaodyssey.ownclocks` | 1.4.0 · partial | MANA ODYSSEY (`3846855664`) | API v11 + native CT handlers + optional clock bridge | Restores mage orders, held spells, visuals and auras on Mana Odyssey 1.0.5.1 with CT 0.63. Sends manual summon casts and auto-cast toggles to the host. Clamps mana and uses map clocks for regeneration and cooldowns. Allows 24 targeted support spells between allies with mutual medical permissions. Restricts Aetherion automatic support to host decisions and matching colony owners. Transfers Timber and Sproutling timers between colony clocks. Supports SmartAutoCast 1.1.13 with host-validated AUTO and PEACE settings, caster faction checks and both right-click modes in LFS clusters. |
-| [`MPCompat_PawnMotion`](MPCompat_PawnMotion/README.md)<br>`mpcompat.pawnmotion` | 1.0.0 · experimental | ColonyTogether (`3825809806`) | API v11 + CT motion capture | Expires stale hit offsets on dedicated servers while preserving new impacts. |
+| [`MPCompat_ManaOdysseyOwnClocks`](MPCompat_ManaOdysseyOwnClocks/README.md)<br>`mpcompat.manaodyssey.ownclocks` | 1.5.0 · partial | MANA ODYSSEY (`3846855664`) | API v11 + native CT handlers + optional clock bridge | Uses native casting, summon orders and visuals on CT 0.64. Restores missing bindings on CT 0.63. Clamps mana and uses map clocks for regeneration and cooldowns. Allows 24 targeted support spells between allies with mutual medical permissions. Restricts Aetherion automatic support to host decisions and matching colony owners. Transfers Timber and Sproutling timers between colony clocks. Supports SmartAutoCast 1.1.13 with host-validated AUTO and PEACE settings, caster faction checks and both right-click modes in LFS clusters. |
+| [`MPCompat_PawnMotion`](MPCompat_PawnMotion/README.md)<br>`mpcompat.pawnmotion` | 1.1.0 · experimental | ColonyTogether (`3825809806`) | API v11 + CT motion capture | Expires stale hit offsets on dedicated servers while preserving new impacts. |
+| [`MPCompat_ColonyCleanup`](MPCompat_ColonyCleanup/README.md)<br>`mpcompat.colonycleanup` | 1.0.0 · experimental | ColonyTogether (`3825809806`) | API v11 + CT 0.64 internals | Hides retired colonies in diplomacy and lets administrators clear one abandoned player settlement marker at a time. |
 | [`MPCompat_RealisticWater`](MPCompat_RealisticWater/README.md)<br>`mpcompat.realisticwater` | 1.0.0 · partial | Realistic Water (`3836456822`) | Pure API v11 | Keeps rendering caches local and repairs missing or incorrectly sized client textures. Flow is optional outside rivers and floods. |
 | [`MPCompat_RimCitiesQuestContext`](MPCompat_RimCitiesQuestContext/README.md)<br>`mpcompat.rimcities.questcontext` | 1.0.0 · experimental | RimCities (`1775170117`) | CT incident internals | Separates cached quest candidates by colony and selects an initial home map. City entry, rewards and quest expiry remain native. |
-| [`MPCompat_RunAndGunFeedback`](MPCompat_RunAndGunFeedback/README.md)<br>`mpcompat.runandgun.feedback` | 1.0.0 · experimental | RunAndGun - Continued (`3562365100`) | API v11 + optional native bridge | Client-side pending feedback. Existing host action remains authoritative. |
+| [`MPCompat_RunAndGunFeedback`](MPCompat_RunAndGunFeedback/README.md)<br>`mpcompat.runandgun.feedback` | 1.1.0 · experimental | RunAndGun - Continued (`3562365100`) | API v11 + optional native bridge | Client-side pending feedback. Existing host action remains authoritative. |
 | [`MPCompat_SearchAndDestroyFeedback`](MPCompat_SearchAndDestroyFeedback/README.md)<br>`mpcompat.searchanddestroy.feedback` | 1.0.0 · experimental | Search and Destroy (Continued) (`3232242247`) | API v11 + optional native bridge | Live lookup of cached pawn state, prompt authoritative publication, and single-selection visual echo. |
 | [`MPCompat_Spellbook`](MPCompat_Spellbook/README.md)<br>`mpcompat.spellbook` | 1.2.0 · experimental | Spellbook (`3727983758`) | API v11 | Shares the layout for each controlled pawn and forwards nested button context. Handles Spirits Ethereal and Corporeal. Mana Odyssey casting has a separate add-on. |
 | [`MPCompat_SynthriadaGeneFarm`](MPCompat_SynthriadaGeneFarm/README.md)<br>`mpcompat.synthriadagenefarm` | 1.0.0 · experimental | DMS - Synthriada (`3835512735`) | API v11 | Checks gene farm operations and material ownership on the host. UI and replication need live tests. |
@@ -84,15 +87,15 @@ The 36 C# add-ons include source and prebuilt assemblies. The remaining module i
 
 | Module and package ID | Version and scope | Target mod (Workshop) | API use | Behavior and limits |
 | --- | --- | --- | --- | --- |
-| [`MPCompat_LfsAnimals`](MPCompat_LfsAnimals/README.md)<br>`mpcompat.lfs.animals` | 1.0.0 · compatible | LFS Animals (`3831602102`) | API v11 + optional `PolicyBridge.cs` | Registers `AnimalsHelp`, `AutoSlaughterWindow`, and `RenameWindow` as local windows and filters `FoodRestrictionDatabase.AllFoodRestrictions` per colony. |
-| [`MPCompat_LfsAssign`](MPCompat_LfsAssign/README.md)<br>`mpcompat.lfs.assign` | 1.0.0 · compatible | LFS Assign (`3852278467`) | API v11 + optional `PolicyBridge.cs` | Registers `AssignHelp` as a local window and filters apparel, food, drug, and reading `PolicyKind.Policies` lists per colony. |
-| [`MPCompat_LfsColonistCard`](MPCompat_LfsColonistCard/README.md)<br>`mpcompat.lfs.colonistcard` | 1.0.0 · compatible | LFS Colonist Card (`3828206639`) | API v11 + optional `PolicyBridge.cs` | Filters `PawnPolicies.All` (`Apparel`, `Food`, `Drugs`, `Reading`) per colony while keeping the selected pawn's current policy. |
+| [`MPCompat_LfsAnimals`](MPCompat_LfsAnimals/README.md)<br>`mpcompat.lfs.animals` | 1.1.0 · compatible | LFS Animals (`3831602102`) | API v11 + optional `PolicyBridge.cs` | Registers `AnimalsHelp`, `AutoSlaughterWindow`, and `RenameWindow` as local windows and filters `FoodRestrictionDatabase.AllFoodRestrictions` per colony. |
+| [`MPCompat_LfsAssign`](MPCompat_LfsAssign/README.md)<br>`mpcompat.lfs.assign` | 1.1.0 · compatible | LFS Assign (`3852278467`) | API v11 + optional `PolicyBridge.cs` | Filters Assign and Manage Policies by active colony, reuses tray lists for one draw and keeps `AssignHelp` local. |
+| [`MPCompat_LfsColonistCard`](MPCompat_LfsColonistCard/README.md)<br>`mpcompat.lfs.colonistcard` | 1.1.0 · compatible | LFS Colonist Card (`3828206639`) | API v11 + optional `PolicyBridge.cs` | Filters `PawnPolicies.All` and `CareButtons.FoodOptions` by active colony. |
 | [`MPCompat_LfsColonistPortrait`](MPCompat_LfsColonistPortrait/README.md)<br>`mpcompat.lfs.colonistportrait` | 1.1.0 · compatible | LFS Colonist Portrait (`3847790828`) | Pure API v11 | Persists per-player portrait order and groups in the host save, registers local group editors, and relays group draft actions through host validation. |
 | [`MPCompat_LfsCore`](MPCompat_LfsCore/README.md)<br>`mpcompat.lfs.core` | 1.0.0 · compatible | LFS Core (`3832843406`) | Pure API v11 | Keeps themed popup windows local and stabilizes hover cards when replicated objects refresh. Main tabs retain native multiplayer routing. |
 | [`MPCompat_LfsFactions`](MPCompat_LfsFactions/README.md)<br>`mpcompat.lfs.factions` | 1.0.0 · partial | LFS Factions (`3832850311`) | Pure API v11 | Shows other player colonies in the faction list and relations view. Diplomacy actions retain their native routing. |
 | [`MPCompat_LfsHistory`](MPCompat_LfsHistory/README.md)<br>`mpcompat.lfs.history` | 1.0.0 · partial | LFS History (`3830774158`) | API v11 + optional `HistoryBridge.cs` | Splits Statistics cards, Archive list, Graph/Milestone tales, Combat threats (with persisted map owners in `LfsHistoryColonyData`), and host `WorkRecord` ticking per colony. |
 | [`MPCompat_LfsIdeology`](MPCompat_LfsIdeology/README.md)<br>`mpcompat.lfs.ideology` | 1.0.0 · partial | LFS Ideology (`3834172773`) | Pure API v11 | Keeps GridPicker local. Excludes other colonies’ maps from selected ideology queries, retaining neutral maps. Leaves the list intact when the local faction is unknown. |
-| [`MPCompat_LfsInspectorTabs`](MPCompat_LfsInspectorTabs/README.md)<br>`mpcompat.lfs.inspectortabs` | 1.0.0 · compatible | LFS Inspector Tabs (`3825029855`) | API v11 + optional `PolicyBridge.cs` | Marks `HealthFolds` fields local, registers `GearCompareWindow` as local, relays partial `GearStrip` orders/items via a validated host action with `SendNow`, and filters `HealthTab.OpenFoodMenu` food policies per colony. |
+| [`MPCompat_LfsInspectorTabs`](MPCompat_LfsInspectorTabs/README.md)<br>`mpcompat.lfs.inspectortabs` | 1.1.0 · compatible | LFS Inspector Tabs (`3825029855`) | API v11 + optional `PolicyBridge.cs` | Marks `HealthFolds` fields local, registers `GearCompareWindow` as local, relays partial `GearStrip` orders/items via a validated host action with `SendNow`, and filters `HealthTab.OpenFoodMenu` food policies per colony. |
 | [`MPCompat_LfsMainBar`](MPCompat_LfsMainBar/README.md)<br>`mpcompat.lfs.mainbar` | 1.0.0 · compatible | LFS Main Bar (`3826865706`) | API v11 + optional `ClockSpeedBridge.cs` | Registers `ButtonColorPicker`, `IconPicker`, `ScenarioWindow`, and `SearchCard` as local, displays own-colony clock speed via `ColonyClockOwnSpeed.Speed()`, and transpiles `GenDate.DaysPassed` to `DaysPassedSinceSettle`. |
 | [`MPCompat_LfsNotifications`](MPCompat_LfsNotifications/README.md)<br>`mpcompat.lfs.notifications` | 1.0.0 · partial | LFS Notifications (`3827650605`) | API v11 + optional `NotificationBridge.cs` | Filters Letters, Messages (when `messagesWithAlerts` is enabled), Alerts, and Calendar/Due Soon events per player before LFS priority-800 GUI patches. |
 | [`MPCompat_LfsPlants`](MPCompat_LfsPlants/README.md)<br>`mpcompat.lfs.plants` | 1.0.0 · partial | LFS Plants (`3854696459`) | API v11 + internal ownership checks | Registers `PlantPicker` as local, opens it directly on clients, dispatches zone/thing plant changes through validated host actions, and updates `GetPlantDefToGrow` optimistically. |
@@ -112,43 +115,44 @@ The table shows the latest recorded build per fix. Where a mod omits its version
 
 | Fix | Target builds | RimWorld | ColonyTogether | Offline | Live |
 | --- | --- | --- | --- | --- | --- |
-| [Achtung 1.0.1](MPCompat_Achtung/compat.json) | brrainz.achtung (4.1.15) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [BulletSounds 1.0.0](MPCompat_BulletSounds/compat.json) | senilia.bulletsounds (SHA 7f52c43b39) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [DeadManSwitch 1.0.2](MPCompat_DeadManSwitch/compat.json) | Aoba.DeadManSwitch.Core (2.0.5)<br>Aoba.Exosuit.Framework (SHA 713778c9cc)<br>AOBA.Framework (SHA fa80edca41) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [GiddyUp 1.0.0](MPCompat_GiddyUp/compat.json) | MemeGoddess.GiddyUp (2.2.5)<br>emitbreaker.MIM.WH40k.Core (378.1.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [LfsAnimals 1.0.0](MPCompat_LfsAnimals/compat.json) | LazyFridayStudio.UIRethemed.Animals (1.8.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [LfsAssign 1.0.0](MPCompat_LfsAssign/compat.json) | LazyFridayStudio.UIRethemed.Assign (1.4.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [LfsColonistCard 1.0.0](MPCompat_LfsColonistCard/compat.json) | LazyFridayStudio.UIRethemed.ColonistCard (1.19.1) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [LfsColonistPortrait 1.1.0](MPCompat_LfsColonistPortrait/compat.json) | LazyFridayStudio.UIRethemed.ColonistPortrait (1.9.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [LfsCore 1.0.0](MPCompat_LfsCore/compat.json) | LazyFridayStudio.UIRethemed.Core (1.47.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [LfsFactions 1.0.0](MPCompat_LfsFactions/compat.json) | LazyFridayStudio.UIRethemed.Factions (1.4.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [LfsHistory 1.0.0](MPCompat_LfsHistory/compat.json) | LazyFridayStudio.UIRethemed.History (1.3.0) | 1.7.5041 rev1065 | 0.63 / API 11 | pending | pending |
-| [LfsIdeology 1.0.0](MPCompat_LfsIdeology/compat.json) | LazyFridayStudio.UIRethemed.Ideology (1.6.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [LfsInspectorTabs 1.0.0](MPCompat_LfsInspectorTabs/compat.json) | LazyFridayStudio.UIRethemed.InspectorTabs (2.8.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [LfsMainBar 1.0.0](MPCompat_LfsMainBar/compat.json) | LazyFridayStudio.UIRethemed.MainBar (1.14.1) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [LfsNotifications 1.0.0](MPCompat_LfsNotifications/compat.json) | LazyFridayStudio.UIRethemed.Notifications (1.10.0) | 1.7.5041 rev1065 | 0.63 / API 11 | pending | pending |
-| [LfsPlants 1.0.0](MPCompat_LfsPlants/compat.json) | LazyFridayStudio.UIRethemed.Plants (1.6.0) | 1.7.5041 rev1065 | 0.63 / API 11 | pending | pending |
-| [LfsPlayerPreferences 1.1.1](MPCompat_LfsPlayerPreferences/compat.json) | LazyFridayStudio.UIRethemed.Architect (1.16.0)<br>LazyFridayStudio.UIRethemed.Schedule (1.6.0)<br>LazyFridayStudio.UIRethemed.Work (1.11.0)<br>LazyFridayStudio.UIRethemed.Gizmos (1.9.1) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [LfsQuests 1.0.0](MPCompat_LfsQuests/compat.json) | LazyFridayStudio.UIRethemed.Quests (1.5.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [LfsResearch 1.0.1](MPCompat_LfsResearch/compat.json) | LazyFridayStudio.UIRethemed.Research (1.11.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [LfsSaves 1.0.0](MPCompat_LfsSaves/compat.json) | LazyFridayStudio.UIRethemed.Saves (1.3.3) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [LfsWildlife 1.0.0](MPCompat_LfsWildlife/compat.json) | LazyFridayStudio.UIRethemed.Wildlife (1.7.0) | 1.7.5041 rev1065 | 0.63 / API 11 | pending | pending |
-| [LfsWork 1.0.0](MPCompat_LfsWork/compat.json) | LazyFridayStudio.UIRethemed.Work (1.11.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [ManaOdysseyOwnClocks 1.4.0](MPCompat_ManaOdysseyOwnClocks/compat.json) | JellyCreative.AManaOdyssey (1.0.5.1)<br>LazyFridayStudio.UIRethemed.Gizmos (1.9.1)<br>justabatya.smartautocast (1.1.13) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [PawnMotion 1.0.0](MPCompat_PawnMotion/compat.json) | Rimworld.Multiplayer (0.63) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [ProgressionAgriculture 1.0.0](MPCompat_ProgressionAgriculture/compat.json) | ferny.progressionagriculture (SHA 6e4b4fa381) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [Achtung 1.0.1](MPCompat_Achtung/compat.json) | brrainz.achtung (4.1.15) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
+| [BulletSounds 1.0.0](MPCompat_BulletSounds/compat.json) | senilia.bulletsounds (SHA 8599b6ee69) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
+| [ColonyCleanup 1.0.0](MPCompat_ColonyCleanup/compat.json) | Rimworld.Multiplayer (0.64) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
+| [DeadManSwitch 1.0.2](MPCompat_DeadManSwitch/compat.json) | Aoba.DeadManSwitch.Core (2.0.5)<br>Aoba.Exosuit.Framework (SHA ea15f88b8a)<br>AOBA.Framework (SHA 2ac5e7bc21) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
+| [GiddyUp 1.0.0](MPCompat_GiddyUp/compat.json) | MemeGoddess.GiddyUp (2.2.5)<br>emitbreaker.MIM.WH40k.Core (378.1.0) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
+| [LfsAnimals 1.1.0](MPCompat_LfsAnimals/compat.json) | LazyFridayStudio.UIRethemed.Animals (1.8.0) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
+| [LfsAssign 1.1.0](MPCompat_LfsAssign/compat.json) | LazyFridayStudio.UIRethemed.Assign (1.4.0) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
+| [LfsColonistCard 1.1.0](MPCompat_LfsColonistCard/compat.json) | LazyFridayStudio.UIRethemed.ColonistCard (1.20.0) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
+| [LfsColonistPortrait 1.1.0](MPCompat_LfsColonistPortrait/compat.json) | LazyFridayStudio.UIRethemed.ColonistPortrait (1.9.0) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
+| [LfsCore 1.0.0](MPCompat_LfsCore/compat.json) | LazyFridayStudio.UIRethemed.Core (1.51.0) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
+| [LfsFactions 1.0.0](MPCompat_LfsFactions/compat.json) | LazyFridayStudio.UIRethemed.Factions (1.4.0) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
+| [LfsHistory 1.0.0](MPCompat_LfsHistory/compat.json) | LazyFridayStudio.UIRethemed.History (1.3.0) | 1.7.5041 rev1065 | 0.64 / API 12 | pending | pending |
+| [LfsIdeology 1.0.0](MPCompat_LfsIdeology/compat.json) | LazyFridayStudio.UIRethemed.Ideology (1.7.0) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
+| [LfsInspectorTabs 1.1.0](MPCompat_LfsInspectorTabs/compat.json) | LazyFridayStudio.UIRethemed.InspectorTabs (2.8.0) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
+| [LfsMainBar 1.0.0](MPCompat_LfsMainBar/compat.json) | LazyFridayStudio.UIRethemed.MainBar (1.14.1) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
+| [LfsNotifications 1.0.0](MPCompat_LfsNotifications/compat.json) | LazyFridayStudio.UIRethemed.Notifications (1.10.0) | 1.7.5041 rev1065 | 0.64 / API 12 | pending | pending |
+| [LfsPlants 1.0.0](MPCompat_LfsPlants/compat.json) | LazyFridayStudio.UIRethemed.Plants (1.6.0) | 1.7.5041 rev1065 | 0.64 / API 12 | pending | pending |
+| [LfsPlayerPreferences 1.1.1](MPCompat_LfsPlayerPreferences/compat.json) | LazyFridayStudio.UIRethemed.Architect (1.16.0)<br>LazyFridayStudio.UIRethemed.Schedule (1.6.0)<br>LazyFridayStudio.UIRethemed.Work (1.11.0)<br>LazyFridayStudio.UIRethemed.Gizmos (1.9.1) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
+| [LfsQuests 1.0.0](MPCompat_LfsQuests/compat.json) | LazyFridayStudio.UIRethemed.Quests (1.5.0) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
+| [LfsResearch 1.0.1](MPCompat_LfsResearch/compat.json) | LazyFridayStudio.UIRethemed.Research (1.12.0) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
+| [LfsSaves 1.0.0](MPCompat_LfsSaves/compat.json) | LazyFridayStudio.UIRethemed.Saves (1.3.3) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
+| [LfsWildlife 1.0.0](MPCompat_LfsWildlife/compat.json) | LazyFridayStudio.UIRethemed.Wildlife (1.7.0) | 1.7.5041 rev1065 | 0.64 / API 12 | pending | pending |
+| [LfsWork 1.0.0](MPCompat_LfsWork/compat.json) | LazyFridayStudio.UIRethemed.Work (1.11.0) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
+| [ManaOdysseyOwnClocks 1.5.0](MPCompat_ManaOdysseyOwnClocks/compat.json) | JellyCreative.AManaOdyssey (1.0.5.1)<br>LazyFridayStudio.UIRethemed.Gizmos (1.9.1)<br>justabatya.smartautocast (1.1.13) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
+| [PawnMotion 1.1.0](MPCompat_PawnMotion/compat.json) | Rimworld.Multiplayer (0.64) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
+| [ProgressionAgriculture 1.0.0](MPCompat_ProgressionAgriculture/compat.json) | ferny.progressionagriculture (SHA 6e4b4fa381) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
 | [ProgressionRobotics 1.0.0](MPCompat_ProgressionRobotics/compat.json) | ferny.progressionrobotics2 (SHA 36ed42e480) | 1.7.5041 rev1065 | XML only | pending | pending |
-| [ProgressionRoboticsQuests 1.0.0](MPCompat_ProgressionRoboticsQuests/compat.json) | ferny.progressionrobotics2 (SHA 5bdc44746f) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [RealisticWater 1.0.0](MPCompat_RealisticWater/compat.json) | HoloceneHorror.RealisticRivers (1.7.7) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [RimCitiesQuestContext 1.0.0](MPCompat_RimCitiesQuestContext/compat.json) | Cabbage.RimCities (SHA 35ab14568d) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [RunAndGunFeedback 1.0.0](MPCompat_RunAndGunFeedback/compat.json) | MemeGoddess.RunAndGun (SHA 2f9b2c5177) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [SearchAndDestroyFeedback 1.0.0](MPCompat_SearchAndDestroyFeedback/compat.json) | MemeGoddess.SearchAndDestroy (SHA 1c8416d6be) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [Spellbook 1.2.0](MPCompat_Spellbook/compat.json) | MRK.spellbook (SHA 1ee460551e) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [SynthriadaGeneFarm 1.0.0](MPCompat_SynthriadaGeneFarm/compat.json) | Cephalopod.DeadManSwitch.Synthriada (SHA 5e17cc6676) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [TechAdvancing 1.0.1](MPCompat_TechAdvancing/compat.json) | GHXX.TechAdvancing (SHA 1603939dc6) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [VisualProgression 1.0.0](MPCompat_VisualProgression/compat.json) | groovy.visualprogression.framework (1.8) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [ProgressionRoboticsQuests 1.0.0](MPCompat_ProgressionRoboticsQuests/compat.json) | ferny.progressionrobotics2 (SHA 5bdc44746f) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
+| [RealisticWater 1.0.0](MPCompat_RealisticWater/compat.json) | HoloceneHorror.RealisticRivers (1.7.7) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
+| [RimCitiesQuestContext 1.0.0](MPCompat_RimCitiesQuestContext/compat.json) | Cabbage.RimCities (SHA 35ab14568d) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
+| [RunAndGunFeedback 1.1.0](MPCompat_RunAndGunFeedback/compat.json) | MemeGoddess.RunAndGun (SHA 2f9b2c5177) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
+| [SearchAndDestroyFeedback 1.0.0](MPCompat_SearchAndDestroyFeedback/compat.json) | MemeGoddess.SearchAndDestroy (SHA 1c8416d6be) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
+| [Spellbook 1.2.0](MPCompat_Spellbook/compat.json) | MRK.spellbook (SHA 1ee460551e) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
+| [SynthriadaGeneFarm 1.0.0](MPCompat_SynthriadaGeneFarm/compat.json) | Cephalopod.DeadManSwitch.Synthriada (SHA 5e17cc6676) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
+| [TechAdvancing 1.0.1](MPCompat_TechAdvancing/compat.json) | GHXX.TechAdvancing (SHA 1603939dc6) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
+| [VisualProgression 1.0.0](MPCompat_VisualProgression/compat.json) | groovy.visualprogression.framework (1.8) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
 | [WalkTheWorld 0.4.1](MPCompat_WalkTheWorld/compat.json) | addvans.WalkTheWorld (SHA 1b00540719)<br>MemeGoddess.GiddyUp (2.2.5) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
-| [WH40k 1.1.0](MPCompat_WH40k/compat.json) | emitbreaker.MIM.WH40k.Core (378.1.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [WH40k 1.1.0](MPCompat_WH40k/compat.json) | emitbreaker.MIM.WH40k.Core (378.1.0) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
 <!-- tested-builds:end -->
 
 ## Building from Source
@@ -161,7 +165,7 @@ dotnet build MPCompat_LfsCore/Source/MPCompat_LfsCore.csproj -c Release `
   -p:HarmonyDll="C:\Program Files (x86)\Steam\steamapps\workshop\content\294100\2009463077\1.7\Assemblies\0Harmony.dll"
 ```
 
-The C# add-ons use the v11 facade without a compile-time dependency on `ColonyTogether.Prototype.dll` or `0MultiplayerAPI.dll`. Each project references `lib/RimworldMultiplayer.Api.v11.dll` relatively (`..\..\lib\RimworldMultiplayer.Api.v11.dll`) and outputs directly into its mod's `Assemblies/` folder.
+The compatibility table records the API shipped by the host. The C# add-ons use the bundled v11 facade without a compile-time dependency on `ColonyTogether.Prototype.dll` or `0MultiplayerAPI.dll`. Each project references `lib/RimworldMultiplayer.Api.v11.dll` relatively (`..\..\lib\RimworldMultiplayer.Api.v11.dll`) and outputs directly into its mod's `Assemblies/` folder.
 
 ## Regression checks
 
@@ -182,7 +186,7 @@ dotnet build MPCompat.slnx -c Release --no-incremental @paths
 dotnet run --project tests/Probe.csproj -c Release @paths
 ```
 
-These focused commands exercise mage and summon casting, the two rollback paths, and research on a server with no colony in player slot zero.
+These focused commands exercise mage and summon casting and research on a server with no colony in player slot zero. The two rollback probes apply to CT 0.63. For CT 0.64, see the [Mana Odyssey checks](MPCompat_ManaOdysseyOwnClocks/README.md) and the [five Colony Cleanup probes](MPCompat_ColonyCleanup/README.md#verification).
 
 ```powershell
 $mana = 'MPCompat_ManaOdysseyOwnClocks/tests/Probe.csproj'
@@ -192,7 +196,7 @@ dotnet run --project $mana -c Release @paths -- --refuse-summons
 dotnet run --project MPCompat_LfsResearch/tests/Probe.csproj -c Release @paths
 ```
 
-For a full pass, this PowerShell loop on Windows runs 15 focused projects, including the two standard runs above and Spellbook’s separate Spirits probe. RimCities and Tech Advancing have their own setup below.
+For a full pass, this PowerShell loop on Windows runs the focused projects, including the two standard runs above and Spellbook’s separate Spirits probe. RimCities and Tech Advancing have their own setup below.
 
 ```powershell
 Get-ChildItem 'MPCompat_*/*Tests/*Probe.csproj' -File |

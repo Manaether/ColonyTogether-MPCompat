@@ -33,6 +33,7 @@ internal static partial class Behavior
         pawn.thingIDNumber = 55;
         pawn.def = new ThingDef { defName = "Human" };
         pawn.thinker = (Pawn_Thinker)Dummy(thinkerType);
+        AchtungForceDrag(h, target, startup, pawn);
         var jobsField = AccessTools.Field(thinkerType, "forcedJobs");
         var store = AccessTools.Field(workType, "allForcedJobs");
         object Queue()

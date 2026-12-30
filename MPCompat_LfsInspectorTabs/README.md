@@ -10,9 +10,13 @@ Copy this complete folder into RimWorld's `Mods/` directory on the host and all 
 
 - Keeps `HealthFolds`, pawn-fold and part-fold presentation local; registers `GearCompareWindow` and selected health, gear, bio and social menu-building methods as local UI.
 - Relays `GearStrip.Order`, `Cancel`, `OrderItem` and `CancelItem` via one validated host action, with map/control, spawn and gear eligibility checks. Publishes `GearStripItems` changes promptly through `SendNow` and refreshes the client presentation.
-- Filters `HealthTab.OpenFoodMenu` through the optional `PolicyBridge`, scoped to the inspected pawn rather than a stale global selection.
+- Filters `HealthTab.OpenFoodMenu` for the active colony, including lists already wrapped by ColonyTogether.
+
+With separate colonies enabled, the menus hide retired copies and original templates that already have a usable local copy. Shared custom policies remain available. No policy records are deleted or reassigned.
 
 ## Verification and limitations
+
+Run the shared probe with `--policies` for the ownership and display checks.
 
 The shared offline suite checks bridge binding and filter parity, GearStrip precondition signatures, and action contracts. No full multi-seat qualification is recorded. Policy visibility uses internal reflection because API v11 lacks the relevant public query. Test selected item strip/cancel, whole strip, health menu/food policies and gear comparison with owned, shared and foreign pawns; verify server state, prompt update and reconnect. Local menu registration is not itself evidence that every modded action in the menu is relayed.
 

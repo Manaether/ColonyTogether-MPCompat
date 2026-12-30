@@ -18,21 +18,21 @@
     "colonyTogether": {
       "packageId": "Rimworld.Multiplayer",
       "workshop": "3825809806",
-      "version": "0.63",
+      "version": "0.64",
       "files": [
         {
           "path": "Assemblies/ColonyTogether.Prototype.dll",
-          "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
-          "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+          "sha256": "0bfecca47dacfd41d7c1840cd866c63be99b570330b709580b59c4eb7df95ebc",
+          "assemblyMvid": "756c567e-e714-4b13-820a-276642c1c53f"
         },
         {
-          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
-          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
-          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v12.dll",
+          "sha256": "1c2e4a092329c51b8a0e8cb87a8684aee3bd8de5fe65e6f2461d9c8106f11ec8",
+          "assemblyMvid": "67777728-c9ce-437e-958a-817bda76b98a"
         }
       ]
     },
-    "multiplayerApi": 11,
+    "multiplayerApi": 12,
     "targets": [
       {
         "packageId": "MemeGoddess.GiddyUp",
@@ -61,7 +61,66 @@
     ],
     "offline": "passed",
     "live": "pending",
-    "note": "Release tests with the installed Giddy-Up readers passed 33 checks. With MIM, 46 checks passed including real planner and collision hooks. The unpatched run reproduced 12 failures. The old CT API guard passed. Transport, cache, vanilla collision result and downstream drawing were simulated."
+    "note": "46 isolated checks with the MIM fixture. Rider and mount rendering still needs a live session."
   },
-  "compatibilityHistory": []
+  "compatibilityHistory": [
+    {
+      "patchVersion": "1.0.0",
+      "patchFiles": [
+        {
+          "path": "Assemblies/MPCompat_GiddyUp.dll",
+          "sha256": "65946d5aa701bdcfa693979f784adbb0d41417198ecdae4e9a4608e358607dc4",
+          "assemblyMvid": "4208ab5f-c0a7-4d4a-992e-e22494c44183"
+        }
+      ],
+      "rimworld": "1.7.5041 rev1065",
+      "colonyTogether": {
+        "packageId": "Rimworld.Multiplayer",
+        "workshop": "3825809806",
+        "version": "0.63",
+        "files": [
+          {
+            "path": "Assemblies/ColonyTogether.Prototype.dll",
+            "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+            "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+          },
+          {
+            "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+            "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+            "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+          }
+        ]
+      },
+      "multiplayerApi": 11,
+      "targets": [
+        {
+          "packageId": "MemeGoddess.GiddyUp",
+          "workshop": "3674332861",
+          "version": "2.2.5",
+          "files": [
+            {
+              "path": "1.7/Assemblies/GiddyUpCore.dll",
+              "sha256": "1523bacb4948ce6258eb80eaaeec775b6f25f768211e17a7fc9c863bcd2dbbe2",
+              "assemblyMvid": "5c185ce6-0943-4e45-9265-c38c88500671"
+            }
+          ]
+        },
+        {
+          "packageId": "emitbreaker.MIM.WH40k.Core",
+          "workshop": "3092884094",
+          "version": "378.1.0",
+          "files": [
+            {
+              "path": "1.7/Assemblies/MIM40kFactions1.6.dll",
+              "sha256": "bb15eff704cb1617f89fbee8c021968fd66ca26c408f86658188fb49f42ccadd",
+              "assemblyMvid": "c5ea22f3-6658-46c6-8486-6dc01204eeba"
+            }
+          ]
+        }
+      ],
+      "offline": "passed",
+      "live": "pending",
+      "note": "Release tests with the installed Giddy-Up readers passed 33 checks. With MIM, 46 checks passed including real planner and collision hooks. The unpatched run reproduced 12 failures. The old CT API guard passed. Transport, cache, vanilla collision result and downstream drawing were simulated."
+    }
+  ]
 }

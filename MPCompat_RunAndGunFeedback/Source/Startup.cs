@@ -81,21 +81,84 @@ namespace MPCompat_RunAndGunFeedback
 
         private static bool SameRequestContract(MethodInfo request, FieldInfo actionField)
         {
-            // Reviewed native IL pushes the existing action ID, protocol v1 and two arguments.
-            var instructions = PatchProcessor.GetOriginalInstructions(request);
-            var api = AccessTools.Method(typeof(Multiplayer), nameof(Multiplayer.RequestAction));
-            if (api == null || instructions.Count(i => i.Calls(api)) != 1) return false;
-            for (int i = 0; i + 3 < instructions.Count; i++)
-            {
-                if (instructions[i].opcode == OpCodes.Ldsfld && Equals(instructions[i].operand, actionField) &&
-                    instructions[i + 1].opcode == OpCodes.Ldc_I4_1 &&
-                    instructions[i + 2].opcode == OpCodes.Ldc_I4_2 &&
-                    instructions[i + 3].opcode == OpCodes.Newarr && Equals(instructions[i + 3].operand, typeof(object)))
-                    return true;
-            }
-            return false;
+            if (request.DeclaringType?.FullName != "RunAndGunMultiplayer.Startup" ||
+                request.DeclaringType.Assembly.GetName().Name != "RunAndGunMultiplayer" ||
+                request.Name != "RequestToggle" || !request.IsStatic || request.ReturnType != typeof(void) ||
+                !request.GetParameters().Select(parameter => parameter.ParameterType).SequenceEqual(new[] { typeof(Pawn) }) ||
+                actionField?.DeclaringType != request.DeclaringType || actionField.Name != "action" ||
+                !actionField.IsStatic || actionField.FieldType != typeof(string) ||
+                request.GetMethodBody()?.LocalVariables.FirstOrDefault()?.LocalType != typeof(bool))
+                return false;
+
+            return HasRequestPayload(PatchProcessor.GetOriginalInstructions(request), actionField);
         }
 
+        private static bool HasRequestPayload(List<CodeInstruction> instructions, FieldInfo actionField)
+        {
+            // Reviewed CT 0.63 and 0.64 both submit [pawn, desired] to the existing action.
+            // Match through the call so an unrelated array initializer cannot authorize a hook.
+            OpCode[] payload =
+            {
+                OpCodes.Ldsfld, OpCodes.Ldc_I4_1, OpCodes.Ldc_I4_2, OpCodes.Newarr,
+                OpCodes.Dup, OpCodes.Ldc_I4_0, OpCodes.Ldarg_0, OpCodes.Stelem_Ref,
+                OpCodes.Dup, OpCodes.Ldc_I4_1, OpCodes.Ldloc_0, OpCodes.Box, OpCodes.Stelem_Ref
+            };
+            // Both reviewed builds lazily cache their completion delegate at the call site.
+            OpCode[] completion =
+            {
+                OpCodes.Ldsfld, OpCodes.Dup, OpCodes.Brtrue_S, OpCodes.Pop,
+                OpCodes.Ldsfld, OpCodes.Ldftn, OpCodes.Newobj, OpCodes.Dup, OpCodes.Stsfld,
+                OpCodes.Call, OpCodes.Ret
+            };
+            int start = instructions.Count - payload.Length - completion.Length;
+            if (start < 1 ||
+                !instructions.Skip(start).Select(instruction => instruction.opcode).SequenceEqual(payload.Concat(completion)) ||
+                !Equals(instructions[start].operand, actionField) ||
+                !Equals(instructions[start + 3].operand, typeof(object)) ||
+                !Equals(instructions[start + 11].operand, typeof(bool)) ||
+                instructions[start - 1].opcode != OpCodes.Stloc_0)
+                return false;
+
+            int callback = start + payload.Length;
+            var call = instructions[^2];
+            if (call.operand is not MethodInfo api || !IsRequestAction(api) ||
+                instructions.Count(instruction => instruction.operand is MethodInfo method && IsRequestAction(method)) != 1)
+                return false;
+
+            var delegateType = api.GetParameters()[3].ParameterType;
+            return instructions[callback].operand is FieldInfo cache &&
+                cache.DeclaringType?.DeclaringType == actionField.DeclaringType && cache.IsStatic &&
+                cache.FieldType == delegateType && Equals(cache, instructions[callback + 8].operand) &&
+                instructions[callback + 2].operand is Label cached && call.labels.Contains(cached) &&
+                instructions[callback + 6].operand is ConstructorInfo constructor && constructor.DeclaringType == delegateType &&
+                // The only permitted jump into the RPC expression loads the cached delegate.
+                instructions.Skip(start).Sum(instruction => instruction.labels.Count) == 1 &&
+                instructions.Take(start).All(instruction => !Equals(instruction.operand, cached) &&
+                    (instruction.operand is not Label[] labels || !labels.Contains(cached)));
+        }
+
+        private static bool IsRequestAction(MethodInfo method)
+        {
+            var apiType = method.DeclaringType;
+            if (method.Name != nameof(Multiplayer.RequestAction) || apiType?.FullName != typeof(Multiplayer).FullName ||
+                !method.IsPublic || !method.IsStatic || method.IsGenericMethod || method.ReturnType != typeof(void))
+                return false;
+
+            if (apiType == typeof(Multiplayer))
+                return method.Equals(AccessTools.Method(typeof(Multiplayer), nameof(Multiplayer.RequestAction)));
+
+            // CT 0.64's own wrapper references v12; this mod still submits through its v11 bridge.
+            if (apiType.Assembly.FullName != "RimworldMultiplayer.Api.v12, Version=12.0.0.0, Culture=neutral, PublicKeyToken=null")
+                return false;
+
+            var status = apiType.Assembly.GetType(typeof(ActionStatus).FullName);
+            if (status?.Assembly != apiType.Assembly || !status.IsEnum || Enum.GetUnderlyingType(status) != typeof(int))
+                return false;
+
+            var completion = typeof(Action<,,>).MakeGenericType(status, typeof(object), typeof(string));
+            return method.GetParameters().Select(parameter => parameter.ParameterType)
+                .SequenceEqual(new[] { typeof(string), typeof(int), typeof(object[]), completion });
+        }
         private static bool SyncScope()
         {
             bool client = Multiplayer.InSession && !Multiplayer.IsHost && Current.Game != null

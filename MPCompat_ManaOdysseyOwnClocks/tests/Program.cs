@@ -48,8 +48,10 @@ foreach (string player in new[] { "LocalPlayer", "CurrentPlayer" })
 var ct = Assembly.LoadFrom(Path.Combine(workshop, "3825809806/Assemblies/ColonyTogether.Prototype.dll"));
 var official = Assembly.LoadFrom(Path.Combine(workshop,
     "3825809806/Compat/ManaOdysseyMultiplayer/Assemblies/ManaOdysseyMultiplayer.dll"));
+var native64 = ct.ManifestModule.ModuleVersionId == new Guid("756c567e-e714-4b13-820a-276642c1c53f");
+Stubs.HostVersion = native64 ? 12 : 11;
 var orders = official.GetType("ManaOdysseyMultiplayer.SpellOrders", true);
-Stub(AccessTools.PropertyGetter(typeof(LoadedModManager), "RunningModsListForReading"), nameof(Stubs.NoMods));
+Stub(AccessTools.PropertyGetter(typeof(LoadedModManager), "RunningModsListForReading"), nameof(Stubs.Mods));
 foreach (var name in new[] { "RegisterLocalField", "RegisterHostField", "RegisterLocalComponent" })
     Stub(AccessTools.Method(typeof(Multiplayer), name), nameof(Stubs.Installed));
 Stub(AccessTools.Method(typeof(Multiplayer), "RegisterPlayerHandler"), nameof(Stubs.Handler));
@@ -58,7 +60,15 @@ Check(!NativeSpells.Install(typeof(Pawn).Assembly), "skip unknown Mana builds");
 NativeCastChecks.Prepare();
 VisualChecks.Prepare(mana);
 ModuleChecks.Load(args, ct, mana, Check);
-if (args.Contains("--refuse-visuals"))
+if (native64)
+{
+    Stubs.RefuseCast = args.Contains("--refuse-native");
+    Native64.Prepare(mana, official, workshop, harmony);
+    Check(!NativeSpells.Install(mana), "0.64 handles casts without a second relay");
+    Check(!new Harmony("mpcompat.manaodyssey.ownclocks.native").GetPatchedMethods().Any(),
+        "no local rewiring of official 0.64 handlers");
+}
+if (!native64 && args.Contains("--refuse-visuals"))
 {
     Stubs.RefuseVisuals = true;
     bool refused = false;
@@ -70,9 +80,21 @@ if (args.Contains("--refuse-visuals"))
     Check(!NativeSpells.Install(mana), "no repeated registration after partial startup");
     return;
 }
-Stubs.RefuseSummons = args.Contains("--refuse-summons");
-Check(NativeSpells.Install(mana), "install native spell and visual handlers");
+Stubs.RefuseSummons = !native64 && args.Contains("--refuse-summons");
+if (!native64) Check(NativeSpells.Install(mana), "install native spell and visual handlers");
 Check(!NativeSpells.Install(mana), "never double-register");
+Check(!ReviewedBuilds.Matches(ReviewedBuilds.Core63, ReviewedBuilds.Orders64) &&
+    !ReviewedBuilds.Matches(ReviewedBuilds.Core64, ReviewedBuilds.Orders63) &&
+    !ReviewedBuilds.Matches(Guid.Empty, ReviewedBuilds.Orders64), "reject mixed and unknown builds");
+AlliedCare.Install(mana);
+AlliedCare.Install(mana);
+if (Stubs.RefuseCast)
+{
+    Check(!Stubs.Actions.Contains("CastSpell:3"), "native cast registration refused");
+    Check(!new Harmony("mpcompat.manaodyssey.ownclocks.care").GetPatchedMethods().Any(),
+        "no allied exception after a refused native cast registration");
+    return;
+}
 Check(Stubs.Actions.Count(a => a == "CastSpell:3") == 1, "one native v3 cast action");
 if (args.Contains("--smart"))
 {
@@ -96,7 +118,7 @@ if (args.Contains("--smart") && !args.Contains("--clusters"))
     Check(AccessTools.TypeByName("UIRethemed.Gizmos.GizmoDraw") == null, "SmartAutoCast does not require LFS Gizmos");
 }
 ModuleChecks.StartClocks(mana, Check);
-var summonHooks = new Harmony("mpcompat.manaodyssey.ownclocks.native.summons").GetPatchedMethods();
+var summonHooks = new Harmony(native64 ? "rimworldmultiplayer.manaodyssey" : "mpcompat.manaodyssey.ownclocks.native.summons").GetPatchedMethods();
 if (Stubs.RefuseSummons)
 {
     Check(!summonHooks.Any(), "refused summon registration rolls back only summon hooks");
@@ -107,7 +129,7 @@ Check(Stubs.Actions.Count(s => s == "Cast:2") == 1 && Stubs.Actions.Count(s => s
     "one native summon cast and one auto-cast action");
 Check(summonHooks.Any(m => m.Name == "CastAt") && summonHooks.Any(m => m.Name == "GizmoOnGUI"),
     "native summon manual orders and auto-cast hooks installed");
-Check(AccessTools.Method(orders, "DrawsSameVisuals").Invoke(null, new object[] { mana }) is false,
+Check(AccessTools.Method(orders, "DrawsSameVisuals").Invoke(null, new object[] { mana }) is bool supported && supported == native64,
     "no change to the shared Council build list");
 foreach (string channel in new[] { "transient-v1", "held-effects", "aura-v1" })
     Check(Stubs.Handlers.ContainsKey("mana-odyssey." + channel), "registered native " + channel);
@@ -160,14 +182,15 @@ static Assembly UnityFacade(AssemblyLoadContext context, AssemblyName identity)
 
 internal static class Stubs
 {
-    internal static bool RefuseVisuals, RefuseSummons;
+    internal static bool RefuseVisuals, RefuseSummons, RefuseCast;
     internal static bool RefuseSmart, SmartAttempted;
     internal static readonly Dictionary<string, Action<string>> Handlers = new();
     internal static readonly List<string> Actions = new();
-    public static bool NoMods(ref List<ModContentPack> __result) { __result = new(); return false; }
+    internal static int HostVersion;
+    public static bool Mods(ref List<ModContentPack> __result) { __result = Native64.Mods(); return false; }
     public static bool Yes(ref bool __result) { __result = true; return false; }
     public static bool Player(ref int __result) { __result = 1; return false; }
-    public static bool Version(ref int __result) { __result = 11; return false; }
+    public static bool Version(ref int __result) { __result = HostVersion; return false; }
     public static bool Register(Type __0, string __1, int __2, ref string __result)
     {
         if (__0 == typeof(SmartModes))
@@ -177,6 +200,7 @@ internal static class Stubs
         }
         else if (__0.Assembly.GetName().Name != "ManaOdysseyMultiplayer")
             throw new Exception("Unexpected action provider");
+        if (RefuseCast && __1 == "CastSpell") { __result = "refused|probe"; return false; }
         if (RefuseSummons && __1 == "SetAuto") { __result = "refused|probe"; return false; }
         __result = __1 + ":" + __2;
         Actions.Add(__result);

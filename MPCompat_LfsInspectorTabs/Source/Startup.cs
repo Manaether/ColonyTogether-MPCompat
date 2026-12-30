@@ -439,7 +439,7 @@ namespace MPCompat_LfsInspectorTabs
             foreach (CodeInstruction ins in instructions)
             {
                 if ((ins.opcode == OpCodes.Call || ins.opcode == OpCodes.Callvirt)
-                    && Equals(ins.operand, AllFoodRestrictionsGetter))
+                    && MPCompat.Shared.LfsPolicyLists.IsFoodSource(ins.operand, AllFoodRestrictionsGetter))
                 {
                     ins.opcode = OpCodes.Call;
                     ins.operand = VisibleFoodPoliciesMethod;

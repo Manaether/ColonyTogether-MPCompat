@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ModMetaData>
-  <name>[MPCompat] Spellbook - shared pawn layouts and gizmos</name>
+  <name>[AE-MPCompat] - Spellbook - shared pawn layouts and gizmos</name>
   <author>Local Fix</author>
   <packageId>mpcompat.spellbook</packageId>
   <modVersion>1.2.0</modVersion>

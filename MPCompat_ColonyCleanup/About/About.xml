@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>[AE-MPCompat] - Colony Cleanup</name>
+  <author>Manaether</author>
+  <packageId>mpcompat.colonycleanup</packageId>
+  <modVersion>1.0.0</modVersion>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <description>Hides retired player colonies in ColonyTogether diplomacy and the vanilla and LFS faction lists. Allows a host or full administrator to confirm removal of one unoccupied abandoned player settlement marker. Settling again generates a fresh map under the usual settlement rules. Requires the reviewed ColonyTogether 0.64 build. Live testing pending.</description>
+  <modDependencies>
+    <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName></li>
+    <li><packageId>Rimworld.Multiplayer</packageId><displayName>RimWorld Multiplayer</displayName></li>
+  </modDependencies>
+  <loadAfter>
+    <li>brrainz.harmony</li>
+    <li>Rimworld.Multiplayer</li>
+    <li>LazyFridayStudio.UIRethemed.Factions</li>
+    <li>mpcompat.lfs.factions</li>
+  </loadAfter>
+</ModMetaData>

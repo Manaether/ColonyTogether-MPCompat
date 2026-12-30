@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using MPCompat_RunAndGunFeedback;
@@ -13,6 +14,10 @@ static void Check(bool success, string message)
 }
 
 var ws = Environment.GetEnvironmentVariable("RW_WS") ?? throw new Exception("Set RW_WS");
+var nativeApi = typeof(Multiplayer).Assembly;
+var apiV12 = Path.Combine(ws, "3825809806/Compat/Api/Assemblies/RimworldMultiplayer.Api.v12.dll");
+if (File.Exists(apiV12)) nativeApi = Assembly.LoadFrom(apiV12);
+var nativeMultiplayer = nativeApi.GetType(typeof(Multiplayer).FullName, true);
 var official = Assembly.LoadFrom(Path.Combine(ws, "3825809806/Compat/RunAndGunMultiplayer/Assemblies/RunAndGunMultiplayer.dll"))
     .GetType("RunAndGunMultiplayer.Startup", true);
 var rag = Assembly.LoadFrom(Path.Combine(ws, "3562365100/1.7/Assemblies/RunAndGun.dll"));
@@ -29,8 +34,10 @@ Check(request.IsStatic && request.ReturnType==typeof(void)
     && request.GetParameters().Single().ParameterType==typeof(Pawn), "installed official native request binding");
 Check(F(official,"action").FieldType==typeof(string) && F(official,"action").IsStatic
     && AccessTools.Property(compType,"isEnabled").PropertyType==typeof(bool), "official action id and component state");
-Check(PatchProcessor.GetOriginalInstructions(request).Count(i=>i.Calls(apiRequest))==1, "official request contains exactly one public RPC");
-Check(PatchProcessor.GetOriginalInstructions(host).Any(i=>i.Calls(M(typeof(Multiplayer),"ControlRefusal"))), "existing host action retains permission validation");
+var nativeRequest = M(nativeMultiplayer, "RequestAction");
+Check(PatchProcessor.GetOriginalInstructions(request).Count(i=>i.Calls(nativeRequest))==1, "official request contains exactly one public RPC");
+
+Check(PatchProcessor.GetOriginalInstructions(host).Any(i=>i.Calls(M(nativeMultiplayer,"ControlRefusal"))), "existing host action retains permission validation");
 Check(buttons.ReturnType==typeof(IEnumerable<Gizmo>) && buttons.GetParameters().Select(x=>x.ParameterType)
     .SequenceEqual(new[]{typeof(IEnumerable<Gizmo>),typeof(Pawn)}), "official button wrapper binding");
 
@@ -51,6 +58,46 @@ F(startup,"compType").SetValue(null,compType);
 F(startup,"officialAssembly").SetValue(null,official.Assembly);
 F(official,"action").SetValue(null,"probe-existing-ct-action");
 Check((bool)M(startup,"SameRequestContract").Invoke(null,new object[]{request,F(official,"action")}), "exact version-one two-argument native RPC guard");
+var nativeAction = F(official, "action");
+void RejectPayload(string description, Func<List<CodeInstruction>, int, bool> change)
+{
+    var instructions = PatchProcessor.GetOriginalInstructions(request);
+    int actionLoad = instructions.FindIndex(i => i.opcode == OpCodes.Ldsfld && Equals(i.operand, nativeAction));
+    Check(actionLoad >= 0 && change(instructions, actionLoad) &&
+        !(bool)M(startup, "HasRequestPayload").Invoke(null, new object[] { instructions, nativeAction }),
+        description);
+}
+RejectPayload("changed protocol version rejected", (code, start) => SetOpcode(code[start + 1], OpCodes.Ldc_I4_2));
+RejectPayload("changed array length rejected", (code, start) => SetOpcode(code[start + 2], OpCodes.Ldc_I4_3));
+RejectPayload("changed pawn payload slot rejected", (code, start) => SetOpcode(code[start + 5], OpCodes.Ldc_I4_1));
+RejectPayload("changed pawn payload source rejected", (code, start) => SetOpcode(code[start + 6], OpCodes.Ldnull));
+RejectPayload("changed state payload type rejected", (code, start) =>
+{
+    code[start + 11].operand = typeof(int);
+    return true;
+});
+var unrelatedAssembly = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("UnrelatedApi"), AssemblyBuilderAccess.Run);
+var unrelatedType = unrelatedAssembly.DefineDynamicModule("Test").DefineType(nativeMultiplayer.FullName, TypeAttributes.Public);
+var unrelatedMethod = unrelatedType.DefineMethod(nativeRequest.Name, MethodAttributes.Public | MethodAttributes.Static,
+    typeof(void), nativeRequest.GetParameters().Select(parameter => parameter.ParameterType).ToArray());
+unrelatedMethod.GetILGenerator().Emit(OpCodes.Ret);
+var lookalikeRequest = M(unrelatedType.CreateType(), nativeRequest.Name);
+RejectPayload("same API type and signature from unrelated assembly rejected", (code, start) =>
+{
+    code.Single(i => i.Calls(nativeRequest)).operand = lookalikeRequest;
+    return true;
+});
+RejectPayload("multiple native calls rejected", (code, start) =>
+{
+    code.Insert(0, new CodeInstruction(OpCodes.Call, nativeRequest));
+    return true;
+});
+
+static bool SetOpcode(CodeInstruction code, OpCode opcode)
+{
+    code.opcode = opcode;
+    return true;
+}
 
 var ledger=F(startup,"Ledger").GetValue(null);
 var lt=ledger.GetType();

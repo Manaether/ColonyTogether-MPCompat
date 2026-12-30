@@ -16,21 +16,38 @@ namespace MPCompat_ManaOdysseyOwnClocks;
 internal static class AlliedCare
 {
     private const string Owner = "mpcompat.manaodyssey.ownclocks.care";
-    private static readonly Guid HostBuild = new("d7ff6516-be96-42a1-aa41-2d23a7f4eb62");
+    private static bool installed;
     private static Type driver, component, spellType;
     private const string Water = "MO_Spell_Water_MendingWater";
-    private static MethodInfo peek, colony, offered, allied, between, hostData;
+    private static MethodInfo peek, colony, explicitCare, allied, between, hostData;
     private static FieldInfo runSpell;
     private static object care;
 
     internal static void Install(Assembly mana)
     {
+        if (installed || !Multiplayer.Available || mana.ManifestModule.ModuleVersionId != ReviewedBuilds.Mana) return;
         var harmony = new Harmony(Owner);
         try
         {
-            var ct = AppDomain.CurrentDomain.GetAssemblies().SingleOrDefault(a =>
-                a.GetName().Name == "ColonyTogether.Prototype" && a.ManifestModule.ModuleVersionId == HostBuild);
-            if (ct == null) throw new InvalidOperationException("Unsupported ColonyTogether build.");
+            var ct = ReviewedBuilds.Core();
+            var orders = AccessTools.TypeByName("ManaOdysseyMultiplayer.SpellOrders");
+            if (ct == null || orders == null ||
+                !ReviewedBuilds.Matches(ct.ManifestModule.ModuleVersionId, orders.Assembly.ManifestModule.ModuleVersionId))
+                throw new InvalidOperationException("Unsupported ColonyTogether or native spell build.");
+
+            // The official initializer may run before or after this mod. Only
+            // extend patient permissions once the reviewed sender is in place.
+            System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(orders.TypeHandle);
+            if (ct.ManifestModule.ModuleVersionId == ReviewedBuilds.Core64)
+            {
+                var action = AccessTools.DeclaredField(orders, "ActionId")?.GetValue(null) as string;
+                if (string.IsNullOrEmpty(action) || action.StartsWith("refused|", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("Native Mana cast action unavailable.");
+            }
+            var order = AccessTools.DeclaredMethod(mana.GetType("ManaOdyssey.ManaAim", true), "Order");
+            var sender = AccessTools.DeclaredMethod(orders, "SendPlayerOrder");
+            if (Harmony.GetPatchInfo(order)?.Prefixes.Count(p => p.PatchMethod == sender) != 1)
+                throw new InvalidOperationException("Expected one native Mana order sender.");
             Type CT(string type) => ct.GetType("ColonyTogether." + type, true);
             Type MO(string type) => mana.GetType("ManaOdyssey." + type, true);
             MethodInfo Method(Type type, string name, params Type[] args) =>
@@ -41,7 +58,10 @@ internal static class AlliedCare
             var grant = CT("ColonyGrant");
             care = Enum.Parse(grant, "Care");
             colony = Method(data, "Owner", typeof(Thing));
-            offered = Method(rules, "Offered", data, typeof(int), typeof(int), grant);
+            // In 0.64 Offered can return true while CT is computing a refusal
+            // explanation. Require the actual Care tick in both directions.
+            string permission = ct.ManifestModule.ModuleVersionId == ReviewedBuilds.Core64 ? "Ticked" : "Granted";
+            explicitCare = Method(data, permission, typeof(int), typeof(int), grant);
             between = Method(CT("ColonyWar"), "Between", data, typeof(int), typeof(int));
             allied = Method(CT("ColonyWar"), "Allied", data, typeof(int), typeof(int));
             driver = MO("JobDriver_ManaCast");
@@ -60,6 +80,7 @@ internal static class AlliedCare
 
             var target = Method(rules, "AllowsFrameworkPsycastCare", data, typeof(Pawn), typeof(Pawn), typeof(Job));
             harmony.Patch(target, postfix: new HarmonyMethod(typeof(AlliedCare), nameof(AllowSupport)));
+            installed = true;
             Log.Message("[MPCompat_ManaOdysseyOwnClocks] Allied spell care enabled with mutual medical permissions.");
         }
         catch (Exception ex)
@@ -124,12 +145,12 @@ internal static class AlliedCare
             return false;
 
         int from = ColonyOf(data, caster), to = ColonyOf(data, patient);
-        // Offered tests the live alliance and the offering colony's Care grant.
-        // Require the recipient's opt-in too, and refuse even a stale wartime pact.
+        // A live alliance and explicit reciprocal Care grants are all required.
         if (from <= 0 || to <= 0 || from == to ||
             between.Invoke(null, new object[] { data, from, to }) != null ||
-            offered.Invoke(null, new[] { data, from, to, care }) is not true ||
-            offered.Invoke(null, new[] { data, to, from, care }) is not true) return false;
+            allied.Invoke(null, new object[] { data, from, to }) is not true ||
+            explicitCare.Invoke(data, new[] { from, to, care }) is not true ||
+            explicitCare.Invoke(data, new[] { to, from, care }) is not true) return false;
 
         // Peek resolves this exact job.loadID, not a previous/current cast or
         // the client's choice. CT still validates control, source, mana and aim.

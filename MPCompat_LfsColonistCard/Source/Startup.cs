@@ -52,9 +52,30 @@ namespace MPCompat_LfsColonistCard
                 harmony.Patch(sections,
                     prefix: new HarmonyMethod(typeof(Startup), nameof(Sections_Prefix)),
                     finalizer: new HarmonyMethod(typeof(Startup), nameof(Sections_Finalizer)));
+            var care = AccessTools.TypeByName("UIRethemed.ColonistCard.CareButtons");
+            var food = care == null ? null : AccessTools.DeclaredMethod(care, "FoodOptions", new[] { typeof(Pawn) });
+            if (food != null)
+                harmony.Patch(food, transpiler: new HarmonyMethod(typeof(Startup), nameof(CareFood)));
             harmony.Patch(allMethod, postfix: new HarmonyMethod(typeof(Startup), nameof(All_Postfix)));
             Log.Message("[MPCompat_LfsColonistCard] Per-colony PawnPolicies filter installed.");
         }
+
+        private static IEnumerable<CodeInstruction> CareFood(IEnumerable<CodeInstruction> instructions)
+        {
+            var getter = AccessTools.PropertyGetter(typeof(FoodRestrictionDatabase), nameof(FoodRestrictionDatabase.AllFoodRestrictions));
+            foreach (var instruction in instructions)
+            {
+                yield return instruction;
+                if (!MPCompat.Shared.LfsPolicyLists.IsFoodSource(instruction.operand, getter)) continue;
+                yield return CodeInstruction.LoadArgument(0);
+                yield return CodeInstruction.Call(typeof(Startup), nameof(VisibleFoodPolicies));
+            }
+        }
+
+        private static List<FoodPolicy> VisibleFoodPolicies(List<FoodPolicy> source, Pawn pawn) =>
+            PolicyBridge.IsFilteringActive
+                ? PolicyBridge.FilterPolicies(source, "food", pawn, pawn?.foodRestriction?.CurrentFoodPolicy)
+                : source;
 
         private static void Sections_Prefix(Pawn __0, out Pawn __state)
         {

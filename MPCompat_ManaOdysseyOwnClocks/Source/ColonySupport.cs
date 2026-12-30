@@ -36,8 +36,7 @@ internal static class ColonySupport
             }
             else throw new MissingMemberException("Missing Aetherion automatic support policy hook.");
 
-            var ct = loaded.FirstOrDefault(a => a.GetName().Name == "ColonyTogether.Prototype" &&
-                a.ManifestModule.ModuleVersionId == new Guid("d7ff6516-be96-42a1-aa41-2d23a7f4eb62"));
+            var ct = ReviewedBuilds.Core();
             if (ct == null) throw new InvalidOperationException("Unsupported ColonyTogether build.");
             world = AccessTools.PropertyGetter(ct.GetType("ColonyTogether.OwnershipContext", true), "Data");
             owner = AccessTools.DeclaredMethod(ct.GetType("ColonyTogether.SettlementData", true),

@@ -2,8 +2,14 @@
 
 **Target:** [MANA ODYSSEY](https://steamcommunity.com/sharedfiles/filedetails/?id=3846855664).
 **Package:** `mpcompat.manaodyssey.ownclocks`
-**Platform:** RimWorld 1.7, Harmony, ColonyTogether (`Rimworld.Multiplayer`), API v11.
+**Platform:** RimWorld 1.7, Harmony, ColonyTogether (`Rimworld.Multiplayer`) 0.63 and 0.64, bundled API v11 facade.
 **Scope:** partial (see [compat.json](compat.json)).
+
+## ColonyTogether 0.64 support in 1.5.0
+
+ColonyTogether 0.64 installs its own Mana Odyssey 1.0.5.1 casting, summons, held spells and visuals. The binding repair below applies only to the reviewed 0.63 build. On 0.64, allied care requires the reviewed core and spell module, an accepted cast action and exactly one official order sender. Both colonies must explicitly grant Care even while ColonyTogether is explaining a denied order. Host validation, PvP restrictions, clock transfers, SmartAutoCast and LFS controls remain active on the reviewed builds.
+
+Run the Mana probe with `--refuse-native` on 0.64 to simulate rejected cast registration. The legacy visual and summon registration failure probes apply only to 0.63. Offline probes use simulated transport. Confirm casts, permissions and reconnection with two colonies in game.
 
 ## SmartAutoCast support in 1.4.0
 
@@ -38,7 +44,7 @@ To exercise the installed LFS Core and Gizmos assemblies offline, add `--cluster
 
 ## Aetherion timers in 1.3.3
 
-On ColonyTogether 0.63 the host moves Timber deadlines and optional Sproutling treatment times with each affected pawn. Reading another colony's clock does not consume the wait. World midnight only clears Timber records old enough for every map, including paused maps. A successful placement starts the shared eight-hour Timber cooldown at default settings. The patient limit remains off by default. When enabled its default wait is 1,200 local ticks.
+On ColonyTogether 0.63 and 0.64 the host moves Timber deadlines and optional Sproutling treatment times with each affected pawn. Reading another colony's clock does not consume the wait. World midnight only clears Timber records old enough for every map, including paused maps. A successful placement starts the shared eight-hour Timber cooldown at default settings. The patient limit remains off by default. When enabled its default wait is 1,200 local ticks.
 
 The integration detects Spell Balance in the former Healing Sap package. It also supports the older Resources 0.2.0 and Healing Sap 0.2.1 packages independently. Disable retired Resources and Combat when upgrading to Spell Balance. Check for “Aetherion clock transfers enabled” after startup. If the optional hooks cannot bind on a different build, avoid these timers with separate clocks.
 
@@ -60,7 +66,7 @@ dotnet run --project MPCompat_ManaOdysseyOwnClocks/IconTests/IconProbe.csproj -c
 
 ## Allied spells in 1.3.0
 
-On the verified Mana Odyssey 1.0.5.1 and ColonyTogether 0.63 builds, form an alliance and enable **Medical care and beds** in both directions. Each colony can withdraw its consent separately. Use the usual spell bar or Spellbook to target a living ally on the same map. Look for “Allied spell care enabled with mutual medical permissions” on startup.
+On the verified Mana Odyssey 1.0.5.1 and ColonyTogether 0.63 or 0.64 builds, form an alliance and enable **Medical care and beds** in both directions. Each colony can withdraw its consent separately. Use the usual spell bar or Spellbook to target a living ally on the same map. Look for “Allied spell care enabled with mutual medical permissions” on startup.
 
 | Purpose | Supported targeted spells |
 | --- | --- |
@@ -95,7 +101,7 @@ Version 1.2.0 removes that relay. For the verified pair of assemblies, the add-o
 
 Stop the game and server. Replace the complete `MPCompat_ManaOdysseyOwnClocks` folder to RimWorld\Mods on the host and every client, using matching builds. Enable after Harmony, RimWorld, ColonyTogether and these target/related modules where installed: `JellyCreative.AManaOdyssey`.
 
-On the supported pair, check both logs for “Native ColonyTogether spell orders and visuals enabled”. A failed installation removes this integration’s Harmony hooks and requires a restart. To roll back, restore the previous matching folder on every seat before restarting.
+On the supported 0.63 pair, check both logs for “Native ColonyTogether spell orders and visuals enabled”. A failed installation removes this integration’s Harmony hooks and requires a restart. To roll back, restore the previous matching folder on every seat before restarting.
 
 ## Validation and limitations
 

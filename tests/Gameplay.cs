@@ -104,7 +104,11 @@ internal static partial class Behavior
         Check(!Consume(second, "first", 1f), "WH stale reply cannot target next drop");
         Check(Consume(second, "second", 2f) && !Consume(second, "second", 3f), "WH ticket single-use");
         Check(Consume(first, "first", 100f, false), "WH no expiry when host targets locally");
-        Check(supported == 67 && skipped == 12, "RWMT bridge classification");
+        // The December Exosuit/Fortified pair exposes one extra bridgeable sync method.
+        var current = ex.ManifestModule.ModuleVersionId == new Guid("b107cfe2-cbaa-4fcc-99f0-49759f186149") &&
+            fort.ManifestModule.ModuleVersionId == new Guid("15d1f3fe-1c2f-4bea-a4fd-ff61fc5a32b3");
+        Check(supported == (current ? 68 : 67) && skipped == 12,
+            $"RWMT bridge classification ({supported} supported, {skipped} skipped)");
 
 
     }

@@ -11,23 +11,23 @@ using RimworldMultiplayer.Api;
 
 namespace MPCompat_ManaOdysseyOwnClocks;
 
-// The bundled installer predates Mana Odyssey 1.0.5.1. Reuse its native handlers
-// only on the two inspected binaries. Leave all other builds to ColonyTogether.
+// Only CT 0.63 needs a fallback for Mana Odyssey 1.0.5.1. On 0.64 CT owns
+// the order, summon, clock and visual hooks. Never rewrite its handlers.
 internal static class NativeSpells
 {
     private const string Owner = "mpcompat.manaodyssey.ownclocks.native";
-    private static readonly Guid ManaBuild = new("ca784967-abe1-4e9d-83fb-dab8aff53e28");
-    private static readonly Guid BridgeBuild = new("b4628a27-5ab5-4f2c-8941-7c5b196620b5");
+
     private static object bindings;
     private static string action;
     private static bool attempted;
 
     internal static bool Install(Assembly mana)
     {
-        if (attempted || mana.ManifestModule.ModuleVersionId != ManaBuild ||
+        if (attempted || mana.ManifestModule.ModuleVersionId != ReviewedBuilds.Mana ||
+            ReviewedBuilds.Core()?.ManifestModule.ModuleVersionId != ReviewedBuilds.Core63 ||
             !Multiplayer.Available || Multiplayer.HostApiVersion < 11) return false;
         var official = AppDomain.CurrentDomain.GetAssemblies().SingleOrDefault(a =>
-            a.GetName().Name == "ManaOdysseyMultiplayer" && a.ManifestModule.ModuleVersionId == BridgeBuild);
+            a.GetName().Name == "ManaOdysseyMultiplayer" && a.ManifestModule.ModuleVersionId == ReviewedBuilds.Orders63);
         if (official == null) return false;
         Type Part(string name) => official.GetType("ManaOdysseyMultiplayer." + name, throwOnError: true);
         var orders = Part("SpellOrders");
@@ -79,7 +79,7 @@ internal static class NativeSpells
             AccessTools.DeclaredMethod(auras, "Install").Invoke(null, new object[] { mana, harmony });
             if (!Patched(mana.GetType("ManaOdyssey.Vfx.VfxPlayer", true), "PlayAttached", auras))
                 throw new InvalidOperationException("Missing native aura sync.");
-            AlliedCare.Install(mana);
+
             InstallSummons(mana, Part("SummonSpells"), (Type)Binding("SpellType"));
             return true;
         }
@@ -147,7 +147,7 @@ internal static class NativeSpells
             throw new InvalidOperationException("Unexpected spell binding in " + original.Name);
     }
 
-    private static bool KnownVisualBuild(Assembly candidate) => candidate.ManifestModule.ModuleVersionId == ManaBuild;
+    private static bool KnownVisualBuild(Assembly candidate) => candidate.ManifestModule.ModuleVersionId == ReviewedBuilds.Mana;
 
     private static IEnumerable<CodeInstruction> VisualBuild(IEnumerable<CodeInstruction> instructions)
     {

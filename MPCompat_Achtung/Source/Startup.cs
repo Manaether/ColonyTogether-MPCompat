@@ -280,6 +280,9 @@ namespace MPCompat_Achtung
             }
         }
 
+        // ColonyTogether 0.64 also patches the native shared force branch inside
+        // ActivateForceAction. Keep using our guest relay: its payload carries the
+        // drag's original map so the host can reject pawns that have since moved.
         private static bool ActivateForceAction_Prefix(object __instance, ref bool __result)
         {
             if (!Multiplayer.InSession || Multiplayer.IsHost)

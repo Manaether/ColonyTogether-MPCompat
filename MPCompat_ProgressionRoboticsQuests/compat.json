@@ -18,21 +18,21 @@
     "colonyTogether": {
       "packageId": "Rimworld.Multiplayer",
       "workshop": "3825809806",
-      "version": "0.63",
+      "version": "0.64",
       "files": [
         {
           "path": "Assemblies/ColonyTogether.Prototype.dll",
-          "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
-          "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+          "sha256": "0bfecca47dacfd41d7c1840cd866c63be99b570330b709580b59c4eb7df95ebc",
+          "assemblyMvid": "756c567e-e714-4b13-820a-276642c1c53f"
         },
         {
-          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
-          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
-          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v12.dll",
+          "sha256": "1c2e4a092329c51b8a0e8cb87a8684aee3bd8de5fe65e6f2461d9c8106f11ec8",
+          "assemblyMvid": "67777728-c9ce-437e-958a-817bda76b98a"
         }
       ]
     },
-    "multiplayerApi": 11,
+    "multiplayerApi": 12,
     "targets": [
       {
         "packageId": "ferny.progressionrobotics2",
@@ -50,5 +50,51 @@
     "live": "pending",
     "note": "tests/Probe.csproj checks the installed target."
   },
-  "compatibilityHistory": []
+  "compatibilityHistory": [
+    {
+      "patchVersion": "1.0.0",
+      "patchFiles": [
+        {
+          "path": "Assemblies/MPCompat_ProgressionRoboticsQuests.dll",
+          "sha256": "096d6f3141ce03a7d6bb2409192766731ce2088b980ee935944331e5fe3263dc",
+          "assemblyMvid": "d0575a21-7427-4021-ab5d-1e5eb8db5b75"
+        }
+      ],
+      "rimworld": "1.7.5041 rev1065",
+      "colonyTogether": {
+        "packageId": "Rimworld.Multiplayer",
+        "workshop": "3825809806",
+        "version": "0.63",
+        "files": [
+          {
+            "path": "Assemblies/ColonyTogether.Prototype.dll",
+            "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+            "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+          },
+          {
+            "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+            "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+            "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+          }
+        ]
+      },
+      "multiplayerApi": 11,
+      "targets": [
+        {
+          "packageId": "ferny.progressionrobotics2",
+          "workshop": "3736402055",
+          "files": [
+            {
+              "path": "1.6/Assemblies/ProgressionRobotics2.dll",
+              "sha256": "5bdc44746f50c7d42c0206191b70fed81875cc88ab6b3d92b16e7096bc1c5942",
+              "assemblyMvid": "c86ccd69-8bb0-4970-983f-27e7b06bb95d"
+            }
+          ]
+        }
+      ],
+      "offline": "passed",
+      "live": "pending",
+      "note": "tests/Probe.csproj checks the installed target."
+    }
+  ]
 }

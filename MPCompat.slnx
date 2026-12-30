@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="MPCompat_Achtung/Source/MPCompat_Achtung.csproj" />
+  <Project Path="MPCompat_ColonyCleanup/Source/MPCompat_ColonyCleanup.csproj" />
   <Project Path="MPCompat_DeadManSwitch/Source/MPCompat_DeadManSwitch.csproj" />
   <Project Path="MPCompat_GiddyUp/Source/MPCompat_GiddyUp.csproj" />
   <Project Path="MPCompat_LfsAnimals/Source/MPCompat_LfsAnimals.csproj" />

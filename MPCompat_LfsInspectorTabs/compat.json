@@ -2,37 +2,37 @@
   "mod": "[LFS] UI Rethemed - Inspector Tabs",
   "workshop": "3825029855",
   "status": "compatible",
-  "covers": "Marks HealthFolds fields local via RegisterLocalField, registers GearCompareWindow as local, routes GearStrip.Order/Cancel/OrderItem/CancelItem through a validated RimworldMultiplayer.Api host action with colony map, spawn and gear eligibility checks and immediate GearStripItems SendNow replication, and filters HealthTab.OpenFoodMenu food policies per colony via an optional ColonyPolicyVisibility bridge.",
-  "missing": "Uses an optional internal reflection bridge for ColonyPolicyVisibility/ColonyPolicies because RimworldMultiplayer.Api v11 does not yet expose policy visibility query APIs; not yet verified on a live multi-seat session.",
+  "covers": "Keeps HealthFolds and GearCompareWindow local, relays GearStrip orders via a validated host action with SendNow and filters HealthTab.OpenFoodMenu by active colony even after ColonyTogether wraps the list. With separate colonies enabled, the menus hide retired copies and original templates that already have a usable local copy. Shared custom policies remain available. No policy records are deleted or reassigned.",
+  "missing": "Depends on internal ColonyTogether policy queries and template mappings. Live multi-seat behavior and timing remain unverified.",
   "packageId": "mpcompat.lfs.inspectortabs",
   "testedAgainst": {
-    "patchVersion": "1.0.0",
+    "patchVersion": "1.1.0",
     "patchFiles": [
       {
         "path": "Assemblies/MPCompat_LfsInspectorTabs.dll",
-        "sha256": "d814db55ba4f1b46296fe673a0aec2ce3898070cfb77056a767af95ee533f4a8",
-        "assemblyMvid": "9f81331d-4517-4fa8-82d3-4ca405c463c2"
+        "sha256": "31393a04796990da5c4c0dfbe850adfd646bd7a52e6763946c724b6961077b68",
+        "assemblyMvid": "6aa86c71-0bfc-4d41-8787-3525035c4705"
       }
     ],
     "rimworld": "1.7.5041 rev1065",
     "colonyTogether": {
       "packageId": "Rimworld.Multiplayer",
       "workshop": "3825809806",
-      "version": "0.63",
+      "version": "0.64",
       "files": [
         {
           "path": "Assemblies/ColonyTogether.Prototype.dll",
-          "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
-          "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+          "sha256": "0bfecca47dacfd41d7c1840cd866c63be99b570330b709580b59c4eb7df95ebc",
+          "assemblyMvid": "756c567e-e714-4b13-820a-276642c1c53f"
         },
         {
-          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
-          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
-          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v12.dll",
+          "sha256": "1c2e4a092329c51b8a0e8cb87a8684aee3bd8de5fe65e6f2461d9c8106f11ec8",
+          "assemblyMvid": "67777728-c9ce-437e-958a-817bda76b98a"
         }
       ]
     },
-    "multiplayerApi": 11,
+    "multiplayerApi": 12,
     "targets": [
       {
         "packageId": "LazyFridayStudio.UIRethemed.InspectorTabs",
@@ -49,7 +49,100 @@
     ],
     "offline": "passed",
     "live": "pending",
-    "note": "Shared suite in tests/Behavior.cs checks the installed target."
+    "note": "Shared bridge and policy filter checks plus 77 checks in the combined policy probe. No live session."
   },
-  "compatibilityHistory": []
+  "compatibilityHistory": [
+    {
+      "patchVersion": "1.1.0",
+      "patchFiles": [
+        {
+          "path": "Assemblies/MPCompat_LfsInspectorTabs.dll",
+          "sha256": "31393a04796990da5c4c0dfbe850adfd646bd7a52e6763946c724b6961077b68",
+          "assemblyMvid": "6aa86c71-0bfc-4d41-8787-3525035c4705"
+        }
+      ],
+      "rimworld": "1.7.5041 rev1065",
+      "colonyTogether": {
+        "packageId": "Rimworld.Multiplayer",
+        "workshop": "3825809806",
+        "version": "0.63",
+        "files": [
+          {
+            "path": "Assemblies/ColonyTogether.Prototype.dll",
+            "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+            "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+          },
+          {
+            "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+            "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+            "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+          }
+        ]
+      },
+      "multiplayerApi": 11,
+      "targets": [
+        {
+          "packageId": "LazyFridayStudio.UIRethemed.InspectorTabs",
+          "workshop": "3825029855",
+          "version": "2.8.0",
+          "files": [
+            {
+              "path": "Versions/1.7/Assemblies/UIRethemed.dll",
+              "sha256": "c2173c49ca9505f036b0e19653746126021dd1053cbb07084f205cde54969a10",
+              "assemblyMvid": "cd1fc165-817f-4ce0-b0c1-5b945438fc71"
+            }
+          ]
+        }
+      ],
+      "offline": "passed",
+      "live": "pending",
+      "note": "Offline tests/Probe.csproj --policies checked the installed CT ownership rules, local and shared policies, stale copies, missing replacements, colony switches, five Assign display reads and three food menus with CT applied first. Live timing and multiplayer reconnect pending."
+    },
+    {
+      "patchVersion": "1.0.0",
+      "patchFiles": [
+        {
+          "path": "Assemblies/MPCompat_LfsInspectorTabs.dll",
+          "sha256": "d814db55ba4f1b46296fe673a0aec2ce3898070cfb77056a767af95ee533f4a8",
+          "assemblyMvid": "9f81331d-4517-4fa8-82d3-4ca405c463c2"
+        }
+      ],
+      "rimworld": "1.7.5041 rev1065",
+      "colonyTogether": {
+        "packageId": "Rimworld.Multiplayer",
+        "workshop": "3825809806",
+        "version": "0.63",
+        "files": [
+          {
+            "path": "Assemblies/ColonyTogether.Prototype.dll",
+            "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+            "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+          },
+          {
+            "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+            "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+            "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+          }
+        ]
+      },
+      "multiplayerApi": 11,
+      "targets": [
+        {
+          "packageId": "LazyFridayStudio.UIRethemed.InspectorTabs",
+          "workshop": "3825029855",
+          "version": "2.8.0",
+          "files": [
+            {
+              "path": "Versions/1.7/Assemblies/UIRethemed.dll",
+              "sha256": "c2173c49ca9505f036b0e19653746126021dd1053cbb07084f205cde54969a10",
+              "assemblyMvid": "cd1fc165-817f-4ce0-b0c1-5b945438fc71"
+            }
+          ]
+        }
+      ],
+      "offline": "passed",
+      "live": "pending",
+      "note": "Shared suite in tests/Behavior.cs checks the installed target."
+    }
+  ]
 }

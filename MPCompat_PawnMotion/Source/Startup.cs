@@ -11,6 +11,8 @@ namespace MPCompat_PawnMotion;
 public static class Startup
 {
     private const string Id = "mpcompat.pawnmotion";
+    private static readonly Guid ColonyTogether063 = new("d7ff6516-be96-42a1-aa41-2d23a7f4eb62");
+    private static readonly Guid ColonyTogether064 = new("756c567e-e714-4b13-820a-276642c1c53f");
     private static readonly ConditionalWeakTable<JitterHandler, Sample> Seen = new();
     private static AccessTools.FieldRef<Pawn_DrawTracker, JitterHandler> jitter;
     private static Func<Map, int> mapTick;
@@ -26,7 +28,8 @@ public static class Startup
     {
         if (!Multiplayer.Available || Multiplayer.HostApiVersion < 11) return;
         var effects = AccessTools.TypeByName("ColonyTogether.GenericEffects");
-        if (effects == null || effects.Module.ModuleVersionId != new Guid("d7ff6516-be96-42a1-aa41-2d23a7f4eb62"))
+        var build = effects?.Module.ModuleVersionId;
+        if (build != ColonyTogether063 && build != ColonyTogether064)
         {
             Log.Warning("[MPCompat_PawnMotion] Unverified ColonyTogether build. Motion changes disabled.");
             return;

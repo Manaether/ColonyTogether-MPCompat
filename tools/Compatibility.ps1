@@ -2,6 +2,7 @@
 [CmdletBinding()]
 param(
     [string]$Record,
+    [ValidateRange(1,999)][int]$HostApi,
     [ValidateSet('pending','passed','failed')][string]$Offline = 'pending',
     [ValidateSet('pending','confirmed','failed')][string]$Live = 'pending',
     [string]$Note,
@@ -11,6 +12,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $utf8 = [Text.UTF8Encoding]::new($false)
 $modules = @(Get-ChildItem -LiteralPath $root -Directory -Filter 'MPCompat_*' | Sort-Object Name)
+if ($HostApi -and !$Record) { throw 'Use -HostApi with -Record.' }
 if ($Record -and ($Check -or $Record -cnotin $modules.Name -or !$Note -or $Note.Length -gt 360)) {
     throw 'Select one exact module with -Record and give a short -Note. Use -Check separately.'
 }
@@ -50,7 +52,14 @@ function Read-WorkshopBuild($spec) {
     if ($about.packageId -ne $spec.packageId) { throw "Unexpected package for $($spec.workshop)" }
     $build = [ordered]@{packageId=$about.packageId; workshop=$spec.workshop}
     if ($about.modVersion) { $build.version = $about.SelectSingleNode('modVersion').InnerText.Trim() }
-    $build.files = @($spec.files | ForEach-Object { Read-BuildFile $base $_.path })
+    $build.files = @($spec.files | ForEach-Object {
+        $relative = $_.path
+        if ($HostApi -and $spec.packageId -eq 'Rimworld.Multiplayer' -and
+            $relative -match '^Compat/Api/Assemblies/RimworldMultiplayer\.Api\.v[0-9]+\.dll$') {
+            $relative = "Compat/Api/Assemblies/RimworldMultiplayer.Api.v$HostApi.dll"
+        }
+        Read-BuildFile $base $relative
+    })
     return $build
 }
 
@@ -74,6 +83,9 @@ foreach ($module in $modules) {
     $folder = $module.Name
     $manifest = Join-Path $module.FullName 'compat.json'
     $about = ([xml][IO.File]::ReadAllText((Join-Path $module.FullName 'About/About.xml'))).ModMetaData
+    if ($about.name -cnotmatch '^\[AE-MPCompat\] - \S(?:[^\r\n]*\S)?$') {
+        throw "Expected [AE-MPCompat] - Mod Name for $folder"
+    }
     $data = Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json -AsHashtable
     $baseline = $data.testedAgainst
     if (!$baseline -or $data.packageId -ne $about.packageId) { throw "Missing or inconsistent record for $folder" }
@@ -100,7 +112,10 @@ foreach ($module in $modules) {
         }
         if ($baseline.colonyTogether) {
             $next.colonyTogether = Read-WorkshopBuild $baseline.colonyTogether
-            $next.multiplayerApi = $baseline.multiplayerApi
+            $next.multiplayerApi = if ($HostApi) { $HostApi } else { $baseline.multiplayerApi }
+            if ($HostApi -and $next.colonyTogether.files.path -cnotcontains "Compat/Api/Assemblies/RimworldMultiplayer.Api.v$HostApi.dll") {
+                throw 'Expected the selected host API in the framework record.'
+            }
         }
         $next.targets = @($baseline.targets | ForEach-Object { Read-WorkshopBuild $_ })
         $next.offline = $Offline

@@ -22,8 +22,11 @@ Stub(AccessTools.DeclaredMethod(Ct("ColonyClocks"), "MapTick", new[] { typeof(Ma
 Stub(AccessTools.PropertyGetter(typeof(Find), nameof(Find.Maps)), nameof(Fixture.GameMaps));
 Stub(AccessTools.Method(typeof(Log), "Message", new[] { typeof(string) }), nameof(Fixture.Log));
 Stub(AccessTools.Method(typeof(Log), "Error", new[] { typeof(string) }), nameof(Fixture.Log));
+Stub(AccessTools.Method(typeof(Log), "Warning", new[] { typeof(string) }), nameof(Fixture.Log));
 Fixture.Server = !args.Contains("--desktop");
-if (!args.Contains("--baseline"))
+var baseline = args.Contains("--baseline");
+var unknownBuild = args.Contains("--unknown-build");
+if (!baseline)
 {
     var dll = Assembly.LoadFrom(Path.GetFullPath("../Assemblies/MPCompat_PawnMotion.dll"));
     RuntimeHelpers.RunClassConstructor(dll.GetType("MPCompat_PawnMotion.Startup", true).TypeHandle);
@@ -34,6 +37,17 @@ void Check(bool ok,string label)
     checks++;
     if(!ok) failed++;
     Console.WriteLine((ok ? "OK " : "FAIL ") + label);
+}
+if (!baseline)
+{
+    const string patchOwner = "mpcompat.pawnmotion";
+    bool HasMotionPostfix(MethodBase method) =>
+        Harmony.GetPatchInfo(method)?.Postfixes.Any(patch => patch.owner == patchOwner) == true;
+
+    var impulse = AccessTools.DeclaredMethod(typeof(JitterHandler), "AddOffset", new[] { typeof(float), typeof(float) });
+    var expectHooks = Fixture.Server && !unknownBuild;
+    Check(HasMotionPostfix(capture) == expectHooks, "motion sample hook matches role and build");
+    Check(HasMotionPostfix(impulse) == expectHooks, "impulse hook matches role and build");
 }
 var read = capture.CreateDelegate<Func<Pawn,Vector3>>();
 var (p, impact) = Fixture.Create(0);
@@ -55,9 +69,10 @@ Check(read(p) != Vector3.zero, "no early cutoff");
 second.AddOffset(0.5f,315f);
 Check(read(q) == start, "equal hit on another pawn remains visible");
 Fixture.Ticks[0] = 150;
-if (!Fixture.Server)
+if (!Fixture.Server || unknownBuild)
 {
-    Check(read(p) == start, "non-dedicated process leaves the native sample unchanged");
+    Check(read(p) == start, "inactive module leaves the native sample unchanged");
+    Console.WriteLine($"{checks-failed}/{checks} checks passed");
     return failed;
 }
 Check(read(p) == Vector3.zero, "a later pawn refresh cannot repeat an expired offscreen jolt");

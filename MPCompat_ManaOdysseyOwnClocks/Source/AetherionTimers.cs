@@ -38,8 +38,7 @@ internal static class AetherionTimers
             var sap = nutrition?.GetType(Prefix + "Nutrition.SapPatientRecovery");
             if (timber == null && sap == null) return;
 
-            var ct = loaded.SingleOrDefault(a => a.GetName().Name == "ColonyTogether.Prototype"
-                && a.ManifestModule.ModuleVersionId == new Guid("d7ff6516-be96-42a1-aa41-2d23a7f4eb62"));
+            var ct = ReviewedBuilds.Core();
             if (ct == null) throw new InvalidOperationException("Unsupported ColonyTogether build.");
             var tables = ct.GetType("ColonyTogether.ColonyClockModTables", true);
             var walk = ct.GetType("ColonyTogether.ColonyClockModTables+Walk", true);

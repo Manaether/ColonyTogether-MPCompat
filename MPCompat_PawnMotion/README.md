@@ -1,8 +1,8 @@
 # [MPCompat] Pawn Motion - Repeated Recoil
 
-Version 1.0.0 for RimWorld 1.7 and ColonyTogether 0.63 (API v11). Experimental. See [tested builds](compat.json).
+Experimental for RimWorld 1.7 and the verified ColonyTogether 0.63 and 0.64 builds (bundled API v11 facade, host APIs v11 and v12). See [tested builds](compat.json).
 
-Install this folder on the dedicated server and all clients after Harmony and ColonyTogether. Only the dedicated process installs the runtime hooks. This module is independent of Giddy-Up and Mana Odyssey.
+Install this folder on the dedicated server and all clients after Harmony and ColonyTogether. Only the dedicated process installs the runtime hooks. The module stays inactive on unverified ColonyTogether builds. This module is independent of Giddy-Up and Mana Odyssey.
 
 ## What it changes
 
@@ -23,4 +23,4 @@ dotnet run --project Probe.csproj -c Release
 dotnet run --project Probe.csproj -c Release -- --desktop
 ```
 
-Use `--baseline` to reproduce the unpatched replay. For a live test, let a colonist finish a melee attack and stand still. Select and deselect several times while watching the weapon and label against a fixed tile. Repeat on a second colony running at a different speed. Verify that fresh hits still animate and that reconnecting does not cause a recurring jump. If the motion persists, record whether it occurs while the colony is paused.
+Use `--baseline` to reproduce the unpatched replay. It exits with five failed expiration checks on both tested builds. With a scratch ColonyTogether assembly carrying an unknown module version ID, use `--unknown-build` to verify that both hooks stay inactive on a dedicated process. For a live test, let a colonist finish a melee attack and stand still. Select and deselect several times while watching the weapon and label against a fixed tile. Repeat on a second colony running at a different speed. Verify that fresh hits still animate and that reconnecting does not cause a recurring jump. If the motion persists, record whether it occurs while the colony is paused.

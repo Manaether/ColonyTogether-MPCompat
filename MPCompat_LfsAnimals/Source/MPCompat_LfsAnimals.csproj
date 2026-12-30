@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -33,5 +33,8 @@
       <HintPath>..\..\lib\RimworldMultiplayer.Api.v11.dll</HintPath>
       <Private>True</Private>
     </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\lib\LfsPolicyLists.cs" Link="LfsPolicyLists.cs" />
   </ItemGroup>
 </Project>

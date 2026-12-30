@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ModMetaData>
-  <name>[MPCompat] UI Rethemed - Animals</name>
+  <name>[AE-MPCompat] - UI Rethemed - Animals</name>
   <author>Local Fix</author>
   <packageId>mpcompat.lfs.animals</packageId>
-  <modVersion>1.0.0</modVersion>
+  <modVersion>1.1.0</modVersion>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>

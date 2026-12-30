@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ModMetaData>
-  <name>[MPCompat] Pawn Motion - Repeated Recoil</name>
+  <name>[AE-MPCompat] - Pawn Motion - Repeated Recoil</name>
   <author>Manaether</author>
   <packageId>mpcompat.pawnmotion</packageId>
-  <modVersion>1.0.0</modVersion>
+  <modVersion>1.1.0</modVersion>
   <supportedVersions><li>1.7</li></supportedVersions>
   <description>Prevents an expired hit animation from replaying when ColonyTogether refreshes a pawn. Active on the dedicated server only. Uses each colony's map clock and preserves new hits, including repeated hits in the same direction. Live verification pending.</description>
   <modDependencies>

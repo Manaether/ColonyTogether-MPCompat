@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ModMetaData>
-  <name>[MPCompat] Bullet Sounds</name><author>Local Fix</author><packageId>mpcompat.bulletsounds</packageId><modVersion>1.0.0</modVersion>
+  <name>[AE-MPCompat] - Bullet Sounds</name><author>Local Fix</author><packageId>mpcompat.bulletsounds</packageId><modVersion>1.0.0</modVersion>
   <supportedVersions><li>1.7</li></supportedVersions>
   <description>Experimental context-aware replay of Bullet Sounds tails using ColonyTogether's native audio events, without shipping host listener attenuation as another sound. Requires matching versions and host/guest testing.</description>
   <modDependencies>

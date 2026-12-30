@@ -146,6 +146,13 @@ internal static partial class NativeCastChecks
         Offer(3, 2);
         Offer(2, 3, "None");
         check(!Allowed(), "caster must also offer medical care");
+        if (Native64.Api != null)
+        {
+            var asking = AccessTools.Field(CT("OwnershipReasons"), "asking");
+            asking.SetValue(null, true);
+            try { check(!Allowed(), "permission explanation mode cannot substitute for explicit Care"); }
+            finally { asking.SetValue(null, false); }
+        }
         Offer(2, 3);
         var war = Activator.CreateInstance(CT("ColonyWarRecord"));
         Set(war, "A", 2);

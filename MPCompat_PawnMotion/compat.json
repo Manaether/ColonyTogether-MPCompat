@@ -2,39 +2,72 @@
   "mod": "ColonyTogether - Pawn Motion",
   "workshop": "3825809806",
   "status": "experimental",
-  "covers": "Expires old network recoil samples on dedicated servers using each map clock. New impacts restart their own recoil animation.",
+  "covers": "Expires old network recoil samples on dedicated ColonyTogether 0.63 and 0.64 servers using each map clock. New impacts restart their own recoil animation.",
   "missing": "Live confirmation of the selection and deselection trigger and a guest reconnect after combat. No changes to pathfinding or collision rules.",
   "packageId": "mpcompat.pawnmotion",
   "testedAgainst": {
-    "patchVersion": "1.0.0",
+    "patchVersion": "1.1.0",
     "patchFiles": [
       {
         "path": "Assemblies/MPCompat_PawnMotion.dll",
-        "sha256": "8416af50653f68cd3ccd71e7155e650e52a7ad660225b27fc0743c484a0ed51d",
-        "assemblyMvid": "2543bb38-0c87-471e-b388-01e3f268bac2"
+        "sha256": "699fc2740f7153780cf2ba1b5ecb577aaeb995a5e95a2161c2db825c9c980d95",
+        "assemblyMvid": "bd5acdf7-2cd4-42b2-a9ee-cc807b0f21e8"
       }
     ],
     "rimworld": "1.7.5041 rev1065",
     "colonyTogether": {
       "packageId": "Rimworld.Multiplayer",
       "workshop": "3825809806",
-      "version": "0.63",
+      "version": "0.64",
       "files": [
         {
           "path": "Assemblies/ColonyTogether.Prototype.dll",
-          "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
-          "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+          "sha256": "0bfecca47dacfd41d7c1840cd866c63be99b570330b709580b59c4eb7df95ebc",
+          "assemblyMvid": "756c567e-e714-4b13-820a-276642c1c53f"
         },
         {
-          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
-          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
-          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v12.dll",
+          "sha256": "1c2e4a092329c51b8a0e8cb87a8684aee3bd8de5fe65e6f2461d9c8106f11ec8",
+          "assemblyMvid": "67777728-c9ce-437e-958a-817bda76b98a"
         }
       ]
     },
-    "multiplayerApi": 11,
+    "multiplayerApi": 12,
     "targets": [
       {
+        "packageId": "Rimworld.Multiplayer",
+        "workshop": "3825809806",
+        "version": "0.64",
+        "files": [
+          {
+            "path": "Assemblies/ColonyTogether.Prototype.dll",
+            "sha256": "0bfecca47dacfd41d7c1840cd866c63be99b570330b709580b59c4eb7df95ebc",
+            "assemblyMvid": "756c567e-e714-4b13-820a-276642c1c53f"
+          },
+          {
+            "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v12.dll",
+            "sha256": "1c2e4a092329c51b8a0e8cb87a8684aee3bd8de5fe65e6f2461d9c8106f11ec8",
+            "assemblyMvid": "67777728-c9ce-437e-958a-817bda76b98a"
+          }
+        ]
+      }
+    ],
+    "offline": "passed",
+    "live": "pending",
+    "note": "20 dedicated checks, 9 desktop checks and 9 unknown-build checks. Verified capture and guest receiver signatures. Simulated map clocks and server roles."
+  },
+  "compatibilityHistory": [
+    {
+      "patchVersion": "1.0.0",
+      "patchFiles": [
+        {
+          "path": "Assemblies/MPCompat_PawnMotion.dll",
+          "sha256": "8416af50653f68cd3ccd71e7155e650e52a7ad660225b27fc0743c484a0ed51d",
+          "assemblyMvid": "2543bb38-0c87-471e-b388-01e3f268bac2"
+        }
+      ],
+      "rimworld": "1.7.5041 rev1065",
+      "colonyTogether": {
         "packageId": "Rimworld.Multiplayer",
         "workshop": "3825809806",
         "version": "0.63",
@@ -50,11 +83,30 @@
             "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
           }
         ]
-      }
-    ],
-    "offline": "passed",
-    "live": "pending",
-    "note": "18 dedicated and 7 desktop checks passed with the installed CT capture and guest HostShake receiver. Five baseline failures included replay after settling. Tests simulated delivery, map clocks, server role and replica lookup. The live click trigger remains unverified."
-  },
-  "compatibilityHistory": []
+      },
+      "multiplayerApi": 11,
+      "targets": [
+        {
+          "packageId": "Rimworld.Multiplayer",
+          "workshop": "3825809806",
+          "version": "0.63",
+          "files": [
+            {
+              "path": "Assemblies/ColonyTogether.Prototype.dll",
+              "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+              "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+            },
+            {
+              "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+              "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+              "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+            }
+          ]
+        }
+      ],
+      "offline": "passed",
+      "live": "pending",
+      "note": "18 dedicated and 7 desktop checks passed with the installed CT capture and guest HostShake receiver. Five baseline failures included replay after settling. Tests simulated delivery, map clocks, server role and replica lookup. The live click trigger remains unverified."
+    }
+  ]
 }
