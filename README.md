@@ -68,7 +68,7 @@ The 36 C# add-ons include source and prebuilt assemblies. The remaining module i
 | [`MPCompat_Spellbook`](MPCompat_Spellbook/README.md)<br>`mpcompat.spellbook` | 1.2.0 · experimental | Spellbook (`3727983758`) | API v11 | Shares the layout for each controlled pawn and forwards nested button context. Handles Spirits Ethereal and Corporeal. Mana Odyssey casting has a separate add-on. |
 | [`MPCompat_SynthriadaGeneFarm`](MPCompat_SynthriadaGeneFarm/README.md)<br>`mpcompat.synthriadagenefarm` | 1.0.0 · experimental | DMS - Synthriada (`3835512735`) | API v11 | Checks gene farm operations and material ownership on the host. UI and replication need live tests. |
 | [`MPCompat_WH40k`](MPCompat_WH40k/README.md)<br>`mpcompat.wh40k` | 1.1.0 · partial | MIM - WH40k Core (`3092884094`) | API v11 | Relays pods, aircraft, crew, bills, paint and requisitions. Persists requisition cooldowns by ownership group. |
-| [`MPCompat_WalkTheWorld`](MPCompat_WalkTheWorld/README.md)<br>`mpcompat.walktheworld` | 0.3.0 · experimental | Walk the World (`3546716725`) | API v11 + CT ownership | Guest edge travel, allied visits, visitor departures, NPC raids and caravan trade visits. Requires matching v3 actions. |
+| [`MPCompat_WalkTheWorld`](MPCompat_WalkTheWorld/README.md)<br>`mpcompat.walktheworld` | 0.4.1 · experimental | Walk the World (`3546716725`) | API v11 + CT ownership | Edge travel v3, Walk This Tile v1, mounted parties, arrival camera follow, allied visits, NPC raids and trade. Use matching builds. |
 
 ### Progression and research
 
@@ -147,7 +147,7 @@ The table shows the latest recorded build per fix. Where a mod omits its version
 | [SynthriadaGeneFarm 1.0.0](MPCompat_SynthriadaGeneFarm/compat.json) | Cephalopod.DeadManSwitch.Synthriada (SHA 5e17cc6676) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
 | [TechAdvancing 1.0.1](MPCompat_TechAdvancing/compat.json) | GHXX.TechAdvancing (SHA 1603939dc6) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
 | [VisualProgression 1.0.0](MPCompat_VisualProgression/compat.json) | groovy.visualprogression.framework (1.8) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
-| [WalkTheWorld 0.4.0](MPCompat_WalkTheWorld/compat.json) | addvans.WalkTheWorld (SHA 1b00540719)<br>MemeGoddess.GiddyUp (2.2.5) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
+| [WalkTheWorld 0.4.1](MPCompat_WalkTheWorld/compat.json) | addvans.WalkTheWorld (SHA 1b00540719)<br>MemeGoddess.GiddyUp (2.2.5) | 1.7.5041 rev1065 | 0.64 / API 12 | passed | pending |
 | [WH40k 1.1.0](MPCompat_WH40k/compat.json) | emitbreaker.MIM.WH40k.Core (378.1.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
 <!-- tested-builds:end -->
 

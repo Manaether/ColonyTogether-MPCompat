@@ -45,20 +45,39 @@ internal static class EdgeChecks
         check(EdgeUI.ArrivedGroup(ids, new[] { arriving[0], arriving[2] }) == null,
             "a partial destination snapshot does not report successful arrival");
 
+        // Game.DeinitAndRemoveMap selects the first remaining map (or null) and
+        // forces planet view. This can precede both the reply and the pawn snapshots.
+        var unloaded = new EdgeUI.TravelRequest(origin, ids, TravelIntent.Walk, 48, 0f);
+        unloaded.ObserveView(origin, true, true, false);
+        unloaded.ObserveView(otherMap, false, false, false);
+        unloaded.Receive(ActionStatus.Completed, 77, "", 3f);
+        unloaded.ObserveView(destination, false, false, false);
+        check(unloaded.FollowView, "losing the current camp to automatic cleanup keeps arrival follow");
+        var noMap = new EdgeUI.TravelRequest(origin, ids, TravelIntent.Walk, 48, 0f);
+        noMap.ObserveView(null, false, true, false);
+        noMap.ObserveView(null, false, false, false);
+        check(noMap.FollowView, "an empty map list or temporary null CurrentMap cannot cancel follow");
+        noMap.ObserveView(null, false, false, true);
+        check(!noMap.FollowView, "a different world selection during automatic fallback takes priority");
+        var manual = new EdgeUI.TravelRequest(origin, ids, TravelIntent.Walk, 48, 0f);
+        manual.ObserveView(origin, false, true, false);
+        manual.ObserveView(null, false, false, false);
+        check(!manual.FollowView, "choosing the world while the source is available still cancels follow");
+
         var follow = new EdgeUI.TravelRequest(origin, ids, TravelIntent.Walk, 48, 0f);
-        follow.ObserveView(origin, drawingMap: true, originLoaded: true, unrelatedSelection: false);
+        follow.ObserveView(origin, drawingMap: true, viewedMapLoaded: true, unrelatedSelection: false);
         follow.Focus(destination);
-        follow.ObserveView(destination, drawingMap: true, originLoaded: true, unrelatedSelection: false);
+        follow.ObserveView(destination, drawingMap: true, viewedMapLoaded: true, unrelatedSelection: false);
         check(follow.FollowView, "an unchanged origin or the travel preview can continue following the party");
-        follow.ObserveView(destination, drawingMap: false, originLoaded: true, unrelatedSelection: false);
-        follow.ObserveView(destination, drawingMap: true, originLoaded: true, unrelatedSelection: false);
+        follow.ObserveView(destination, drawingMap: false, viewedMapLoaded: true, unrelatedSelection: false);
+        follow.ObserveView(destination, drawingMap: true, viewedMapLoaded: true, unrelatedSelection: false);
         check(!follow.FollowView, "opening the world view during replica arrival permanently yields camera control");
 
         var changedMap = new EdgeUI.TravelRequest(origin, ids, TravelIntent.Trade, 48, 0f);
-        changedMap.ObserveView(otherMap, drawingMap: true, originLoaded: true, unrelatedSelection: false);
+        changedMap.ObserveView(otherMap, drawingMap: true, viewedMapLoaded: true, unrelatedSelection: false);
         check(!changedMap.FollowView, "trade completion respects navigation to another map");
         var changedSelection = new EdgeUI.TravelRequest(origin, ids, TravelIntent.Walk, 48, 0f);
-        changedSelection.ObserveView(origin, drawingMap: true, originLoaded: true, unrelatedSelection: true);
+        changedSelection.ObserveView(origin, drawingMap: true, viewedMapLoaded: true, unrelatedSelection: true);
         check(!changedSelection.FollowView, "arrival preserves a new unrelated selection on the origin map");
     }
 }

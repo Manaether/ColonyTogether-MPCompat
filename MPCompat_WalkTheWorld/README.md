@@ -1,6 +1,14 @@
 # [MPCompat] Walk the World — dedicated-server edge travel
 
-Experimental for RimWorld 1.7, ColonyTogether 0.63/API v11 and the installed Walk the World 1.6 fallback (Workshop 3546716725). The original mod declares 1.6. Test on a new disposable world before considering campaign use.
+Experimental for RimWorld 1.7, ColonyTogether 0.64 (host API v12, client library v11) and the installed Walk the World 1.6 fallback (Workshop 3546716725). The original mod declares 1.6. Test on a new disposable world before considering campaign use.
+
+## Camera follow in 0.4.1
+
+When an empty camp disappears, RimWorld can open the planet view while the new map loads. The requesting client now keeps following the party through that transition. Once every expected pawn appears on the destination map, the camera centres on a human traveller if available and selects them. If a loading event delays the camera switch, the client can retry the camera within the existing arrival timeout. It sends the travel order only once.
+
+You can still switch away from a loaded map or select something else to cancel the follow. **Walk This Tile** also respects leaving a destination that appears before the server reply. The camera change is local to the player who ordered travel. No new network action or save conversion is required.
+
+For a live check, leave a temporary camp with its last drafted pawn and let the camp disappear. Confirm the traveller is selected after generation and that another faction's camera stays put. Repeat with **Walk This Tile** and with a deliberate change of selection while waiting.
 
 ## Multiplayer review and changes in 0.4.0
 
@@ -14,7 +22,7 @@ Install the same build on the server and every client. The edge action remains a
 | Giddy-Up | Direct edge crossings preserve current riding pairs. During immediate caravan entry, Giddy-Up can only remount a reserved animal that arrived with this party. | Check both riders on a guest, including an old reservation left at home. |
 | Map removal | WTW keeps its confirmation. Only an owned, empty camp can be abandoned. Returning player pawns or a change of ownership cancel pending removal. Normal automatic cleanup of empty untouched camps remains native. | Test on a disposable camp. Reconnect after removal and check maps and world objects on both clients. |
 | Clocks | A frozen map without an incoming player or a stopped map with paced entry blocks the transfer. A paced allied visit needs normal caravan travel because the delayed native arrival cannot recheck the alliance. | Check immediate, waiting and stopped clocks separately. CT can still defer a raid or a return in a native caravan. Verify its path before another order. Delayed native entry may require manual remounting. |
-| Replies and camera | An uncertain reply starts a bounded search for the full selected party on the expected tile. The client never resends the order automatically. Changing views or selecting unrelated objects cancels camera follow. | Test a slow raid, an interrupted reply and a player changing maps while waiting. |
+| Replies and camera | An uncertain reply starts a bounded search for the full selected party on the expected tile. The client never resends the order automatically. Leaving a loaded map or making a new unrelated selection cancels camera follow. | Test a slow raid, an interrupted reply and a player changing maps while waiting. |
 
 **Boundaries.** The caravan command no longer uses the upstream generator that copies the active screen's weather and can roll extra events or create a settlement trader. Use vanilla caravan interactions for occupied destinations. The patch excludes new landmark maps. It does not change Odyssey mutator cleanup on existing landmarks, WTW's NPC quest menu, trader inventory overrides, settlement jobs or combat behavior. Trade windows, item transfer, raid loot and live map replication still require a dedicated client test.
 
@@ -63,7 +71,7 @@ Walk to the edge of an owned home or exploration camp next to a single NPC settl
 
 ## Scope and safeguards
 
-- The request contains the origin map, proposed adjacent tile, distinct pawn IDs, action, settlement ID and faction ID. The server resolves the authenticated sender and live pawns. A disconnected player, spectator, unknown owner, foreign pawn, permission veto, invalid terrain or changed heading prevents departure. The server rechecks before departure. CT ownership lookups depend on the 0.63 internal API.
+- The request contains the origin map, proposed adjacent tile, distinct pawn IDs, action, settlement ID and faction ID. The server resolves the authenticated sender and live pawns. A disconnected player, spectator, unknown owner, foreign pawn, permission veto, invalid terrain or changed heading prevents departure. The server rechecks before departure. CT ownership lookups use internal methods checked against 0.64.
 - Exploration normally starts from an owned home or owned exploration camp. It supports free surface land and return to an already loaded home or exploration camp of the same group. Extra world objects, unsupported foreign maps, new landmarks, non-surface maps, quest sites and player settlement attacks are outside this bridge.
 - On empty land the host creates the native ExplorationTile parent with the travelling faction before generation. The original size setting is limited to 30–200, default 60. Each party member gets a distinct standable arrival cell near the mirrored edge before anyone exits. Native caravan exit and entry handle pawn movement. The bridge does not copy weather, spawn traders or run WTW's random incident routine.
 - Caravan exploration and edge travel use separate host checks. The upstream simulation and buttons retain their original behavior outside multiplayer.
@@ -71,4 +79,4 @@ Walk to the edge of an owned home or exploration camp next to a single NPC settl
 
 ## Verification
 
-Run `dotnet run --project MPCompat_WalkTheWorld/tests/Probe.csproj -c Release` from the repository root with RW_GAME and RW_WS set. The probe installs Harmony hooks on the installed assemblies, checks the CT wire codec, and exercises the request handler with simulated ownership, permissions, route, generation, settlement availability, negotiation, raid and transfer operations. The 0.4.0 probe passed 150 checks with the installed Giddy-Up 2.2.5 assembly, including a simulated caravan entry and edge departure, and 129 without Giddy-Up. The probe exercises the original button delegate without rendering the legacy Unity iterator. Pass `-- --without-giddy` to exercise the optional dependency fallback. It does not open a window, generate a real map, transfer loot or complete a trade over the network. See the [dedicated guest checklist](../THREE-COLONIES-TESTS.md#experimental-edge-relay) for the remaining network tests.
+Run `dotnet run --project MPCompat_WalkTheWorld/tests/Probe.csproj -c Release` from the repository root with RW_GAME and RW_WS set. The probe installs Harmony hooks on the installed assemblies, checks the CT wire codec, and exercises the request handler with simulated ownership, permissions, route, generation, settlement availability, negotiation, raid and transfer operations. The 0.4.1 probe passed 164 checks with the installed Giddy-Up 2.2.5 assembly, including simulated camp removal, delayed camera jumps, manual navigation, caravan entry and edge departure, and 143 without Giddy-Up. The probe exercises the original button delegate without rendering the legacy Unity iterator. Pass `-- --without-giddy` to exercise the optional dependency fallback. It does not open a window, generate a real map, transfer loot or complete a trade over the network. See the [dedicated guest checklist](../THREE-COLONIES-TESTS.md#experimental-edge-relay) for the remaining network tests.

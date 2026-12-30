@@ -46,6 +46,9 @@ namespace MPCompat_WalkTheWorld
             internal string Reason { get; private set; }
             internal bool FollowView { get; private set; } = true;
             internal Map FocusedMap { get; private set; }
+            internal Map ViewedMap => FocusedMap ?? Origin;
+            private int previousTile = -1;
+            private int[] previousObjects = Array.Empty<int>();
 
             internal void Receive(ActionStatus status, object result, string reason, float now)
             {
@@ -70,12 +73,43 @@ namespace MPCompat_WalkTheWorld
             internal bool MatchesDestination(int tile, int id) => tile == TargetTileId &&
                 (Status == ActionStatus.Uncertain || (Status == ActionStatus.Completed && id == Destination));
 
-            internal void ObserveView(Map current, bool drawingMap, bool originLoaded, bool unrelatedSelection)
+            // A hidden world selector can retain a tile or objects from an earlier visit.
+            internal void RememberWorldSelection(WorldSelector selector)
             {
-                if (!drawingMap || unrelatedSelection ||
-                    (FocusedMap != null ? current != FocusedMap : originLoaded && current != Origin))
-                    FollowView = false;
+                previousTile = selector.SelectedTile.tileId;
+                previousObjects = selector.SelectedObjects.Select(o => o.ID).ToArray();
             }
+
+            internal bool NewWorldSelection(WorldSelector selector)
+            {
+                if ((selector.SelectedTile.Valid && selector.SelectedTile.tileId != previousTile) ||
+                    selector.SelectedObjects.Any(o => o.ID != CaravanId && !previousObjects.Contains(o.ID)))
+                    return true;
+                // Once cleared, selecting even the same tile or object is a new choice.
+                if (selector.SelectedTile.tileId != previousTile || selector.SelectedObjects.Count < previousObjects.Length)
+                    RememberWorldSelection(selector);
+                return false;
+            }
+
+            internal void ObserveView(Map current, bool drawingMap, bool viewedMapLoaded, bool unrelatedSelection,
+                bool atDestination = false)
+            {
+                if (!FollowView) return;
+                // DeinitAndRemoveMap forces planet view over maps[0] (or null) when
+                // the last traveller leaves. A still-loaded view is a manual switch.
+                bool changedView = drawingMap
+                    ? current != null && !atDestination && current != ViewedMap
+                    : current != null && viewedMapLoaded;
+                if (unrelatedSelection || changedView)
+                    FollowView = false;
+                else if (drawingMap && atDestination)
+                    FocusedMap = current; // The destination can be shown before the reply.
+                else if (!viewedMapLoaded)
+                    FocusedMap = null;
+            }
+
+            internal bool AtDestination(Map map) => map != null && Intent != TravelIntent.Trade &&
+                map.Tile.tileId == TargetTileId && (Status != ActionStatus.Completed || map.uniqueID == Destination);
 
             internal void Focus(Map map) => FocusedMap = map;
         }
@@ -203,6 +237,7 @@ namespace MPCompat_WalkTheWorld
 
             var submitted = new TravelRequest(origin, pawns.Select(pawn => pawn.thingIDNumber).ToArray(),
                 intent, targetTileId, Time.realtimeSinceStartup);
+            submitted.RememberWorldSelection(Find.WorldSelector);
             request = submitted;
             try
             {
@@ -244,16 +279,14 @@ namespace MPCompat_WalkTheWorld
         private static void UpdateRequest(float now)
         {
             TravelRequest pending = request;
-            bool unrelatedSelection = Find.Selector.SelectedObjects.Any(selected =>
-                selected is not Pawn pawn || Array.BinarySearch(pending.Pawns, pawn.thingIDNumber) < 0);
             Map current = Find.CurrentMap;
-            if (pending.CaravanId >= 0 && pending.FocusedMap == null)
-            {
-                bool switched = WorldRendererUtility.DrawingMap ||
-                    Find.WorldSelector.SelectedObjects.Any(o => o.ID != pending.CaravanId);
-                if (switched) pending.ObserveView(current, false, false, true);
-            }
-            else pending.ObserveView(current, WorldRendererUtility.DrawingMap, Find.Maps.Contains(pending.Origin), unrelatedSelection);
+            bool drawingMap = WorldRendererUtility.DrawingMap;
+            bool unrelatedSelection = drawingMap
+                ? Find.Selector.SelectedObjects.Any(selected => selected is not Pawn pawn ||
+                    Array.BinarySearch(pending.Pawns, pawn.thingIDNumber) < 0)
+                : pending.NewWorldSelection(Find.WorldSelector);
+            pending.ObserveView(current, drawingMap, pending.ViewedMap != null && Find.Maps.Contains(pending.ViewedMap),
+                unrelatedSelection, drawingMap && pending.AtDestination(current));
             if (pending.WaitForReply(now)) return;
 
             if (pending.Status is not (ActionStatus.Completed or ActionStatus.Uncertain))
@@ -285,14 +318,23 @@ namespace MPCompat_WalkTheWorld
                 var arrived = ArrivedGroup(pending.Pawns, destination.mapPawns.AllPawnsSpawned);
                 if (arrived != null)
                 {
+                    if (pending.FollowView)
+                    {
+                        var leader = arrived.FirstOrDefault(p => p.RaceProps?.Humanlike == true) ?? arrived[0];
+                        if (!TryFocus(destination, leader))
+                        {
+                            // Retry only the local camera, never the multiplayer action.
+                            if (now < pending.Deadline) return;
+                            ShowHint(Text("The group arrived. Open the destination map to see it.",
+                                "Le groupe est arrivé. Ouvrez la carte de destination pour le voir."));
+                        }
+                    }
                     request = null;
                     foreach (Pawn pawn in arrived)
                     {
                         if (OnEdge(pawn))
                             edgeLatch.Add(pawn);
                     }
-                    if (pending.FollowView)
-                        CameraJumper.TryJumpAndSelect(arrived.FirstOrDefault(p => p.RaceProps?.Humanlike == true) ?? arrived[0]);
                     if (pending.Intent is TravelIntent.Attack or TravelIntent.AttackFriendly)
                     {
                         ShowHint(Text("After winning the raid, reform the caravan to take your group and loot.",
@@ -305,9 +347,8 @@ namespace MPCompat_WalkTheWorld
                 // needs the complete observed party before anything changes on screen.
                 if (pending.Status == ActionStatus.Completed && pending.FollowView && pending.FocusedMap == null)
                 {
-                    pending.Focus(destination);
-                    if (current != destination)
-                        CameraJumper.TryJump(destination.Center, destination);
+                    if (TryFocus(destination, null))
+                        pending.Focus(destination);
                     break;
                 }
             }
@@ -315,6 +356,18 @@ namespace MPCompat_WalkTheWorld
             if (now >= pending.Deadline)
                 FinishWithoutReplica(pending, Text("Travel completed, but the destination group is still unavailable.",
                     "Le déplacement est terminé, mais le groupe à destination n’est pas encore disponible."));
+        }
+
+        private static bool TryFocus(Map destination, Pawn leader)
+        {
+            if (LongEventHandler.AnyEventNowOrWaiting || Current.ProgramState != ProgramState.Playing)
+                return false;
+            if (leader != null)
+                CameraJumper.TryJumpAndSelect(leader, CameraJumper.MovementMode.Cut);
+            else if (!WorldRendererUtility.DrawingMap || Find.CurrentMap != destination)
+                CameraJumper.TryJump(destination.Center, destination);
+            return WorldRendererUtility.DrawingMap && Find.CurrentMap == destination &&
+                (leader == null || Find.Selector.IsSelected(leader));
         }
 
         internal static Pawn[] ArrivedGroup(int[] expected, IEnumerable<Pawn> spawned)

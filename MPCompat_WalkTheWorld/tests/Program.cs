@@ -180,6 +180,7 @@ Stub(AccessTools.Method(typeof(CaravanArrivalAction_Trade),"CanTradeWith"),nameo
 Stub(AccessTools.Method(typeof(CaravanArrivalAction_AttackSettlement),"CanAttack"),nameof(Stubs.NativeAttack));
 Stub(AccessTools.Method(typeof(SettlementUtility),"AttackNow"),nameof(Stubs.Raid));
 Stubs.InitTown();
+CameraChecks.Run(Check,origin);
 Stubs.Here=origin;
 int Visit(TravelIntent intent, int town=55, int faction=5) => Startup.Travel(origin,48,ids,(int)intent,town,faction);
 Startup.Submit(origin,48,ids,TravelIntent.AttackFriendly,55,5,null);
