@@ -1,0 +1,60 @@
+{
+  "mod": "ColonyTogether - Pawn Motion",
+  "workshop": "3825809806",
+  "status": "experimental",
+  "covers": "Expires old network recoil samples on dedicated servers using each map clock. New impacts restart their own recoil animation.",
+  "missing": "Live confirmation of the selection and deselection trigger and a guest reconnect after combat. No changes to pathfinding or collision rules.",
+  "packageId": "mpcompat.pawnmotion",
+  "testedAgainst": {
+    "patchVersion": "1.0.0",
+    "patchFiles": [
+      {
+        "path": "Assemblies/MPCompat_PawnMotion.dll",
+        "sha256": "8416af50653f68cd3ccd71e7155e650e52a7ad660225b27fc0743c484a0ed51d",
+        "assemblyMvid": "2543bb38-0c87-471e-b388-01e3f268bac2"
+      }
+    ],
+    "rimworld": "1.7.5041 rev1065",
+    "colonyTogether": {
+      "packageId": "Rimworld.Multiplayer",
+      "workshop": "3825809806",
+      "version": "0.63",
+      "files": [
+        {
+          "path": "Assemblies/ColonyTogether.Prototype.dll",
+          "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+          "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+        },
+        {
+          "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+        }
+      ]
+    },
+    "multiplayerApi": 11,
+    "targets": [
+      {
+        "packageId": "Rimworld.Multiplayer",
+        "workshop": "3825809806",
+        "version": "0.63",
+        "files": [
+          {
+            "path": "Assemblies/ColonyTogether.Prototype.dll",
+            "sha256": "396be306ab1f2a5188a7169f1c9a529bcf6001168e26394db686d9188b96a673",
+            "assemblyMvid": "d7ff6516-be96-42a1-aa41-2d23a7f4eb62"
+          },
+          {
+            "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v11.dll",
+            "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+            "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+          }
+        ]
+      }
+    ],
+    "offline": "passed",
+    "live": "pending",
+    "note": "18 dedicated and 7 desktop checks passed with the installed CT capture and guest HostShake receiver. Five baseline failures included replay after settling. Tests simulated delivery, map clocks, server role and replica lookup. The live click trigger remains unverified."
+  },
+  "compatibilityHistory": []
+}

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>[MPCompat] Giddy-Up - Riders and Mounts</name>
+  <author>Manaether</author>
+  <packageId>mpcompat.giddyup</packageId>
+  <modVersion>1.0.0</modVersion>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <description>Corrects rider positions and name labels on ColonyTogether clients after an empty texture scan on a dedicated server. With MIM WH40k Core, allows riders and pawns already inside a mounted creature's footprint to leave. Requires matching versions on the server and clients. Live testing pending.</description>
+  <modDependencies>
+    <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName></li>
+    <li><packageId>Rimworld.Multiplayer</packageId><displayName>ColonyTogether</displayName></li>
+    <li><packageId>MemeGoddess.GiddyUp</packageId><displayName>Giddy-Up 2 - Continued</displayName></li>
+  </modDependencies>
+  <loadAfter>
+    <li>brrainz.harmony</li>
+    <li>Rimworld.Multiplayer</li>
+    <li>MemeGoddess.GiddyUp</li>
+    <li>emitbreaker.MIM.WH40k.Core</li>
+  </loadAfter>
+</ModMetaData>

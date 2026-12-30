@@ -1,6 +1,7 @@
 <Solution>
   <Project Path="MPCompat_Achtung/Source/MPCompat_Achtung.csproj" />
   <Project Path="MPCompat_DeadManSwitch/Source/MPCompat_DeadManSwitch.csproj" />
+  <Project Path="MPCompat_GiddyUp/Source/MPCompat_GiddyUp.csproj" />
   <Project Path="MPCompat_LfsAnimals/Source/MPCompat_LfsAnimals.csproj" />
   <Project Path="MPCompat_LfsAssign/Source/MPCompat_LfsAssign.csproj" />
   <Project Path="MPCompat_LfsColonistCard/Source/MPCompat_LfsColonistCard.csproj" />
@@ -18,6 +19,7 @@
   <Project Path="MPCompat_LfsWildlife/Source/MPCompat_LfsWildlife.csproj" />
   <Project Path="MPCompat_LfsWork/Source/MPCompat_LfsWork.csproj" />
   <Project Path="MPCompat_ManaOdysseyOwnClocks/Source/MPCompat_ManaOdysseyOwnClocks.csproj" />
+  <Project Path="MPCompat_PawnMotion/Source/MPCompat_PawnMotion.csproj" />
   <Project Path="MPCompat_RealisticWater/Source/MPCompat_RealisticWater.csproj" />
   <Project Path="MPCompat_WH40k/Source/MPCompat_WH40k.csproj" />
   <Project Path="MPCompat_LfsPlayerPreferences/Source/MPCompat_LfsPlayerPreferences.csproj" />

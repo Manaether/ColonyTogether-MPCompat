@@ -4,7 +4,7 @@ Community compatibility fixes for **RimWorld 1.7** and **ColonyTogether 0.63** (
 
 This project grew out of preparations for a three-player campaign where each colony follows a different progression path. A guest needs to issue orders from their own screen, two players sharing a colony need to see the same gameplay state, and a research unlock in one colony should stay there. The fixes here address specific cases where those expectations break.
 
-**[Install a fix](#install-a-fix)** · [Browse 35 modules](#module-index) · [Tested builds](#tested-builds) · [Review a fix for ColonyTogether](#upstream-review) · [Build and test](#building-from-source)
+**[Install a fix](#install-a-fix)** · [Browse 37 modules](#module-index) · [Tested builds](#tested-builds) · [Review a fix for ColonyTogether](#upstream-review) · [Build and test](#building-from-source)
 
 > **Experimental builds.** A passing probe checks a particular code path in isolation. Use a disposable world to verify host, guest, observer and reconnect behavior before trusting a campaign save. See the [multiplayer test checklist](THREE-COLONIES-TESTS.md).
 
@@ -47,7 +47,7 @@ For a Discord report or integration proposal, share **one reproducible issue at 
 
 Network action versions are separate from mod versions. Achtung forced work, DMS lifter launches, renunciation and extradition, WH40k pod drops and LFS Work schedules use v2. Personal portrait reordering and Walk the World edge travel use v3. Mana Odyssey 1.3.0 uses CastSpell v3 for mages and Cast v2 / SetAuto v1 for summons.
 
-The 34 C# add-ons include source and prebuilt assemblies. The remaining module is XML only. The API column flags dependencies on internal code that can change between builds. CT means ColonyTogether.
+The 36 C# add-ons include source and prebuilt assemblies. The remaining module is XML only. The API column flags dependencies on internal code that can change between builds. CT means ColonyTogether.
 
 [Gameplay and travel](#gameplay-and-travel) · [Progression and research](#progression-and-research) · [LFS UI Rethemed](#lfs-ui-rethemed)
 
@@ -58,7 +58,9 @@ The 34 C# add-ons include source and prebuilt assemblies. The remaining module i
 | [`MPCompat_Achtung`](MPCompat_Achtung/README.md)<br>`mpcompat.achtung` | 1.0.1 · partial | Achtung! (`730936602`) | Pure API v11 | Relays map-bound forced work, draft changes, thorough cleaning, firefighting and portal entry. Preserves forced-job state on reload and prevents stale host queues from retrying removed work. Movement uses ColonyTogether ordered jobs. |
 | [`MPCompat_BulletSounds`](MPCompat_BulletSounds/README.md)<br>`mpcompat.bulletsounds` | 1.0.0 · experimental | Bullet Sounds (`3806470380`) | Optional native audio bridge | Source-context replay, local listener mix and duplicate suppression. |
 | [`MPCompat_DeadManSwitch`](MPCompat_DeadManSwitch/README.md)<br>`mpcompat.deadmanswitch` | 1.0.2 · partial | The Dead Man's Switch (`3819799478`) | API v11 + CT quest ownership | Relays Lifter travel, permits, Exosuit and Fortified actions. Checks extradition ownership and skips factionless paint targets. Sanctions and hunts still share global state. |
+| [`MPCompat_GiddyUp`](MPCompat_GiddyUp/README.md)<br>`mpcompat.giddyup` | 1.0.0 · experimental | Giddy-Up 2 - Continued (`3674332861`) | API v11 + optional MIM WH40k | Corrects guest saddle height and labels. Lets a rider and pawns under a mounted drakesteed leave its footprint. |
 | [`MPCompat_ManaOdysseyOwnClocks`](MPCompat_ManaOdysseyOwnClocks/README.md)<br>`mpcompat.manaodyssey.ownclocks` | 1.4.0 · partial | MANA ODYSSEY (`3846855664`) | API v11 + native CT handlers + optional clock bridge | Restores mage orders, held spells, visuals and auras on Mana Odyssey 1.0.5.1 with CT 0.63. Sends manual summon casts and auto-cast toggles to the host. Clamps mana and uses map clocks for regeneration and cooldowns. Allows 24 targeted support spells between allies with mutual medical permissions. Restricts Aetherion automatic support to host decisions and matching colony owners. Transfers Timber and Sproutling timers between colony clocks. Supports SmartAutoCast 1.1.13 with host-validated AUTO and PEACE settings, caster faction checks and both right-click modes in LFS clusters. |
+| [`MPCompat_PawnMotion`](MPCompat_PawnMotion/README.md)<br>`mpcompat.pawnmotion` | 1.0.0 · experimental | ColonyTogether (`3825809806`) | API v11 + CT motion capture | Expires stale hit offsets on dedicated servers while preserving new impacts. |
 | [`MPCompat_RealisticWater`](MPCompat_RealisticWater/README.md)<br>`mpcompat.realisticwater` | 1.0.0 · partial | Realistic Water (`3836456822`) | Pure API v11 | Keeps rendering caches local and repairs missing or incorrectly sized client textures. Flow is optional outside rivers and floods. |
 | [`MPCompat_RimCitiesQuestContext`](MPCompat_RimCitiesQuestContext/README.md)<br>`mpcompat.rimcities.questcontext` | 1.0.0 · experimental | RimCities (`1775170117`) | CT incident internals | Separates cached quest candidates by colony and selects an initial home map. City entry, rewards and quest expiry remain native. |
 | [`MPCompat_RunAndGunFeedback`](MPCompat_RunAndGunFeedback/README.md)<br>`mpcompat.runandgun.feedback` | 1.0.0 · experimental | RunAndGun - Continued (`3562365100`) | API v11 + optional native bridge | Client-side pending feedback. Existing host action remains authoritative. |
@@ -113,6 +115,7 @@ The table shows the latest recorded build per fix. Where a mod omits its version
 | [Achtung 1.0.1](MPCompat_Achtung/compat.json) | brrainz.achtung (4.1.15) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
 | [BulletSounds 1.0.0](MPCompat_BulletSounds/compat.json) | senilia.bulletsounds (SHA 7f52c43b39) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
 | [DeadManSwitch 1.0.2](MPCompat_DeadManSwitch/compat.json) | Aoba.DeadManSwitch.Core (2.0.5)<br>Aoba.Exosuit.Framework (SHA 713778c9cc)<br>AOBA.Framework (SHA fa80edca41) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [GiddyUp 1.0.0](MPCompat_GiddyUp/compat.json) | MemeGoddess.GiddyUp (2.2.5)<br>emitbreaker.MIM.WH40k.Core (378.1.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
 | [LfsAnimals 1.0.0](MPCompat_LfsAnimals/compat.json) | LazyFridayStudio.UIRethemed.Animals (1.8.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
 | [LfsAssign 1.0.0](MPCompat_LfsAssign/compat.json) | LazyFridayStudio.UIRethemed.Assign (1.4.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
 | [LfsColonistCard 1.0.0](MPCompat_LfsColonistCard/compat.json) | LazyFridayStudio.UIRethemed.ColonistCard (1.19.1) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
@@ -132,6 +135,7 @@ The table shows the latest recorded build per fix. Where a mod omits its version
 | [LfsWildlife 1.0.0](MPCompat_LfsWildlife/compat.json) | LazyFridayStudio.UIRethemed.Wildlife (1.7.0) | 1.7.5041 rev1065 | 0.63 / API 11 | pending | pending |
 | [LfsWork 1.0.0](MPCompat_LfsWork/compat.json) | LazyFridayStudio.UIRethemed.Work (1.11.0) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
 | [ManaOdysseyOwnClocks 1.4.0](MPCompat_ManaOdysseyOwnClocks/compat.json) | JellyCreative.AManaOdyssey (1.0.5.1)<br>LazyFridayStudio.UIRethemed.Gizmos (1.9.1)<br>justabatya.smartautocast (1.1.13) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
+| [PawnMotion 1.0.0](MPCompat_PawnMotion/compat.json) | Rimworld.Multiplayer (0.63) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
 | [ProgressionAgriculture 1.0.0](MPCompat_ProgressionAgriculture/compat.json) | ferny.progressionagriculture (SHA 6e4b4fa381) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
 | [ProgressionRobotics 1.0.0](MPCompat_ProgressionRobotics/compat.json) | ferny.progressionrobotics2 (SHA 36ed42e480) | 1.7.5041 rev1065 | XML only | pending | pending |
 | [ProgressionRoboticsQuests 1.0.0](MPCompat_ProgressionRoboticsQuests/compat.json) | ferny.progressionrobotics2 (SHA 5bdc44746f) | 1.7.5041 rev1065 | 0.63 / API 11 | passed | pending |
