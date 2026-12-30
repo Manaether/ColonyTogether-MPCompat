@@ -43,7 +43,7 @@ For a Discord report or integration proposal, share **one reproducible issue at 
 
 ## Module index
 
-The mod list shows `[AE-MPCompat] - ` followed by the exact name of the primary Workshop mod. A fix for RimWorld Core uses its own title, such as Caravan Planning. Two fixes for the same Workshop mod share a title. Expand a row in RimWebSort to see its scope and unique package ID.
+The mod list shows `[AE-MPCompat] - ` followed by the exact name of the primary Workshop mod. A fix for RimWorld Core uses its own title, such as Caravan Planning. When multiple fixes target the same Workshop mod, each title ends with a short feature label, as in `[AE-MPCompat] - RimWorld Multiplayer - Colony Cleanup`. Expand a row in RimWebSort to see its scope and unique package ID.
 
 **Read the version and status together.** Each row uses the module version from `About/About.xml` and the scope from `compat.json` in this checkout. **Compatible** covers the listed behavior, **partial** has known gaps, **experimental** needs further multiplayer testing and **fix** identifies the XML repair. These labels describe individual features. They do not certify a whole modpack.
 

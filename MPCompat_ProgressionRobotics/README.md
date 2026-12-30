@@ -1,4 +1,4 @@
-# [AE-MPCompat] - Progression: Robotics
+# [AE-MPCompat] - Progression: Robotics - Research Tags
 
 **Target:** [Progression: Robotics](https://steamcommunity.com/sharedfiles/filedetails/?id=3736402055).
 **Package:** `mpcompat.progressionrobotics`

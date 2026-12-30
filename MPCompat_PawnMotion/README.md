@@ -1,4 +1,4 @@
-# [AE-MPCompat] - RimWorld Multiplayer
+# [AE-MPCompat] - RimWorld Multiplayer - Pawn Motion
 
 Experimental for RimWorld 1.7 and the verified ColonyTogether 0.63 and 0.64 builds (bundled API v11 facade, host APIs v11 and v12). See [tested builds](compat.json).
 

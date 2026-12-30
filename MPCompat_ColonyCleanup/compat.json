@@ -1,5 +1,6 @@
 {
   "mod": "RimWorld Multiplayer",
+  "feature": "Colony Cleanup",
   "workshop": "3825809806",
   "status": "experimental",
   "covers": "Filters retired colony diplomacy and protects host orders. Full administrators can confirm clearing a single abandoned player settlement marker after host checks.",

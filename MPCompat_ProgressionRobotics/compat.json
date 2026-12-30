@@ -1,5 +1,6 @@
 {
   "mod": "Progression: Robotics",
+  "feature": "Research Tags",
   "workshop": "3736402055",
   "status": "fix",
   "covers": "XML-only fallback for missing FernySpacerStart tag, with no research grants.",

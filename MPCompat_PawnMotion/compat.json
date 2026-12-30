@@ -1,5 +1,6 @@
 {
   "mod": "RimWorld Multiplayer",
+  "feature": "Pawn Motion",
   "workshop": "3825809806",
   "status": "experimental",
   "covers": "Expires old network recoil samples on dedicated ColonyTogether 0.63 and 0.64 servers using each map clock. New impacts restart their own recoil animation.",

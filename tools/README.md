@@ -2,7 +2,7 @@
 
 Each module’s `compat.json` describes the latest recorded build in `testedAgainst`. `compatibilityHistory` keeps up to 24 older records, newest first. The ordinary `status` describes the scope of the fix. Test evidence is specific to one combination of files.
 
-Copy the name from the primary Workshop mod’s `About/About.xml` into the `mod` field of `compat.json`. Use the same name with the `[AE-MPCompat] - ` prefix in the compatibility mod’s `About/About.xml` and README heading. Describe the fix and any additional targets in `covers`. The offline check compares the two metadata fields. Recording a build also checks the primary Workshop name.
+Copy the name from the primary Workshop mod’s `About/About.xml` into the `mod` field of `compat.json`. Use the same name with the `[AE-MPCompat] - ` prefix in the compatibility mod’s `About/About.xml` and README heading. When multiple fixes target the same mod, give each a distinct `feature` field in `compat.json` and append ` - Feature` to both titles. For example, `"feature": "Pawn Motion"` produces `[AE-MPCompat] - RimWorld Multiplayer - Pawn Motion`. Keep `mod` unchanged. Describe the fix and any additional targets in `covers`. The offline check verifies the About title and rejects duplicate titles. Recording a build also checks the primary Workshop name.
 
 For a standalone fix targeting RimWorld itself, use `"targetKind": "core"`, omit the Workshop ID and supply one `Ludeon.RimWorld` target with file paths relative to `Data/Core`. Give the module its own title. The ColonyTogether record documents the multiplayer test environment. Keep runtime dependencies in About.xml.
 

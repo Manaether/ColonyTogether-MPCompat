@@ -1,5 +1,6 @@
 {
   "mod": "Progression: Robotics",
+  "feature": "Quests",
   "workshop": "3736402055",
   "status": "experimental",
   "covers": "Server-owned delayed Robotics research quest scheduling from exact CT research-bank owner, deterministic eligible map selection, native scoped/timed tagged incident queue, save-safe idempotence by faction/project.",

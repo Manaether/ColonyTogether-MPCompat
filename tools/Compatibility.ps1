@@ -93,14 +93,27 @@ $matrix = @(
     '| Fix | Target builds | RimWorld | ColonyTogether | Offline | Live |'
     '| --- | --- | --- | --- | --- | --- |'
 )
+$displayNames = @{}
 foreach ($module in $modules) {
     $folder = $module.Name
     $manifest = Join-Path $module.FullName 'compat.json'
     $about = ([xml][IO.File]::ReadAllText((Join-Path $module.FullName 'About/About.xml'))).ModMetaData
     $data = Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json -AsHashtable
-    if ($data.mod -cnotmatch '^\S(?:[^\r\n]*\S)?$' -or $about.name -cne "[AE-MPCompat] - $($data.mod)") {
-        throw "Expected [AE-MPCompat] - $($data.mod) for $folder. Keep the fix description in covers."
+    $labelPattern = '\A\S(?:[^\r\n]*\S)?\z'
+    $expectedTitle = "[AE-MPCompat] - $($data.mod)"
+    if ($data.Contains('feature')) {
+        if ($data.feature -isnot [string] -or $data.feature -cnotmatch $labelPattern) {
+            throw "Expected a nonempty, single-line feature label for $folder."
+        }
+        $expectedTitle += " - $($data.feature)"
     }
+    if ($data.mod -isnot [string] -or $data.mod -cnotmatch $labelPattern -or $about.name -cne $expectedTitle) {
+        throw "Expected '$expectedTitle' for $folder. Keep the Workshop name in mod and the optional suffix in feature."
+    }
+    if ($displayNames.ContainsKey($expectedTitle)) {
+        throw "Duplicate title for $folder and $($displayNames[$expectedTitle]). Give each fix a distinct feature label."
+    }
+    $displayNames[$expectedTitle] = $folder
     $baseline = $data.testedAgainst
     if (!$baseline -or $data.packageId -ne $about.packageId) { throw "Missing or inconsistent record for $folder" }
     $core = $data.targetKind -ceq "core"

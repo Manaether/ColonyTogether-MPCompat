@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ModMetaData>
-  <name>[AE-MPCompat] - Progression: Robotics</name><author>Local Fix</author>
+  <name>[AE-MPCompat] - Progression: Robotics - Quests</name><author>Local Fix</author>
   <packageId>mpcompat.progressionrobotics.quests</packageId><modVersion>1.0.0</modVersion>
   <supportedVersions><li>1.7</li></supportedVersions>
   <description>Schedules delayed Robotics research quests on the research owner's ColonyTogether settlement and native incident queue, not a random player map.</description>
