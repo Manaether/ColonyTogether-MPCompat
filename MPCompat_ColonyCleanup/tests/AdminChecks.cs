@@ -6,6 +6,8 @@ using HarmonyLib;
 internal static class AdminChecks
 {
     private static string scratch;
+    private static object ownership;
+    private static bool Registry(ref object __result) { __result = ownership; return false; }
 
     private static bool SandboxSaveData(ref string __result)
     {
@@ -95,12 +97,12 @@ internal static class AdminChecks
         admins.Add(regular);
         SetStatic("PlayerProfile", "current", profile);
 
-        bool InAction(int sender, int player)
+        bool InAction(int sender, int player, int? camp = null)
         {
             ConstructorInfo operation = Ct("ModActionContext").GetConstructors(AccessTools.all).Single();
             object context = operation.Invoke(new object[] { sender, sender == 0, 0, "test", "test-1", null });
             using var scope = (IDisposable)AccessTools.Method(Ct("ModActions"), "Enter").Invoke(null, new[] { context });
-            return Allowed(player);
+            return camp.HasValue ? MPCompat_ColonyCleanup.AdminAccess.CanClearCamp(player, camp.Value) : Allowed(player);
         }
 
         check(!Allowed(0), "host slot without native action context denied");
@@ -108,6 +110,36 @@ internal static class AdminChecks
         check(InAction(1, 1), "connected native Super admin allowed");
         check(InAction(2, 2), "connected full CT admin can clear an abandoned marker");
         check(!InAction(3, 3), "unprivileged player denied");
+        MPCompat_ColonyCleanup.RetiredSettlement.Bind(core);
+        foreach (var prop in new[] { "Data", "Rules" })
+            sandbox.Patch(AccessTools.PropertyGetter(Ct("OwnershipContext"), prop),
+                prefix: new HarmonyMethod(typeof(AdminChecks), nameof(Registry)));
+        ownership = New("SettlementData");
+        var groups = (Dictionary<int, int>)AccessTools.Field(ownership.GetType(), "Members").GetValue(ownership);
+        var sites = (IList)AccessTools.Field(ownership.GetType(), "Sites").GetValue(ownership);
+        var colony = New("SettlementRecord");
+        Set(colony, "Id", 6); Set(colony, "FactionId", 23); Set(colony, "Founded", true);
+        sites.Add(colony);
+        check(!InAction(3, 3, 23), "unassigned player denied camp removal");
+        groups[3] = 6;
+        check(InAction(3, 3, 23) && !InAction(3, 3), "member may clear own camp only");
+        check(!InAction(3, 3, 24) && !InAction(3, 1, 23), "foreign camp and spoofed sender denied");
+        check(InAction(2, 2, 23), "full admin may clear another colony's camp");
+        Set(noRightsEntry, "Spectator", true);
+        check(!InAction(3, 3, 23), "spectating member denied");
+        Set(noRightsEntry, "Spectator", false);
+        Set(colony, "Retired", true);
+        check(!InAction(3, 3, 23), "retired membership denied");
+        Set(colony, "Retired", false);
+        Set(colony, "Pending", true);
+        check(!InAction(3, 3, 23), "pending colony cannot clear camps");
+        Set(colony, "Pending", false);
+        var shared = New("SettlementRecord");
+        Set(shared, "Id", 8); Set(shared, "FactionId", 23); Set(shared, "Founded", true);
+        sites.Add(shared);
+        check(!InAction(3, 3, 23), "ambiguous faction cannot claim another colony's camp");
+        sites.Remove(shared);
+        groups[3] = 7; check(!InAction(3, 3, 23), "changed membership denied"); groups[3] = 6;
         check(!InAction(3, 0) && !InAction(3, 1), "authenticated action slot prevents spoofed host and admin");
         check(!InAction(99, 99), "unknown authenticated slot denied");
         Set(hostEntry, "Spectator", true);
@@ -121,13 +153,13 @@ internal static class AdminChecks
         SetProperty(super, "Rights", Rights("None"));
         check(!InAction(1, 1), "revoked rights denied on next host authorization");
 
-        void LocalView(int id, string rights, bool spectator = false, bool connected = true)
+        void LocalView(int id, string rights, bool spectator = false, bool connected = true, int group = 0)
         {
             Type rowType = Ct("LobbyPlayer");
             ConstructorInfo rowConstructor = rowType.GetConstructors().Single();
             object row = rowConstructor.Invoke(new object[]
             {
-                id, "Probe", 0, true, id == 0, 0, spectator, false, 0, true, 0, "", -1, Rights(rights), connected, ""
+                id, "Probe", 0, true, id == 0, 0, spectator, false, 0, true, group, "", -1, Rights(rights), connected, ""
             });
             Array rows = Array.CreateInstance(rowType, 1);
             rows.SetValue(row, 0);
@@ -153,6 +185,9 @@ internal static class AdminChecks
         check(!Shown(), "a single unrelated permission does not show the button");
         LocalView(3, "None");
         check(!Shown(), "ordinary player has no button");
+        LocalView(3, "None", group: 6);
+        check(MPCompat_ColonyCleanup.AdminAccess.ShowCamp(23) && !MPCompat_ColonyCleanup.AdminAccess.ShowCamp(24)
+              && !Shown(), "members see only their own camp action");
 
         SetStatic("SessionRuntime", "<Lobby>k__BackingField", null);
         check(!InAction(1, 1), "missing live host lobby denies action");

@@ -51,10 +51,15 @@ internal static class MarkerGuard
         o.def != null && o.def == WorldObjectDefOf.AbandonedSettlement &&
         o.Faction?.def?.isPlayer == true && o.Tile.Valid;
 
-    internal static AbandonedSettlement Resolve(List<WorldObject> objects, MarkerKey key)
+    internal static bool AbandonedCamp(WorldObject o) =>
+        o?.GetType() == typeof(WorldObject) && !o.Destroyed &&
+        o.def != null && o.def == WorldObjectDefOf.AbandonedCamp &&
+        o.Faction?.def?.isPlayer == true && o.Tile.Valid;
+
+    internal static WorldObject Resolve(List<WorldObject> objects, MarkerKey key, bool camp = false)
     {
         if (key.Id <= 0 || key.Tile < 0 || key.Faction < 0 || key.Created < 0) return null;
-        AbandonedSettlement found = null;
+        WorldObject found = null;
         foreach (var obj in objects)
         {
             if (obj.ID != key.Id)
@@ -63,9 +68,14 @@ internal static class MarkerGuard
                 if (obj.Tile == new PlanetTile(key.Tile)) return null;
                 continue;
             }
-            if (found != null || !VanillaMarker(obj) || MarkerKey.From(obj) != key ||
-                obj.questTags?.Count > 0 || obj.AllComps is not { Count: 0 }) return null;
-            found = (AbandonedSettlement)obj;
+            if (found != null || MarkerKey.From(obj) != key || obj.questTags?.Count > 0) return null;
+            if (camp)
+            {
+                if (!AbandonedCamp(obj) || obj.AllComps is not [TimeoutComp timer] ||
+                    timer.GetType() != typeof(TimeoutComp) || timer.parent != obj || !timer.Active) return null;
+            }
+            else if (!VanillaMarker(obj) || obj.AllComps is not { Count: 0 }) return null;
+            found = obj;
         }
         return found;
     }
@@ -82,11 +92,12 @@ internal static class MarkerGuard
         bool Target(GlobalTargetInfo t) => t.WorldObject == marker || t.Tile == marker.Tile;
     }
 
-    internal static AbandonedSettlement FindRemovable(MarkerKey key)
+    internal static WorldObject FindRemovable(MarkerKey key, bool camp)
     {
-        var marker = Resolve(Find.WorldObjects.AllWorldObjects, key);
+        var marker = Resolve(Find.WorldObjects.AllWorldObjects, key, camp);
         if (marker == null || !marker.Spawned || !marker.Tile.Layer.IsRootSurface ||
             Find.Maps.Any(map => map.Tile == marker.Tile) || Reserved(data.Invoke(null, null), key.Tile) ||
+            RetiredSettlement.MapPending(marker) ||
             ProtectedByQuest(marker, Find.QuestManager.QuestsListForReading)) return null;
         return marker;
     }

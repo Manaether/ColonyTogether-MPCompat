@@ -47,7 +47,7 @@ var type=assembly.GetType("Aetherion.CaravanPlanning.Accelerator");
 object Call(string method,params object[] args)=>type==null?null:AccessTools.Method(type,method).Invoke(null,args);
 Call("Install",new Harmony("probe.caravan"));
 Fake.Values=0;
-object[] scope={null};
+object[] scope={null,null};
 Call("Begin",scope);
 Check(expected.SequenceEqual(Sort()),"unchanged item ordering and stable ties");
 Console.WriteLine($"Scoped market stat calls: {Fake.Values}");
@@ -62,7 +62,7 @@ Check(Fake.Paths==1 && route!=eta && eta.NodesReversed.SequenceEqual(nodes) && e
       eta.NodesLeftCount==3 && eta.inUse,"food and ETA reuse the search with separately disposable results");
 using var changed=Search(9);
 Check(Fake.Paths==2 && changed.LastNode.tileId==9,"destination change forces a new search");
-Call("End",scope);
+Call("End",scope[1]);
 Fake.Values=0;
 Sort();
 Check(Fake.Values==before,"no market value cache outside caravan view");
@@ -90,7 +90,7 @@ bed.stackCount=4;
 Check(Call("BedUnits",bed) is 4,"travel bed quantity preserved");
 bed.def.building.bed_caravansCanUse=false;
 Check(Call("BedUnits",bed) is 0,"stationary beds do not count");
-Call("End",scope);
+Call("End",scope[1]);
 foreach(var method in new[]{AccessTools.Method(typeof(Dialog_FormCaravan),"DoWindowContents"),
     AccessTools.Method(typeof(Dialog_FormCaravan),"SelectApproximateBestTravelSupplies"),
     AccessTools.PropertyGetter(typeof(Dialog_FormCaravan),"DaysWorthOfFood"),
@@ -104,6 +104,7 @@ Check(Call("SlowReport",150L,111L,2L,14L,4L,12L) is string report &&
 foreach(var method in new[]{AccessTools.Method(typeof(Dialog_FormCaravan),"Notify_TransferablesChanged"),
     AccessTools.Method(typeof(TransferableOneWayWidget),"CacheTransferables")})
     Check(Harmony.GetPatchInfo(method)?.Owners.Contains("probe.caravan")==true,"timed "+method.Name);
+QuantityChecks.Run(Check);
 InventoryChecks.Run(Check);
 StockChecks.Run(Check,args.Contains("--ct"));
 TradeChecks.Run(Check);

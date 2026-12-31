@@ -51,7 +51,7 @@ public static class Startup
             harmony.Patch(AccessTools.DeclaredMethod(typeof(UIRoot_Play), nameof(UIRoot_Play.UIRootUpdate), Type.EmptyTypes),
                 postfix: new HarmonyMethod(typeof(Startup), nameof(ScreenFrame)));
             Require(Multiplayer.RegisterWindowRule(typeof(EdgeWindow), "local"), "local travel window");
-            travelAction = Multiplayer.RegisterAction(typeof(Startup), nameof(Travel), 3, ActionPolicy.CancelNullArguments);
+            travelAction = Multiplayer.RegisterAction(typeof(Startup), nameof(Travel), 4, ActionPolicy.CancelNullArguments);
             Require(travelAction, "edge travel");
             Require(Multiplayer.RegisterCompatibilityFor(typeof(Startup), "addvans.WalkTheWorld"), "compatibility");
             WorldCommands.Install(harmony, travel.Assembly);
@@ -97,7 +97,7 @@ public static class Startup
             done?.Invoke(ActionStatus.Rejected, null, "Travel is unavailable.");
             return;
         }
-        Multiplayer.RequestAction(travelAction, 3, new object[] { origin, targetTileId, ids, (int)intent, settlementId, factionId }, done);
+        Multiplayer.RequestAction(travelAction, 4, new object[] { origin, targetTileId, ids, (int)intent, settlementId, factionId }, done);
     }
 
     internal static bool CanStart => ready && Multiplayer.InSession && Multiplayer.IsHost && UnityData.IsInMainThread &&
@@ -108,8 +108,9 @@ public static class Startup
     {
         if (!CanStart ||
             origin == null || targetTileId < 0 || !HostTravel.ValidIds(ids)) return -1;
-        if (intent is < 0 or > (int)TravelIntent.VisitAlly ||
-            (intent == 0 ? settlementId != -1 || factionId != -1 : settlementId < 0 || factionId < 0)) return -9;
+        if (intent is < 0 or > (int)TravelIntent.EnterSite ||
+            (intent == 0 ? settlementId != -1 || factionId != -1 :
+                settlementId < 0 || factionId < (SiteTravel.IsSite((TravelIntent)intent) ? -1 : 0))) return -9;
         Transferring = true;
         try { return HostTravel.Execute(origin, targetTileId, ids, (TravelIntent)intent, settlementId, factionId); }
         finally { Transferring = false; }

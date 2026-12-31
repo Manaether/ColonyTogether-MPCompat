@@ -32,7 +32,8 @@ namespace MPCompat_WalkTheWorld
                 Pawns = pawns;
                 Intent = intent;
                 TargetTileId = targetTileId;
-                Deadline = now + (intent is TravelIntent.Attack or TravelIntent.AttackFriendly ? RaidTimeout : ReplyTimeout);
+                Deadline = now + (intent is TravelIntent.Attack or TravelIntent.AttackFriendly ||
+                    SiteTravel.IsSite(intent) ? RaidTimeout : ReplyTimeout);
             }
 
             internal int CaravanId { get; init; } = -1;
@@ -163,7 +164,7 @@ namespace MPCompat_WalkTheWorld
                 edgeLatch.Add(pawn);
 
             var offer = SettlementTravel.Offer(targetTileId, pawns);
-            if (offer.HasValue && VehicleTravel.Is(pawns[0]))
+            if (offer.HasValue && !offer.Value.SiteAction.HasValue && VehicleTravel.Is(pawns[0]))
             {
                 ShowFailure(Refusal(-21));
                 return;
@@ -228,7 +229,7 @@ namespace MPCompat_WalkTheWorld
             bool settlementIntent = intent != TravelIntent.Walk;
             if (offer.HasValue != settlementIntent || !source.MatchesOffer(offer))
             {
-                ShowFailure(Refusal(-9));
+                ShowFailure(Refusal(SiteTravel.IsSite(intent) ? -24 : -9));
                 return;
             }
 
@@ -442,6 +443,8 @@ namespace MPCompat_WalkTheWorld
             -2 => Text("You cannot control every pawn in this group.", "Vous ne contrôlez pas tous les colons du groupe."),
             -3 => Text("The group is no longer at the same valid edge.", "Le groupe n’est plus au même bord valide."),
             -4 => Text("The destination is occupied or unsupported.", "La destination est occupée ou non prise en charge."),
+            -24 => Text("Site unavailable. Check the objective, colony access and entry cooldown.",
+                "Site indisponible. Vérifiez l’objectif, les droits de la colonie et le délai d’entrée."),
             -5 => Text("The destination could not be generated.", "La carte de destination n’a pas pu être générée."),
             -6 => Text("No safe arrival cell was found.", "Aucune case d’arrivée sûre n’a été trouvée."),
             -9 => Text("This settlement has changed or is unavailable.", "Cette colonie a changé ou n’est plus disponible."),
@@ -544,14 +547,16 @@ namespace MPCompat_WalkTheWorld
 
         internal bool MatchesOffer(VisitOffer? current) =>
             offer?.SettlementId == current?.SettlementId && offer?.FactionId == current?.FactionId &&
-            offer?.Hostile == current?.Hostile && offer?.PlayerVisit == current?.PlayerVisit;
+            offer?.Hostile == current?.Hostile && offer?.PlayerVisit == current?.PlayerVisit &&
+            offer?.SiteAction == current?.SiteAction;
 
         public override void DoWindowContents(Rect inRect)
         {
             string names = string.Join(", ", pawns.Select(pawn => pawn.LabelShort));
             if (offer is VisitOffer visit)
             {
-                DrawSettlement(inRect, visit, names);
+                if (visit.SiteAction is TravelIntent intent) DrawSite(inRect, visit, intent, names);
+                else DrawSettlement(inRect, visit, names);
                 return;
             }
 
@@ -565,6 +570,27 @@ namespace MPCompat_WalkTheWorld
                 Close();
             if (Widgets.ButtonText(new Rect(width + 12f, y, width, 36f), EdgeUI.Text("Confirm travel", "Confirmer le déplacement")))
                 EdgeUI.Confirm(this, TravelIntent.Walk);
+        }
+
+        private void DrawSite(Rect rect, VisitOffer visit, TravelIntent intent, string names)
+        {
+            string title = string.IsNullOrEmpty(visit.FactionName) ? visit.Label : $"{visit.Label} ({visit.FactionName})";
+            bool attack = intent == TravelIntent.AttackSite;
+            string detail = attack
+                ? EdgeUI.Text("Entering counts as an attack and can change faction relations.",
+                    "Entrer compte comme une attaque et peut modifier les relations avec la faction.")
+                : EdgeUI.Text("Enter this site as a caravan?", "Entrer sur ce site en caravane ?");
+            float y = rect.height - 36f, width = (rect.width - 12f) / 2f;
+            Widgets.Label(new Rect(0f, 4f, rect.width, y - 8f), title + "\n" + names + "\n" + detail);
+            if (Widgets.ButtonText(new Rect(0f, y, width, 36f), EdgeUI.Text("Stay here", "Rester ici")))
+                Close();
+            string label = !attack ? EdgeUI.Text("Enter site", "Entrer sur le site") :
+                confirmingAttack ? EdgeUI.Text("Confirm attack", "Confirmer l’attaque") : EdgeUI.Text("Attack", "Attaquer");
+            if (Widgets.ButtonText(new Rect(width + 12f, y, width, 36f), label))
+            {
+                if (attack && !confirmingAttack) confirmingAttack = true;
+                else EdgeUI.Confirm(this, intent);
+            }
         }
 
         private void DrawSettlement(Rect inRect, VisitOffer visit, string names)

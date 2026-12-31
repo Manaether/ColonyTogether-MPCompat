@@ -39,7 +39,7 @@ internal static class HostTravel
         return ColonyOfMap(map, rules) == group;
     }
 
-    private static int? ColonyOfMap(Map map, object rules)
+    internal static int? ColonyOfMap(Map map, object rules)
     {
         var method = AccessTools.Method(AccessTools.TypeByName("ColonyTogether.ColonyFactions"), "ColonyOfMap",
             new[] { rules.GetType(), typeof(Map) });
@@ -56,6 +56,11 @@ internal static class HostTravel
             camp.Faction != null || map.ParentFaction != null || !camp.Spawned || camp.Map != map ||
             ColonyOfMap(map, rules) != 0) return false;
 
+        return Unregistered(map, rules);
+    }
+
+    internal static bool Unregistered(Map map, object rules)
+    {
         // CT also returns zero for conflicting records and skips pending or retired sites.
         if (AccessTools.Field(rules.GetType(), "Sites")?.GetValue(rules) is not System.Collections.IEnumerable sites)
             return false;
@@ -70,8 +75,10 @@ internal static class HostTravel
     private static bool OriginAllowed(Map map, Faction faction, object rules, int group, TravelIntent intent)
     {
         if (OwnMap(map, faction, rules, group)) return true;
+        if ((intent == TravelIntent.Walk || SiteTravel.IsSite(intent)) && NeutralExploration(map, rules)) return true;
         if (intent != TravelIntent.Walk) return false;
-        if (NeutralExploration(map, rules) || PlayerVisits.CanLeave(map, faction, rules, group)) return true;
+        if (PlayerVisits.CanLeave(map, faction, rules, group)) return true;
+        if (map.Parent is Site site) return SiteTravel.SafeMap(site, map, faction, rules, group);
         return !map.Disposed && !map.IsPocketMap &&
             map.Parent is Settlement or DestroyedSettlement && map.Parent.Spawned && map.Parent.Map == map &&
             map.ParentFaction?.def?.isPlayer == false &&
@@ -203,6 +210,9 @@ internal static class HostTravel
                 if (driving) return vehicle.StillTogether() && vehicle.Passable(origin.Tile, tile) ? 0 : -22;
                 return party.StillTogether(origin) ? 0 : -17;
             }
+            if (SiteTravel.IsSite(intent))
+                return SiteTravel.Visit(tile, party, vehicle, faction, slot, rules, group, origin.Parent,
+                    intent, settlementId, factionId, Recheck);
             if (intent is not (TravelIntent.Walk or TravelIntent.VisitAlly))
                 return SettlementTravel.Visit(tile, party, faction, slot, intent, settlementId, factionId, Recheck);
             bool visit = intent == TravelIntent.VisitAlly;

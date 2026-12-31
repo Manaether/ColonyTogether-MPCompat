@@ -2,6 +2,18 @@
 
 Experimental for RimWorld 1.7, ColonyTogether 0.64 (host API v12, client library v11) and the installed Walk the World 1.6 fallback (Workshop 3546716725). The original mod declares 1.6. Test on a new disposable world before considering campaign use.
 
+## Quest sites in 0.6.0
+
+Update the server and all guests together for edge action v4. Walk to the edge of a home or exploration map facing a single adjacent quest marker. The prompt names the site. Choose **Enter site** to arrive by caravan. A site that can affect faction relations requires **Attack** and a second confirmation. A factionless objective needs only the normal confirmation.
+
+The host checks the route, party, site identity, faction, quest access, cooldown and map state again. Riders bring their mounts. A single crewed land vehicle travels through Vehicle Framework's caravan entry. The game handles site generation, threat letters, diplomacy and quest effects through its native arrival code. Loaded sites use normal map entry if the clock allows immediate arrival and no other player faction is present.
+
+For a return trip, move inland before walking back out. Reform a caravan to pack loot or bring unselected pawns. Leaving the last pawn can end a site under normal quest rules. If the site changes after departure, check for the caravan on the world map before giving another order.
+
+This covers standard RimWorld Site markers, including modded objectives that use that same arrival type. Peace talks, escape ships, custom world object types and destinations with overlapping objects still need their own caravan interactions. **Walk This Tile** on an existing caravan remains an exploration command.
+
+Live verification is pending. On a disposable world, test a guest entering a factionless quest, an attack with a warning and a loaded objective. Verify quest progress, letters, mounts, crew, cargo, exit and reconnect on both clients. Try another colony's private objective and a site that expires during confirmation.
+
 ## Vehicle routes in 0.5.1
 
 The multiplayer host refreshes Vehicle Framework regions on the destination map for direct crossings and ordinary land caravans returning by the edge to their own colony. The host checks the final rotated footprint against live vehicle regions. It prefers regions reaching the inland Home area. Where the map has no drivable Home area it uses the largest connected interior instead.
@@ -34,7 +46,7 @@ For a live check, leave a temporary camp with its last drafted pawn and let the 
 
 ## Multiplayer review and changes in 0.4.0
 
-Install the same build on the server and every client. The edge action remains at v3. The caravan button now uses a separate WalkTile v1 action. A client with the old mod cannot submit that action.
+Install the same build on the server and every client. The caravan button uses a separate WalkTile v1 action.
 
 | Area | Behavior in multiplayer | Remaining checks |
 | --- | --- | --- |
@@ -70,7 +82,7 @@ The exact cause of the reported missed departure remains unconfirmed. The origin
 
 ## Allied visits in 0.3.0
 
-Upgrade the server and all guests together for action v3. From your home or exploration camp, walk toward an adjacent loaded allied settlement and choose **Visit allied colony**. The host checks both colony identities, the settlement, alliance, hostility and entry cooldown again before departure. A visit grants no control over residents.
+Upgrade the server and all guests together for action v4. From your home or exploration camp, walk toward an adjacent loaded allied settlement and choose **Visit allied colony**. The host checks both colony identities, the settlement, alliance, hostility and entry cooldown again before departure. A visit grants no control over residents.
 
 After arriving by caravan or on foot, select only your own drafted colonists. Move inland first, then walk to the edge toward free land or your own loaded home or camp. You can leave a registered settlement after a peaceful end to an alliance. For other departures use the native caravan command. If ColonyTogether delays arrival, check the caravan on the world map before issuing another order.
 
@@ -94,11 +106,11 @@ Walk to the edge of an owned home or exploration camp next to a single NPC settl
 ## Scope and safeguards
 
 - The request contains the origin map, proposed adjacent tile, distinct pawn IDs, action, settlement ID and faction ID. The server resolves the authenticated sender and live pawns. A disconnected player, spectator, unknown owner, foreign pawn, permission veto, invalid terrain or changed heading prevents departure. The server rechecks before departure. CT ownership lookups use internal methods checked against 0.64.
-- Exploration normally starts from an owned home or owned exploration camp. It supports free surface land and return to an already loaded home or exploration camp of the same group. Extra world objects, unsupported foreign maps, new landmarks, non-surface maps, quest sites and player settlement attacks are outside this bridge.
+- Exploration normally starts from an owned home or owned exploration camp. It supports free surface land and return to an already loaded home or exploration camp of the same group. Extra world objects, unsupported foreign maps, new landmarks, non-surface maps and player settlement attacks are outside this bridge.
 - On empty land the host creates the native ExplorationTile parent with the travelling faction before generation. The original size setting is limited to 30–200, default 60. Each party member gets a distinct standable arrival cell near the mirrored edge before anyone exits. Native caravan exit and entry handle pawn movement. The bridge does not copy weather, spawn traders or run WTW's random incident routine.
 - Caravan exploration and edge travel use separate host checks. The upstream simulation and buttons retain their original behavior outside multiplayer.
 - A map can already exist when a later validation fails. A mod exception after caravan formation or spawning can leave a partial transfer. There is no automatic retry or guaranteed rollback. Stop on a discrepancy and return to the disposable pre-test save. Do not remove the original mod from a save containing its world objects.
 
 ## Verification
 
-Run `dotnet run --project MPCompat_WalkTheWorld/tests/Probe.csproj -c Release` from the repository root with RW_GAME and RW_WS set. The probe installs Harmony hooks on the installed assemblies, checks the CT wire codec, and exercises the request handler with simulated ownership, permissions, route, generation, settlement availability, negotiation, raid and transfer operations. The 0.5.1 probe passed 250 checks with Vehicle Framework, the installed Mule definition and Giddy-Up, 229 with Vehicle Framework alone, 167 with Giddy-Up alone and 146 with both disabled. The host simulations use real VF footprint and seat types with simulated map, pathing, world exit and spawn operations. The native caravan and order tests load real VF data types and inspect the patched calls. They simulate region rebuilding, path costs, the destination lookup and spawning. Use `--without-vehicles` to omit Vehicle Framework. The probe exercises the original button delegate without rendering the legacy Unity iterator. Pass `-- --without-giddy` to exercise the optional dependency fallback. It does not open a window, generate a real map, transfer loot or complete a trade over the network. See the [dedicated guest checklist](../THREE-COLONIES-TESTS.md#experimental-edge-relay) for the remaining network tests.
+Run `dotnet run --project MPCompat_WalkTheWorld/tests/Probe.csproj -c Release` from the repository root with RW_GAME and RW_WS set. The probe installs Harmony hooks on the installed assemblies, checks the CT wire codec, and exercises the request handler with simulated ownership, permissions, route, generation, settlement availability, negotiation, raid and transfer operations. The 0.6.0 probe passed 274 checks with Vehicle Framework, the installed Mule definition and Giddy-Up, 252 with Vehicle Framework alone, 189 with Giddy-Up alone and 167 with both disabled. The site checks simulate native arrival effects and CT quest access. The host simulations use real VF footprint and seat types with simulated map, pathing, world exit and spawn operations. The native caravan and order tests load real VF data types and inspect the patched calls. They simulate region rebuilding, path costs, the destination lookup and spawning. Use `--without-vehicles` to omit Vehicle Framework. The probe exercises the original button delegate without rendering the legacy Unity iterator. Pass `-- --without-giddy` to exercise the optional dependency fallback. It does not open a window, generate a real map, transfer loot or complete a trade over the network. See the [dedicated guest checklist](../THREE-COLONIES-TESTS.md#experimental-edge-relay) for the remaining network tests.

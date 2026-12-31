@@ -11,9 +11,11 @@ namespace MPCompat_ColonyCleanup;
 
 internal sealed class MarkerCommand
 {
-    private static string removeAction, retiredAction;
+    private enum SiteKind { Abandoned, Retired, Camp }
+    private static string removeAction, retiredAction, campAction;
     private static bool enabled;
     private readonly string settlementName;
+    private readonly SiteKind kind;
     private readonly MarkerKey key;
     private readonly Game game;
     private bool sent;
@@ -21,9 +23,13 @@ internal sealed class MarkerCommand
     private MarkerCommand(WorldObject marker)
     {
         key = MarkerKey.From(marker);
+        kind = Kind(marker);
         if (marker is Settlement settlement) settlementName = settlement.Name ?? settlement.Label;
         game = Current.Game;
     }
+
+    private static SiteKind Kind(WorldObject marker) => marker is Settlement ? SiteKind.Retired :
+        MarkerGuard.AbandonedCamp(marker) ? SiteKind.Camp : SiteKind.Abandoned;
 
     private static string Text(string en, string fr) =>
         LanguageDatabase.activeLanguage?.folderName?.StartsWith("French", StringComparison.OrdinalIgnoreCase) == true
@@ -42,6 +48,8 @@ internal sealed class MarkerCommand
         RetiredSettlement.Bind(core);
         retiredAction = Multiplayer.RegisterAction(typeof(MarkerCommand), nameof(RemoveRetired), 1, ActionPolicy.None);
         Require(retiredAction);
+        campAction = Multiplayer.RegisterAction(typeof(MarkerCommand), nameof(RemoveCamp), 1, ActionPolicy.None);
+        Require(campAction);
         harmony.Patch(AccessTools.DeclaredMethod(typeof(WorldObject), nameof(WorldObject.GetGizmos), Type.EmptyTypes),
             postfix: new HarmonyMethod(typeof(MarkerCommand), nameof(Append)));
         enabled = true;
@@ -62,6 +70,9 @@ internal sealed class MarkerCommand
             if (AdminAccess.ShowButton() && RetiredSettlement.CanOffer(settlement))
                 __result = WithButton(__result, settlement);
         }
+        else if (MarkerGuard.AbandonedCamp(__instance) && __instance.Tile.Layer.IsRootSurface &&
+            AdminAccess.ShowCamp(__instance.Faction.loadID))
+            __result = WithButton(__result, __instance);
         else if (MarkerGuard.VanillaMarker(__instance) && __instance.Tile.Layer.IsRootSurface && AdminAccess.ShowButton())
             __result = WithButton(__result, __instance);
     }
@@ -69,12 +80,16 @@ internal sealed class MarkerCommand
     private static IEnumerable<Gizmo> WithButton(IEnumerable<Gizmo> original, WorldObject marker)
     {
         foreach (var gizmo in original) yield return gizmo;
-        bool retired = marker is Settlement;
+        var type = Kind(marker);
         yield return new Command_Action
         {
-            defaultLabel = retired ? Text("Clear retired settlement", "Retirer la colonie inactive")
+            defaultLabel = type == SiteKind.Camp ? Text("Clear abandoned camp", "Retirer le camp abandonné")
+                : type == SiteKind.Retired ? Text("Clear retired settlement", "Retirer la colonie inactive")
                 : Text("Clear abandoned site", "Retirer le site abandonné"),
-            defaultDesc = retired
+            defaultDesc = type == SiteKind.Camp
+                ? Text("Remove this abandoned camp marker before its timer expires. The tile must be empty.",
+                    "Retire le marqueur du camp abandonné avant son expiration. La case doit être libre.")
+                : type == SiteKind.Retired
                 ? Text("Admin only. Clear the leftover settlement of a retired colony. Its faction and history remain.",
                     "Administration. Retire le site d’une ancienne colonie. Sa faction et son historique sont conservés.")
                 : Text("Admin only. Clear this marker so the tile can be settled again under normal rules.",
@@ -84,10 +99,16 @@ internal sealed class MarkerCommand
         };
     }
 
+    private bool MaySubmit() => !sent && Multiplayer.InSession && game == Current.Game &&
+        (kind == SiteKind.Camp ? AdminAccess.ShowCamp(key.Faction) : AdminAccess.ShowButton());
+
     private void Confirm()
     {
-        if (sent || !Multiplayer.InSession || game != Current.Game || !AdminAccess.ShowButton()) return;
-        string message = settlementName != null ? Text(
+        if (!MaySubmit()) return;
+        string message = kind == SiteKind.Camp ? Text(
+            $"Clear the abandoned camp marker on tile {key.Tile} now? This cannot be undone. The old map will not be restored.",
+            $"Retirer maintenant le marqueur du camp abandonné sur la case {key.Tile} ? Cette action est irréversible. L’ancienne carte ne sera pas restaurée.")
+            : settlementName != null ? Text(
             $"Remove the retired settlement {settlementName} from tile {key.Tile}? This cannot be undone. Its faction and history remain. Settling again generates a fresh map.",
             $"Retirer l’ancienne colonie {settlementName} de la case {key.Tile} ? Cette action est irréversible. Sa faction et son historique sont conservés. Une nouvelle installation générera une nouvelle carte.")
             : Text(
@@ -109,12 +130,10 @@ internal sealed class MarkerCommand
 
     private void Submit()
     {
-        if (sent || !Multiplayer.InSession || game != Current.Game || !AdminAccess.ShowButton()) return;
+        if (!MaySubmit()) return;
         sent = true;
-        if (settlementName == null)
-            Multiplayer.RequestAction(removeAction, 1, new object[] { key.Id, key.Tile, key.Faction, key.Created }, Completed);
-        else
-            Multiplayer.RequestAction(retiredAction, 1, new object[] { key.Id, key.Tile, key.Faction, key.Created }, Completed);
+        string action = kind switch { SiteKind.Camp => campAction, SiteKind.Retired => retiredAction, _ => removeAction };
+        Multiplayer.RequestAction(action, 1, new object[] { key.Id, key.Tile, key.Faction, key.Created }, Completed);
     }
 
     private void Completed(ActionStatus status, object result, string reason)
@@ -126,6 +145,8 @@ internal sealed class MarkerCommand
             1 when settlementName != null => Text($"Removed {settlementName} from tile {key.Tile}.",
                 $"{settlementName} a été retirée de la case {key.Tile}."),
             1 => Text($"Abandoned marker removed from tile {key.Tile}.", $"Marqueur retiré de la case {key.Tile}."),
+            0 when kind == SiteKind.Camp => Text("Only the owning colony or an administrator can clear this camp.",
+                "Seule la colonie propriétaire ou un administrateur peut retirer ce camp."),
             0 => Text("Only a connected administrator can clear a site.", "Seul un administrateur connecté peut retirer ce site."),
             2 when settlementName != null => Text(
                 $"Cannot clear {settlementName}. Check colony ownership, maps, caravans, quests, trade requests and warrants.",
@@ -140,19 +161,24 @@ internal sealed class MarkerCommand
     }
 
     internal static int Remove(int id, int tile, int faction, int created) =>
-        Execute(new MarkerKey(id, tile, faction, created), false);
+        Execute(new MarkerKey(id, tile, faction, created), SiteKind.Abandoned);
+
+    internal static int RemoveCamp(int id, int tile, int faction, int created) =>
+        Execute(new MarkerKey(id, tile, faction, created), SiteKind.Camp);
 
     internal static int RemoveRetired(int id, int tile, int faction, int created) =>
-        Execute(new MarkerKey(id, tile, faction, created), true);
+        Execute(new MarkerKey(id, tile, faction, created), SiteKind.Retired);
 
-    private static int Execute(MarkerKey key, bool retired)
+    private static int Execute(MarkerKey key, SiteKind kind)
     {
         if (!enabled || !Multiplayer.InSession || !Multiplayer.IsHost ||
-            !AdminAccess.Authorized(Multiplayer.CurrentPlayer)) return 0;
+            !(kind == SiteKind.Camp ? AdminAccess.CanClearCamp(Multiplayer.CurrentPlayer, key.Faction) :
+                AdminAccess.Authorized(Multiplayer.CurrentPlayer))) return 0;
         WorldObject marker;
         try
         {
-            marker = retired ? RetiredSettlement.FindRemovable(key) : MarkerGuard.FindRemovable(key);
+            marker = kind == SiteKind.Retired ? RetiredSettlement.FindRemovable(key) :
+                MarkerGuard.FindRemovable(key, kind == SiteKind.Camp);
         }
         catch (Exception error)
         {
@@ -162,7 +188,7 @@ internal sealed class MarkerCommand
         }
         if (marker == null) return 2;
 
-        if (retired)
+        if (kind == SiteKind.Retired)
         {
             // MapParent.Abandon creates another marker. Destroy notifies the faction manager.
             // Use the holder's removal path for an already unloaded site.

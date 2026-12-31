@@ -199,8 +199,8 @@ CameraChecks.Run(Check,origin);
 Stubs.Here=origin;
 int Visit(TravelIntent intent, int town=55, int faction=5) => Startup.Travel(origin,48,ids,(int)intent,town,faction);
 Startup.Submit(origin,48,ids,TravelIntent.AttackFriendly,55,5,null);
-Check(Stubs.Payload is [Map,48,int[],3,55,5],"v3 binds friendly attack, settlement and faction");
-Check(Visit((TravelIntent)5)==-9 && Visit(TravelIntent.Walk)==-9,"unknown intent and walk with settlement data rejected");
+Check(Stubs.Payload is [Map,48,int[],3,55,5],"v4 binds friendly attack, settlement and faction");
+Check(Visit((TravelIntent)99)==-9 && Visit(TravelIntent.Walk)==-9,"unknown intent and walk with settlement data rejected");
 Check(Visit(TravelIntent.Trade,54)==-9 && Visit(TravelIntent.AttackFriendly,55,6)==-9,"changed settlement or faction refused");
 Stubs.Foreign=true;
 Check(Visit(TravelIntent.Trade)==-2,"foreign passenger cannot join a visit");
@@ -348,6 +348,7 @@ Stubs.OnRecheck=()=>AccessTools.Field(typeof(WorldObject),"factionInt").SetValue
 Check(Travel()==-13 && Stubs.Exits==beforeTile+1,"a faction claiming the map before exit cancels travel");
 origin.info.parent=Stubs.Town; origin.uniqueID=33;
 Stubs.Battle=home; Stubs.Unowned=false;
+SiteChecks.Run(Check,h,origin,withVehicles);
 WorldChecks.Run(Check,h,wt,camp,origin);
 Stubs.Here=origin;Stubs.Battle=home;Stubs.Unowned=false;
 if(!withGiddy){Console.WriteLine($"PASS {count} isolated walk checks without Giddy-Up.");return;}
@@ -461,6 +462,12 @@ MountPair();
 Stubs.Hostile=true;
 Check(Visit(TravelIntent.Attack)==88 && Stubs.LastParty.SequenceEqual(roster) &&
     Stubs.Remounts.Count==mountedCount+2,"both mounts travel on a settlement attack");
+Stubs.World.AllWorldObjects.Clear();
+Stubs.World.AllWorldObjects.Add(SiteChecks.Objective);
+Stubs.Battle=null; Stubs.Here=origin; Stubs.LiveData=data;
+MountPair();
+Check(Visit(TravelIntent.VisitSite,122,-1)==94 && Stubs.LastParty.SequenceEqual(roster) &&
+    Stubs.Remounts.Count==mountedCount+4,"both riders and their animals enter a quest site once");
 Console.WriteLine($"PASS {count} isolated walk checks. No live map or network session.");
 
 public static class Stubs
@@ -613,13 +620,13 @@ public static class Stubs
     public static bool Register(Type __0, string __1, int __2, ActionPolicy __3, ref string __result)
     {
         if (__0==typeof(WorldCommands) && __1=="WalkTile" && __2==1 && __3==ActionPolicy.CancelNullArguments) {__result="test.tile";return false;}
-        if (__0!=typeof(Startup)||__1!="Travel"||__2!=3||__3!=ActionPolicy.CancelNullArguments)
+        if (__0!=typeof(Startup)||__1!="Travel"||__2!=4||__3!=ActionPolicy.CancelNullArguments)
             throw new Exception("unexpected action contract");
         __result="test.edge";return false;
     }
     public static bool Send(string __0, int __1, object[] __2)
     {
-        if (!((__0=="test.edge" && __1==3) || (__0=="test.tile" && __1==1))) throw new Exception("unexpected request");
+        if (!((__0=="test.edge" && __1==4) || (__0=="test.tile" && __1==1))) throw new Exception("unexpected request");
         Payload=__2;return false;
     }
     public static bool Log(string __0){Console.WriteLine(__0);return false;}

@@ -3,9 +3,9 @@
   <name>[AE-MPCompat] - RimWorld Multiplayer - Colony Cleanup</name>
   <author>Manaether</author>
   <packageId>mpcompat.colonycleanup</packageId>
-  <modVersion>1.1.0</modVersion>
+  <modVersion>1.2.0</modVersion>
   <supportedVersions><li>1.7</li></supportedVersions>
-  <description>Hides retired player colonies in ColonyTogether diplomacy and the vanilla and LFS faction lists. Allows a host or full administrator to confirm removal of one abandoned player marker or an empty settlement left behind by a retired colony. Active colonies remain protected. Settling again generates a fresh map under the usual settlement rules. Requires the reviewed ColonyTogether 0.64 build. Live testing pending.</description>
+  <description>Hides retired player colonies in diplomacy. Members of a colony can clear its abandoned camp markers. A host or full administrator can also clear abandoned player camps, abandoned settlements and empty settlements left by retired colonies. Active camps and colonies remain protected. Requires the reviewed ColonyTogether 0.64 build. Live testing pending.</description>
   <modDependencies>
     <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName></li>
     <li><packageId>Rimworld.Multiplayer</packageId><displayName>RimWorld Multiplayer</displayName></li>

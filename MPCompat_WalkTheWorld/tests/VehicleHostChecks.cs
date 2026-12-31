@@ -40,7 +40,7 @@ internal static class VehicleHostChecks
         return pawn;
     }
 
-    internal static void Run(Action<bool,string> check,Map origin)
+    internal static void Run(Action<bool,string> check,Map origin, bool objective = false)
     {
         var h = new Harmony("isolated.wtw.vehicle");
         void Stub(MethodInfo method,string name) => h.Patch(method, prefix: new HarmonyMethod(typeof(VehicleHostChecks),name));
@@ -67,7 +67,7 @@ internal static class VehicleHostChecks
             var item = (Thing)RuntimeHelpers.GetUninitializedObject(typeof(ThingWithComps));
             cargo.AddRange(new Thing[] {driver,passenger,item});
             Stubs.Pawns.Add(mule);
-            NativeRouteChecks.Run(check,mule);
+            if (!objective) NativeRouteChecks.Run(check,mule);
             Stub(AccessTools.DeclaredPropertyGetter(mule.GetType(),"CanMoveFinal"),nameof(Engine));
             Stub(AccessTools.DeclaredPropertyGetter(mule.GetType(),"CompFueledTravel"),nameof(NoFuelComp));
             Stub(AccessTools.Method(typeof(VehicleTravel),"Passable"),nameof(Passable));
@@ -79,6 +79,19 @@ internal static class VehicleHostChecks
             Stub(AccessTools.DeclaredMethod(VF("World.VehicleCaravan"),"Destroy"),nameof(Destroy));
             int Go() => Startup.Travel(origin,48,new[]{66});
             passable = true;
+            if (objective)
+            {
+                exits = entries = destroyed = 0;
+                engine = true;
+                var previousSeat = driver.ParentHolder;
+                int Visit() => Startup.Travel(origin,48,new[]{66},(int)TravelIntent.VisitSite,122,-1);
+                Stubs.Foreign=true;
+                check(Visit()==-2 && exits==0,"objective excludes a foreign driver");
+                Stubs.Foreign=false;
+                check(Visit()==94 && exits==1 && Stubs.Here==Stubs.Battle && driver.ParentHolder==previousSeat &&
+                    cargo.Any(t=>ReferenceEquals(t,item)) && aboard.Contains(passenger),"Mule and its crew take one native objective arrival");
+                return;
+            }
             check(VehicleTravel.Driving(mule), "drafted land vehicle recognized");
             check(Startup.Travel(origin,48,new[]{11,66})==-21,"no mixed foot and vehicle departure");
             check(Go()==-22,"missing movement capability prevents exit");
@@ -126,6 +139,13 @@ internal static class VehicleHostChecks
         }
     }
 
+    internal static void Arrive(Caravan value)
+    {
+        if (value != caravan || !transit) throw new Exception("wrong vehicle caravan");
+        caravan.pawns.InnerListForReading.Remove(mule);
+        transit=false;
+    }
+
     private static bool Engine(ref bool __result){__result=engine;return false;}
     private static bool NoFuelComp()=>false;
     private static bool Passable(ref bool __result){__result=passable;return false;}
@@ -142,6 +162,9 @@ internal static class VehicleHostChecks
     {
         if (__0.Single()!=mule || __2!=__3 || __4.Valid || __5) throw new Exception("unexpected exit");
         caravan = (Caravan)Blank("World.VehicleCaravan");
+        caravan.ID=82;
+        Set(caravan,"tile",__2);
+        caravan.pather=(Caravan_PathFollower)RuntimeHelpers.GetUninitializedObject(typeof(Caravan_PathFollower));
         var root = new ThingOwner<Pawn>(caravan);
         root.InnerListForReading.Add(mule);
         Set(caravan,"pawns",root);

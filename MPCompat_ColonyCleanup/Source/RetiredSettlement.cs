@@ -15,7 +15,7 @@ namespace MPCompat_ColonyCleanup;
 internal static class RetiredSettlement
 {
     private static MethodInfo rules, data, loading, pendingParent;
-    private static FieldInfo sites, id, faction, retired, pending, founded, map, tile, layer, name;
+    private static FieldInfo sites, members, id, faction, retired, pending, founded, map, tile, layer, name;
     private static readonly FieldInfo questEnded = AccessTools.Field(typeof(Quest), "ended");
     private static readonly FieldInfo questClean = AccessTools.Field(typeof(Quest), "cleanedUp");
     private static readonly FieldInfo savedPawns = AccessTools.Field(typeof(Settlement_TraderTracker), "tmpSavedPawns");
@@ -34,6 +34,7 @@ internal static class RetiredSettlement
         loading = AccessTools.DeclaredMethod(CT("MmoMapLoads"), "Loading", new[] { typeof(int) });
         pendingParent = AccessTools.DeclaredMethod(CT("MmoMapLoads"), "OwnsPendingParent", new[] { typeof(WorldObject) });
         sites = AccessTools.DeclaredField(CT("SettlementData"), "Sites");
+        members = AccessTools.DeclaredField(CT("SettlementData"), "Members");
         if (rules?.ReturnType != CT("SettlementData") || data?.ReturnType != rules.ReturnType ||
             loading?.ReturnType != typeof(bool) || pendingParent?.ReturnType != typeof(bool) ||
             sites?.FieldType != typeof(List<>).MakeGenericType(record) || questEnded?.FieldType != typeof(bool) ||
@@ -48,6 +49,27 @@ internal static class RetiredSettlement
         tile = Field("Tile", typeof(int));
         layer = Field("Layer", typeof(int));
         name = Field("Name", typeof(string));
+    }
+
+    // Clients have a lobby colony number. Only the server's live membership table grants access.
+    internal static bool OwnsCamp(int owner, int colony, int? sender)
+    {
+        var registry = (sender.HasValue ? data : rules).Invoke(null, null);
+        if (owner <= 0 || registry == null || sites.GetValue(registry) is not IEnumerable rows) return false;
+        if (sender is int slot && (members?.GetValue(registry) is not Dictionary<int, int> groups ||
+            !groups.TryGetValue(slot, out colony))) return false;
+        if (colony <= 0) return false;
+        bool match = false;
+        foreach (var row in rows)
+        {
+            if (row == null) return false;
+            if ((int)id.GetValue(row) != colony && (int)faction.GetValue(row) != owner) continue;
+            if (match || (int)id.GetValue(row) != colony || (int)faction.GetValue(row) != owner ||
+                (bool)retired.GetValue(row) || (bool)pending.GetValue(row) || !(bool)founded.GetValue(row))
+                return false;
+            match = true;
+        }
+        return match;
     }
 
     private static bool IsVanilla(Settlement site) =>
@@ -129,6 +151,10 @@ internal static class RetiredSettlement
         return true;
     }
 
+    internal static bool MapPending(WorldObject marker) =>
+        loading.Invoke(null, new object[] { marker.Tile.tileId }) is not false ||
+        pendingParent.Invoke(null, new object[] { marker }) is not false;
+
     internal static Settlement FindRemovable(MarkerKey key)
     {
         if (key.Id <= 0 || key.Tile < 0 || key.Faction <= 0 || key.Created < 0) return null;
@@ -138,8 +164,7 @@ internal static class RetiredSettlement
 
         var registry = data.Invoke(null, null);
         if (!Matches(site, registry, true) || MarkerGuard.Reserved(registry, key.Tile) ||
-            loading.Invoke(null, new object[] { key.Tile }) is not false ||
-            pendingParent.Invoke(null, new object[] { site }) is not false ||
+            MapPending(site) ||
             Find.Maps.Any(m => m.Tile == site.Tile || m.Parent == site) ||
             objects.Any(o => o != site && (o.Tile == site.Tile || (o is Settlement && o.Faction == site.Faction))) ||
             !EmptySite(site)) return null;

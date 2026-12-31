@@ -7,6 +7,7 @@ using System.Reflection.Emit;
 using HarmonyLib;
 using RimWorld;
 using RimWorld.Planet;
+using UnityEngine;
 using Verse;
 
 namespace Aetherion.CaravanPlanning;
@@ -51,6 +52,7 @@ internal static class Startup
         Optional("inventory", InventoryPass.Install);
         Optional("trade", TradePass.Install);
         Optional("stock", StockView.Install);
+        Optional("quantity input", QuantityInput.Install);
     }
 }
 
@@ -66,15 +68,26 @@ internal static class Accelerator
         internal WorldPath copy;
         internal readonly long start = Stopwatch.GetTimestamp();
         internal long sort, selection, food, eta, route, list, rows, estimates, build, buttons;
+        internal long quantity, rowInfo, rowMass, columns;
+        internal EventType? eventType;
+        internal QuantityInput.Gesture gesture;
+        internal Vector2? clickPoint;
+        internal Rect? view;
         internal int drawn;
     }
 
     // Only the two estimates in one caravan UI pass may share a search. Never
     // retain a pooled path, inventory reference, or stat between frames.
-    private static void Begin(out Pass __state)
+    private static void Begin(Dialog_FormCaravan __instance, out Pass __state)
     {
         __state = current;
-        current = new Pass();
+        var evt = Event.current;
+        var pass = current = new Pass { eventType = evt?.type };
+        if (__instance == null || evt == null || evt.button != 0 ||
+            evt.type is not (EventType.MouseDown or EventType.MouseUp)) return;
+        pass.gesture = QuantityInput.For(__instance);
+        if (evt.type == EventType.MouseDown) pass.gesture.Clear();
+        pass.clickPoint = QuantityInput.ClickPoint(evt);
     }
 
     private static long nextMessage;
@@ -87,6 +100,7 @@ internal static class Accelerator
     {
         var pass = current;
         current = __state;
+        if (pass?.eventType == EventType.MouseUp) pass.gesture?.Clear();
         long now = Stopwatch.GetTimestamp();
         if (pass == null || now < nextMessage) return;
         var line = SlowReport(Milliseconds(now-pass.start), Milliseconds(pass.sort), Milliseconds(pass.selection),
@@ -94,7 +108,9 @@ internal static class Accelerator
         if (line == null) return;
         nextMessage = now + 10 * Stopwatch.Frequency;
         Log.Message(line + $" list={Milliseconds(pass.list)} rows={Milliseconds(pass.rows)} drawn={pass.drawn}" +
-            $" stats={Milliseconds(pass.estimates)} rebuild={Milliseconds(pass.build)} buttons={Milliseconds(pass.buttons)}");
+            $" stats={Milliseconds(pass.estimates)} rebuild={Milliseconds(pass.build)} buttons={Milliseconds(pass.buttons)}" +
+            $" event={pass.eventType} countUI={Milliseconds(pass.quantity)} identity={Milliseconds(pass.rowInfo)}" +
+            $" rowMass={Milliseconds(pass.rowMass)} columns={Milliseconds(pass.columns)}");
     }
 
     private static void StartSection(out long __state) => __state = current == null ? 0 : Stopwatch.GetTimestamp();
@@ -112,6 +128,13 @@ internal static class Accelerator
             case "FillMainRect": current.list += ticks; break;
             case "CalculateAndRecacheTransferables": current.build += ticks; break;
             case "DoBottomButtons": current.buttons += ticks; break;
+            case "DoCountAdjustInterface": current.quantity += ticks; break;
+            case "DrawTransferableInfo": current.rowInfo += ticks; break;
+            case "GetMass": current.rowMass += ticks; break;
+            case "DrawMass":
+            case "DrawDaysUntilRot":
+            case "DrawItemNutrition":
+            case "DrawMarketValue": current.columns += ticks; break;
             default: current.estimates += ticks; break;
         }
     }
@@ -129,10 +152,44 @@ internal static class Accelerator
     }
     [ThreadStatic] private static Row row;
 
-    private static void StartRow(TransferableOneWayWidget __instance, TransferableOneWay __1, out Row __state)
+    internal static (QuantityInput.Gesture, TransferableOneWayWidget, TransferableOneWay, Vector2?) QuantityContext =>
+        (current?.gesture, row.widget, row.item, current?.clickPoint);
+
+    internal static bool RecordedClickVisible(Vector2 click) => current?.view?.Contains(click) == true;
+
+    internal static int? ActiveRowMaximum(Transferable item) =>
+        current != null && ReferenceEquals(row.item, item) ? row.maximum : null;
+
+    private static void StartView(Rect __0, out (Rect? view, long start) __state)
+    {
+        __state = default;
+        if (current == null) return;
+        __state = (current.view, Stopwatch.GetTimestamp());
+        current.view = GUIUtility.GUIToScreenRect(__0);
+    }
+
+    private static void EndView((Rect? view, long start) __state)
+    {
+        if (current == null || __state.start == 0) return;
+        current.view = __state.view;
+        current.list += Stopwatch.GetTimestamp() - __state.start;
+    }
+
+    private static bool DrawColumns() => row.item == null || current?.eventType is null or EventType.Repaint;
+
+    private static bool DrawIdentity() => DrawColumns() ||
+        Event.current is { type: EventType.MouseDown or EventType.MouseUp } evt &&
+        new Rect(40f, 0f, 24f, 24f).Contains(evt.mousePosition);
+
+    private static bool StartRow(TransferableOneWayWidget __instance, TransferableOneWay __1, out Row __state)
     {
         __state = row;
-        row = current == null ? default : new Row {widget=__instance, item=__1, thing=__1.AnyThing, start=Stopwatch.GetTimestamp()};
+        row = default;
+        var pass = current;
+        if (pass == null) return true;
+        if (pass.eventType is { } type && !QuantityInput.DrawRow(type)) return false;
+        row = new Row {widget=__instance, item=__1, thing=__1.AnyThing, start=Stopwatch.GetTimestamp()};
+        return true;
     }
 
     private static void EndRow(Row __state)
@@ -255,7 +312,19 @@ internal static class Accelerator
             h.Patch(method, prefix: Hook(nameof(StartSection)), finalizer: Hook(nameof(StopSection)),
                 transpiler: replacement);
         Time(AccessTools.DeclaredMethod(typeof(TransferableOneWayWidget), "CacheTransferables"));
-        Time(AccessTools.DeclaredMethod(typeof(TransferableOneWayWidget), "FillMainRect"));
+        var fill = AccessTools.DeclaredMethod(typeof(TransferableOneWayWidget), "FillMainRect");
+        h.Patch(fill, prefix: Hook(nameof(StartView)), finalizer: Hook(nameof(EndView)));
+        Time(AccessTools.DeclaredMethod(typeof(TransferableUIUtility), "DoCountAdjustInterface"));
+        Time(AccessTools.DeclaredMethod(typeof(TransferableUIUtility), "DrawTransferableInfo"));
+        h.Patch(AccessTools.DeclaredMethod(typeof(TransferableUIUtility), "DrawTransferableInfo"),
+            prefix: Hook(nameof(DrawIdentity)));
+        Time(AccessTools.DeclaredMethod(typeof(TransferableOneWayWidget), "GetMass"));
+        foreach (var name in new[] {"DrawMass","DrawDaysUntilRot","DrawItemNutrition","DrawMarketValue"})
+        {
+            var column = AccessTools.DeclaredMethod(typeof(TransferableOneWayWidget), name);
+            Time(column);
+            h.Patch(column, prefix: Hook(nameof(DrawColumns)));
+        }
         Time(AccessTools.DeclaredMethod(dialog, "CalculateAndRecacheTransferables"));
         Time(AccessTools.DeclaredMethod(dialog, "DoBottomButtons"));
         foreach (var name in new[] {"MassUsage","MassCapacity","TilesPerDay","ForagedFoodPerDay","Visibility"})

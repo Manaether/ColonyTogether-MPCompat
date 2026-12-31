@@ -29,7 +29,10 @@ internal static class AdminAccess
         }
     }
 
-    internal static bool ShowButton()
+    internal static bool ShowButton() => Visible(null);
+    internal static bool ShowCamp(int faction) => Visible(faction);
+
+    private static bool Visible(int? campFaction)
     {
         var current = bindings;
         if (current == null || !Multiplayer.Available || !Multiplayer.InSession)
@@ -47,7 +50,9 @@ internal static class AdminAccess
                 if (row != null && (int)current.RowId.GetValue(row) == local)
                     return (bool)current.RowConnected.GetValue(row)
                         && !(bool)current.RowSpectator.GetValue(row)
-                        && current.IsAdministrator(current.RowRights.GetValue(row));
+                        && (current.IsAdministrator(current.RowRights.GetValue(row)) ||
+                            (campFaction is int owner && RetiredSettlement.OwnsCamp(owner,
+                                (int)current.RowColony.GetValue(row), null)));
             }
         }
         catch (Exception)
@@ -58,7 +63,10 @@ internal static class AdminAccess
         return false;
     }
 
-    internal static bool Authorized(int player)
+    internal static bool Authorized(int player) => Permitted(player, null);
+    internal static bool CanClearCamp(int player, int faction) => Permitted(player, faction);
+
+    private static bool Permitted(int player, int? campFaction)
     {
         var current = bindings;
         if (current == null || player < 0 || !Multiplayer.Available || !Multiplayer.InSession || !Multiplayer.IsHost)
@@ -89,7 +97,8 @@ internal static class AdminAccess
                 || (!host && current.PeerOf.Invoke(authority, arguments) == null))
                 return false;
 
-            return current.IsAdministrator(current.RightsOf.Invoke(null, new[] { entry }));
+            return current.IsAdministrator(current.RightsOf.Invoke(null, new[] { entry })) ||
+                (campFaction is int owner && RetiredSettlement.OwnsCamp(owner, 0, player));
         }
         catch (Exception)
         {
@@ -106,6 +115,7 @@ internal static class AdminAccess
         internal readonly PropertyInfo RowConnected;
         internal readonly PropertyInfo RowSpectator;
         internal readonly PropertyInfo RowRights;
+        internal readonly PropertyInfo RowColony;
         internal readonly FieldInfo Authority;
         internal readonly PropertyInfo Lobby;
         internal readonly FieldInfo LobbyStage;
@@ -145,6 +155,7 @@ internal static class AdminAccess
             RowConnected = Property(row, "Connected");
             RowSpectator = Property(row, "Spectator");
             RowRights = Property(row, "Rights");
+            RowColony = Property(row, "Colony");
             Authority = Field(Ct("Bridge"), "Host");
             Lobby = Property(runtime, "Lobby");
             LobbyStage = Field(lobby, "Stage");

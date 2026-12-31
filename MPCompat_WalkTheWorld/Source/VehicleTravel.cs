@@ -18,7 +18,8 @@ internal sealed class VehicleTravel
     private static readonly Bindings api = Bind();
     internal static bool Available => api != null;
     internal static bool Is(Pawn pawn) => vehicleType?.IsInstanceOfType(pawn) == true;
-    internal static bool Allowed(int count, TravelIntent intent) => count == 1 && intent == TravelIntent.Walk;
+    internal static bool Allowed(int count, TravelIntent intent) =>
+        count == 1 && (intent == TravelIntent.Walk || SiteTravel.IsSite(intent));
 
     private sealed class Bindings
     {
@@ -143,6 +144,17 @@ internal sealed class VehicleTravel
     }
 
     internal bool StillTogether() => Ready(vehicle) && SameSeats();
+
+    // Let VF's native caravan entry patches place the vehicle on an objective map.
+    internal Caravan ExitForSite(PlanetTile tile, Faction faction) =>
+        (Caravan)api.exit.Invoke(null, new object[] { new[] { vehicle }, faction, tile, tile, PlanetTile.Invalid, false });
+
+    internal bool InCaravan(Caravan caravan) => api.caravan.IsInstanceOfType(caravan) &&
+        caravan.pawns.Count == 1 && caravan.pawns[0] == vehicle && !vehicle.Spawned && SameSeats();
+
+    internal bool ArrivedAtSite(Map map, Faction faction) => vehicle.Spawned && vehicle.Map == map &&
+        vehicle.Faction == faction && crew.All(p => p.Faction == faction && !p.Dead &&
+            (p.Spawned ? p.Map == map : api.owner.Invoke(null, new object[] { p }) == vehicle));
 
     internal bool Passable(PlanetTile from, PlanetTile to)
     {

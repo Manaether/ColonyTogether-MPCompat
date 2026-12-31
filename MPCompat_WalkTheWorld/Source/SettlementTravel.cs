@@ -8,10 +8,10 @@ using Verse;
 
 namespace MPCompat_WalkTheWorld;
 
-internal enum TravelIntent { Walk, Trade, Attack, AttackFriendly, VisitAlly }
+internal enum TravelIntent { Walk, Trade, Attack, AttackFriendly, VisitAlly, VisitSite, AttackSite, EnterSite }
 
 internal readonly record struct VisitOffer(int SettlementId, int FactionId, string Label,
-    string FactionName, bool Hostile, bool Trade, bool Attack, bool PlayerVisit = false);
+    string FactionName, bool Hostile, bool Trade, bool Attack, bool PlayerVisit = false, TravelIntent? SiteAction = null);
 
 internal static class SettlementTravel
 {
@@ -63,7 +63,7 @@ internal static class SettlementTravel
             return new VisitOffer(home.ID, home.Faction.loadID, home.Label, home.Faction.Name,
                 false, false, false, PlayerVisit: true);
         var settlement = Resolve(tileId);
-        if (settlement == null) return null;
+        if (settlement == null) return SiteTravel.Offer(tileId);
         var offer = Describe(settlement, pawns);
         // The host permits retreat from NPC maps, but no direct settlement-to-settlement hop.
         return pawns[0].Map.ParentFaction?.def?.isPlayer == false
@@ -72,6 +72,8 @@ internal static class SettlementTravel
 
     internal static int Check(VisitOffer visit, TravelIntent intent, int settlementId, int factionId)
     {
+        if (visit.SiteAction is TravelIntent action)
+            return action == intent && visit.SettlementId == settlementId && visit.FactionId == factionId ? 0 : -24;
         if (settlementId < 0 || factionId < 0 || settlementId != visit.SettlementId || factionId != visit.FactionId)
             return -9;
         if (visit.PlayerVisit) return intent == TravelIntent.VisitAlly ? 0 : -9;

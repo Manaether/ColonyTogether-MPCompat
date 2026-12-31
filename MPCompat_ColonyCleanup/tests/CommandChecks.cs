@@ -62,7 +62,8 @@ internal static class CommandChecks
     }
     private static bool Send(string __0, int __1, object[] __2)
     {
-        if (__0 != (requests == 0 ? "applied|Remove" : "applied|RemoveRetired") || __1 != 1) throw new Exception("wrong request");
+        string expected = requests switch { 0 => "Remove", 1 => "RemoveRetired", _ => "RemoveCamp" };
+        if (__0 != "applied|" + expected || __1 != 1) throw new Exception("wrong request");
         requests++; payload = __2;
         return false;
     }
@@ -97,6 +98,8 @@ internal static class CommandChecks
         Property(core.GetType("ColonyTogether.OwnershipContext", true), "Rules", nameof(Rules));
         Stub(AccessTools.Method(typeof(AdminAccess), "Authorized"), nameof(Permit));
         Stub(AccessTools.Method(typeof(AdminAccess), "ShowButton"), nameof(Visible));
+        Stub(AccessTools.Method(typeof(AdminAccess), "CanClearCamp"), nameof(Permit));
+        Stub(AccessTools.Method(typeof(AdminAccess), "ShowCamp"), nameof(Visible));
         Property(core.GetType("ColonyTogether.OwnershipContext", true), "Data", nameof(Rules));
         data = Activator.CreateInstance(core.GetType("ColonyTogether.SettlementData", true));
         AccessTools.Field(typeof(WorldObjectsHolder), "worldObjects").SetValue(holder, objects);
@@ -160,6 +163,69 @@ internal static class CommandChecks
         check(Remove() == 1 && removed == 1 && objects.SequenceEqual(new[] { keep }), "only the confirmed marker is destroyed");
         check(Remove() == 2 && removed == 1, "replayed host removal rejected");
         RetiredChecks(core, faction, check);
+        CampChecks(faction, check);
+    }
+
+    private static void CampChecks(Faction owner, Action<bool, string> check)
+    {
+        var camp = Empty<WorldObject>();
+        camp.ID = 300;
+        camp.creationGameTicks = 600;
+        WorldObjectDefOf.AbandonedCamp = camp.def = new WorldObjectDef { defName = "AbandonedCamp" };
+        void Set(string name, object value) => AccessTools.Field(typeof(WorldObject), name).SetValue(camp, value);
+        Set("tile", new PlanetTile(801));
+        Set("factionInt", owner);
+        var timer = new TimeoutComp { parent = camp };
+        Set("comps", new List<WorldObjectComp> { timer });
+        AccessTools.Field(typeof(TimeoutComp), "timeoutEndTick").SetValue(timer, 99000);
+        objects.Add(camp);
+        quests.Clear();
+        bool Offered()
+        {
+            var original = Array.Empty<Gizmo>();
+            var args = new object[] { camp, original };
+            AccessTools.Method(typeof(MarkerCommand), "Append").Invoke(null, args);
+            return !ReferenceEquals(args[1], original);
+        }
+        check(Offered(), "timed vanilla camp marker offers cleanup");
+        var command = Activator.CreateInstance(typeof(MarkerCommand), AccessTools.all, null, new object[] { camp }, null);
+        AccessTools.Method(typeof(MarkerCommand), "Submit").Invoke(command, null);
+        check(requests == 3 && payload is [300, 801, 23, 600] && !camp.Destroyed, "camp submits its own host action");
+        int Clear() => MarkerCommand.RemoveCamp(300, 801, 23, 600);
+        allowed = false;
+        check(!Offered() && Clear() == 0 && !camp.Destroyed, "permission lost after camp click");
+        allowed = true;
+        void Denied(string label) => check(Clear() == 2 && !camp.Destroyed && objects.Contains(camp), label);
+        check(MarkerCommand.Remove(300, 801, 23, 600) == 2, "abandoned settlement action refuses camps");
+        check(MarkerCommand.RemoveCamp(300, 801, 23, 599) == 2, "stale camp confirmation");
+        check(MarkerCommand.RemoveCamp(300, 801, 24, 600) == 2, "claimed faction must match the actual marker");
+        var quest = Empty<Quest>();
+        AccessTools.Field(typeof(Quest), "parts").SetValue(quest, new List<QuestPart> { new Target { Marker = camp } });
+        quests.Add(quest); Denied("active quest indirectly targeting camp"); quests.Clear();
+        var map = Empty<Map>();
+        var parent = Empty<Camp>();
+        AccessTools.Field(typeof(WorldObject), "tile").SetValue(parent, camp.Tile);
+        AccessTools.Field(typeof(Map), "info").SetValue(map, Empty<MapInfo>());
+        map.info.parent = parent;
+        maps.Add(map); Denied("loaded camp map"); maps.Clear();
+        camp.def = new WorldObjectDef { defName = "Camp" };
+        check(!Offered(), "no action on active camps");
+        Denied("active camp protected");
+        camp.def = new WorldObjectDef { defName = "AbandonedLandmark" };
+        Denied("landmark protected");
+        camp.def = WorldObjectDefOf.AbandonedCamp;
+        owner.def.isPlayer = false; Denied("NPC camp protected"); owner.def.isPlayer = true;
+        timer.StopTimeout(); Denied("untimed marker protected");
+        AccessTools.Field(typeof(TimeoutComp), "timeoutEndTick").SetValue(timer, 99000);
+        camp.AllComps.Add(null); Denied("modded components protected"); camp.AllComps.RemoveAt(1);
+        camp.questTags = new() { "Quest5.map" }; Denied("quest camp protected"); camp.questTags.Clear();
+        loading = true; Denied("camp map load in progress"); loading = false;
+        pending = true; Denied("camp pending map parent"); pending = false;
+        var caravan = Empty<Caravan>();
+        AccessTools.Field(typeof(WorldObject), "tile").SetValue(caravan, camp.Tile);
+        objects.Add(caravan); Denied("caravan arrived after confirmation"); objects.Remove(caravan);
+        check(Clear() == 1 && removed == 2 && !objects.Contains(camp), "exact camp removed once");
+        check(Clear() == 2 && removed == 2, "expired or replayed camp action rejected");
     }
 
     private static void RetiredChecks(Assembly core, Faction owner, Action<bool, string> check)

@@ -14,6 +14,7 @@
   <ItemGroup>
     <Reference Include="Assembly-CSharp" HintPath="$(RimWorldDir)\Assembly-CSharp.dll" Private="false"/>
     <Reference Include="UnityStubs" HintPath="$(RimWorldDir)\UnityStubs.dll" Private="false"/>
+    <Reference Include="Waylith" HintPath="$(RimWorldDir)\Waylith.dll" Private="false"/>
     <Reference Include="0Harmony" HintPath="$(HarmonyDll)" Private="false"/>
   </ItemGroup>
 </Project>
