@@ -1,0 +1,40 @@
+using System.Collections;
+using System.Linq;
+using RimWorld;
+using RimworldMultiplayer.Api;
+using Verse;
+using Verse.AI;
+
+namespace MPCompat_VehicleInteriorFramework;
+
+internal static partial class CaravanBridge
+{
+    // VIF refreshes substitute cargo while packing. Enforce CT ownership when the
+    // job picks a source as well as when the host accepts the original selection.
+    private static bool GuardPackingHaul(object __instance, Thing item, bool unloading, ref Job job, ref bool __result)
+    {
+        if (!Bridge.Active) return true;
+        if (Bridge.Host && HaulSourceAllowed(__instance, item, unloading)) return true;
+        job = null;
+        __result = false;
+        return false;
+    }
+
+    private static bool HaulSourceAllowed(object plan, Thing item, bool unloading)
+    {
+        if (item?.MapHeld is not { } source ||
+            api.JobVehicles.GetValue(plan) is not IList vehicles || vehicles.Count == 0 ||
+            vehicles[0] is not Pawn lead || lead.Map is not { } origin || lead.Faction is not { } faction)
+            return false;
+        int colony = Bridge.Colony(faction);
+        if (!Bridge.MapAllowed(origin, faction, colony) ||
+            (source != origin && !vehicles.Cast<Pawn>().Any(vehicle => Bridge.Interior(vehicle) == source)) ||
+            (item.Faction != null && item.Faction != faction) ||
+            (item.SpawnedParentOrMe is Pawn holder && holder.Faction != faction) ||
+            (!unloading && item is not Pawn && item.IsForbidden(faction)))
+            return false;
+        var actors = Multiplayer.Players.Where(player =>
+            player.Connected && !player.IsSpectator && player.Colony == colony).ToArray();
+        return actors.Length > 0 && actors.All(player => api.Controls(player.Slot, item));
+    }
+}

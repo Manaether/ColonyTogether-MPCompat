@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>[AE-MPCompat] - Vehicle Interior Framework</name>
+  <author>Manaether</author>
+  <packageId>mpcompat.vehicleinteriorframework</packageId>
+  <modVersion>0.1.0</modVersion>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <description>Experimental multiplayer support for vehicle interiors. Adds 30 Vanilla Vehicles Expanded floor plans, a confirmed retrofit at home, host caravan packing, colony ownership and Walk the World integration. Use matching builds and VIF settings on the host and all clients. Back up before saving. Live testing pending.</description>
+  <modDependencies>
+    <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName></li>
+    <li><packageId>Rimworld.Multiplayer</packageId><displayName>RimWorld Multiplayer</displayName></li>
+    <li><packageId>SmashPhil.VehicleFramework</packageId><displayName>Vehicle Framework</displayName></li>
+    <li><packageId>Chaotic.RVInterior</packageId><displayName>Vehicle Interior Framework</displayName></li>
+  </modDependencies>
+  <loadAfter>
+    <li>brrainz.harmony</li>
+    <li>Rimworld.Multiplayer</li>
+    <li>SmashPhil.VehicleFramework</li>
+    <li>oskarpotocki.vanillavehiclesexpanded</li>
+    <li>oskarpotocki.vanillavehiclesexpandedupgrades</li>
+    <li>oskarpotocki.vanillavehiclesexpandedtier3</li>
+    <li>Chaotic.RVInterior</li>
+    <li>mpcompat.walktheworld</li>
+    <li>manaether.aetherion.caravanplanning</li>
+  </loadAfter>
+</ModMetaData>
