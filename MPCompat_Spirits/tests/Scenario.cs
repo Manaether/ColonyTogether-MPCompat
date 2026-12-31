@@ -40,11 +40,31 @@ static class Scenario
     }
     static World world;
     static WorldPawns pawns;
-    static Map home;
+    static Map home, otherHome;
+    static Faction other;
     static bool hasEntry=true;
+    static float light;
+    static int lightChecks, entryChecks;
+    static int deathLoopTick;
+    static Faction deathLoopFaction;
+    static void ObserveDeathLoop()
+    {
+        deathLoopTick=Find.TickManager.TicksGame;
+        deathLoopFaction=acting;
+    }
+    static bool SunGlow(Map __0,ref float __result)
+    {
+        lightChecks++;
+        if(__0==null || (__0==home ? acting!=owner || Find.TickManager.TicksGame!=41000 :
+            __0!=otherHome || acting!=other || Find.TickManager.TicksGame!=50000))
+            throw new Exception("Spirit Moon checked the wrong map clock or faction");
+        __result=__0==home ? light : 0.1f;
+        return false;
+    }
     static bool FindCell(Map __0,ref IntVec3 __1,ref bool __result)
     {
-        __result=hasEntry && __0==home && acting==owner;
+        entryChecks++;
+        __result=hasEntry && ((__0==home && acting==owner) || (__0==otherHome && acting==other));
         __1=new IntVec3(1,0,1);
         return false;
     }
@@ -58,15 +78,16 @@ static class Scenario
     static bool Session(ref bool __result) { __result=session;return false; }
     static bool Host(ref bool __result) { __result=hosting;return false; }
     static bool GetWorld(ref World __result) { __result=world;return false; }
+    static bool SoloHome(ref Map __result) { __result=null;return false; }
     static bool Maps(ref List<Map> __result) { __result=new List<Map>();return false; }
     static bool GetPawns(ref WorldPawns __result) { __result=pawns;return false; }
     static bool DataRoot(ref string __result) { __result=root;return false; }
     static bool GetPlayer(ref Faction __result) { __result=acting;return false; }
     static bool Resolve(Faction __0,ref int __1,ref Map __2,ref bool __result)
     {
-        __result=active && __0==owner;
+        __result=active && (__0==owner || (other!=null && __0==other));
         __1=__result ? site : 0;
-        __2=__result ? home : null;
+        __2=__result ? (__0==owner ? home : otherHome) : null;
         return false;
     }
     sealed class Scope : IDisposable { public void Dispose()=>acting=null; }
@@ -113,19 +134,34 @@ static class Scenario
         world.info.persistentRandomValue=request.World;
         pawns=new WorldPawns();
         owner=new Faction{def=new FactionDef {isPlayer=true},loadID=k.FactionId};
-        home=Blank<Map>();
-        home.info=new MapInfo{Size=new IntVec3(80,1,80)};
+        Map WithClock(int tick)
+        {
+            var map=Blank<Map>();
+            map.info=new MapInfo{Size=new IntVec3(80,1,80)};
+            var clock=(MapComponent)RuntimeHelpers.GetUninitializedObject(core.GetType("ColonyTogether.MapClock",true));
+            Set(clock,"On",true);
+            Set(clock,"Ticks",tick);
+            Set(clock,"map",map);
+            map.components=new List<MapComponent>{clock};
+            return map;
+        }
+        home=WithClock(41000);
+        otherHome=WithClock(50000);
 
         void Stub(MethodBase m,string name) => h.Patch(m,prefix:new HarmonyMethod(typeof(Scenario),name));
         Stub(AccessTools.PropertyGetter(typeof(GenFilePaths),"SaveDataFolderPath"),nameof(DataRoot));
         Stub(AccessTools.PropertyGetter(typeof(Find),"World"),nameof(GetWorld));
         Stub(AccessTools.PropertyGetter(typeof(Find),"Maps"),nameof(Maps));
         Stub(AccessTools.PropertyGetter(typeof(Find),"WorldPawns"),nameof(GetPawns));
+        Stub(AccessTools.PropertyGetter(typeof(Find),"AnyPlayerHomeMap"),nameof(SoloHome));
         Stub(AccessTools.PropertyGetter(typeof(Multiplayer),"InSession"),nameof(Session));
         Stub(AccessTools.PropertyGetter(typeof(Multiplayer),"IsHost"),nameof(Host));
+        Stub(AccessTools.PropertyGetter(core.GetType("ColonyTogether.ColonyClocks",true),"Host"),nameof(Host));
         Stub(AccessTools.Method(typeof(Multiplayer),"ColonyScope"),nameof(Enter));
         Stub(AccessTools.PropertyGetter(typeof(Faction),"OfPlayerSilentFail"),nameof(GetPlayer));
         Stub(AccessTools.Method(typeof(ColonyHomes),"TryResolve"),nameof(Resolve));
+        Stub(AccessTools.Method(typeof(Bridge),"NativeCorpse"),nameof(ObserveDeathLoop));
+        Stub(AccessTools.Method(typeof(GenCelestial),"CurCelestialSunGlow",new[]{typeof(Map)}),nameof(SunGlow));
         Stub(AccessTools.Method(typeof(ResurrectionUtility),"TryResurrect"),nameof(Raise));
         Stub(AccessTools.PropertyGetter(typeof(Prefs),"LogVerbose"),nameof(No));
         foreach(var name in new[]{"Message","Warning","Error"})
@@ -216,10 +252,99 @@ static class Scenario
         component.GameComponentTick();
         check(!observed.Dead && queue.Contains(observed) && !pending.Contains(observed),
             "new death notification reaches the next host tick without a historical request");
-        active=false;
+        light=0.9f;
+        Set(component,"tickCounterEvent",1800000);
         counter.SetValue(component,1800000);
+        lightChecks=entryChecks=0;
         component.GameComponentTick();
-        check(queue.Count==3 && (int)counter.GetValue(component)==0,"a return roll with no active home cannot spawn into a different colony");
+        check(queue.Count==3 && (int)counter.GetValue(component)==1800001 && (int)interval.GetValue(component)==1800000,
+            "daylight leaves the original interval overdue instead of rerolling another 30 to 60 days");
+        check(lightChecks>0 && entryChecks==0 && acting==null,"daylight checks the sky before searching for an entry cell");
+        MoonEffects.Install(red,h);
+        var storedIds=queue.Select(t=>t.thingIDNumber).Order().ToArray();
+        string moonSave=Path.Combine(root,"overdue.xml");
+        Scribe.saver.InitSaving(moonSave,"root");
+        Scribe_Deep.Look(ref component,"spirits",game);
+        Scribe.saver.FinalizeSaving();
+        component=null;
+        Scribe.loader.InitLoading(moonSave);
+        Scribe_Deep.Look(ref component,"spirits",game);
+        Scribe.loader.FinalizeLoading();
+        queue=(ThingOwner)AccessTools.Field(type,"innerContainer").GetValue(component);
+        pending=(List<Pawn>)AccessTools.Field(type,"listOfPawnsThatDied").GetValue(component);
+        check((int)counter.GetValue(component)==1800001 && (int)interval.GetValue(component)==1800000 &&
+              storedIds.SequenceEqual(queue.Select(t=>t.thingIDNumber).Order()),
+              "the native Spirits save restores the overdue counter and every queued identity");
+        // StoredPawn intentionally scribes only identity. Supply the fixture's live fields again.
+        foreach(Pawn restored in queue)
+        {
+            Set(restored,"factionInt",owner);
+            restored.health=Blank<Pawn_HealthTracker>();
+            Set(restored.health,"healthState",PawnHealthState.Mobile);
+            restored.ForceSetStateToUnspawned();
+        }
+        int checks=lightChecks;
+        for(int i=1;i<250;i++) component.GameComponentTick();
+        check(lightChecks==checks,"a waiting return does not search for a colony every game tick");
+        active=false;
+        component.GameComponentTick();
+        check(queue.Count==3 && (int)counter.GetValue(component)==1800251 && lightChecks==checks,
+            "a missing or retired colony keeps the return due and cannot redirect it");
+        active=true;
+        light=0.4f;
+        hasEntry=false;
+        void Retry() { for(int i=0;i<250;i++) component.GameComponentTick(); }
+        Retry();
+        check(entryChecks>0 && queue.Count==3 && (int)counter.GetValue(component)==1800501 &&
+              acting==null && Find.TickManager.TicksGame==3000,"a blocked night keeps the return due and restores both scopes");
+        hasEntry=true;
+        hosting=false;
+        component.GameComponentTick();
+        check((int)counter.GetValue(component)==1800501 && MoonEffects.Spawns==0,"a guest cannot advance an overdue return");
+        hosting=true;
+        Set(component,"tickCounterEvent",59750);
+        Retry();
+        check((int)counter.GetValue(component)==1800751 && MoonEffects.Spawns==0,"the native one-day event cooldown keeps a return pending");
+        for(int i=1;i<250;i++) component.GameComponentTick();
+        pending.Add(old);
+        Set(component,"deadPawnsTickCounter",100);
+        component.GameComponentTick();
+        check(deathLoopTick==3000 && deathLoopFaction==null,
+            "a same-tick death check runs outside the returning spirit's map clock and faction");
+        pending.Remove(old);
+        check(MoonEffects.Spawns==1 && MoonEffects.Destination==home && MoonEffects.Cell==new IntVec3(1,0,1) &&
+              MoonEffects.Returned.Faction==owner && queue.Count==2 && !queue.Contains(MoonEffects.Returned),
+            "first available night at the original 0.4 boundary returns exactly one waiting spirit");
+        check(MoonEffects.IncidentTarget==home && MoonEffects.MoonTick==41000 && MoonEffects.SpawnTick==41000 &&
+              (int)counter.GetValue(component)==0 &&
+              (int)interval.GetValue(component) is >=1800000 and <=3600000 && acting==null &&
+              Find.TickManager.TicksGame==3000,"native moon and next interval resume after the return");
+        other=new Faction{def=owner.def,loadID=k.FactionId+9};
+        var neighbour=Make(k with { PawnId=k.PawnId+5 },other);
+        pending.Add(neighbour);
+        journal.Observe(neighbour);
+        journal.Pump(queue,pending);
+        check(queue.Contains(neighbour),"the second colony has its own waiting spirit");
+        light=0.9f;
+        Set(component,"tickCounterEvent",1800000);
+        counter.SetValue(component,interval.GetValue(component));
+        component.GameComponentTick();
+        check(MoonEffects.Spawns==2 && MoonEffects.Returned==neighbour && MoonEffects.Destination==otherHome &&
+              MoonEffects.MoonTick==50000 && MoonEffects.SpawnTick==50000 &&
+              MoonEffects.IncidentTarget==otherHome && queue.Count==2 && acting==null && Find.TickManager.TicksGame==3000,
+            "night in the second colony allows only its own return while the first colony is in daylight");
+        Retry();
+        check(MoonEffects.Spawns==2 && (int)counter.GetValue(component)==250,"a successful moon cannot immediately release another spirit");
+        session=false;
+        counter.SetValue(component,interval.GetValue(component));
+        component.GameComponentTick();
+        check((int)counter.GetValue(component)==0 && queue.Count==2 && MoonEffects.Spawns==2,
+            "solo with no home still uses the original rollover rather than the multiplayer wait");
+        session=true;
+        queue.Clear();
+        counter.SetValue(component,interval.GetValue(component));
+        component.GameComponentTick();
+        check((int)counter.GetValue(component)==0 && MoonEffects.Spawns==2,"an empty cycle rolls the native interval without banking a return");
         session=false;
         component.GameComponentTick();
         check((int)counter.GetValue(component)==1,"solo leaves the original component running");
