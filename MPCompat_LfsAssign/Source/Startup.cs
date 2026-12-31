@@ -17,6 +17,7 @@ namespace MPCompat_LfsAssign
         private static MethodInfo policyGetter;
         private static readonly Dictionary<Type, string> keys = new();
         [ThreadStatic] private static Panel panel;
+        [ThreadStatic] private static Dictionary<Type, DisplayPolicyCache> cachedLists;
 
         static Startup()
         {
@@ -99,13 +100,30 @@ namespace MPCompat_LfsAssign
 
         private static IReadOnlyList<Policy> Display(IReadOnlyList<Policy> source, object kind)
         {
-            if (source == null || kind == null || !keys.TryGetValue(kind.GetType(), out string key) ||
-                !PolicyBridge.IsFilteringActive) return source;
+            if (source == null || kind == null || !keys.TryGetValue(kind.GetType(), out string key))
+                return source;
+            if (!PolicyBridge.IsFilteringActive)
+            {
+                cachedLists?.Clear();
+                return source;
+            }
             int colony = PolicyBridge.Acting;
+            Policy currentDefault = PolicyBridge.CurrentDefault(key);
+            if (PolicyBridge.TryGetDisplayState(out var state))
+            {
+                cachedLists ??= new Dictionary<Type, DisplayPolicyCache>();
+                Type type = kind.GetType();
+                if (cachedLists.TryGetValue(type, out var saved) && saved.Matches(source, colony, currentDefault, state))
+                    return saved.Rows;
+                var filtered = PolicyBridge.FilterDisplay(source, key, colony, currentDefault);
+                cachedLists[type] = new DisplayPolicyCache(source, key, colony, currentDefault, state, filtered);
+                return filtered;
+            }
+            cachedLists?.Clear();
             if (panel != null && panel.Lists.TryGetValue(kind, out var cached) &&
                 ReferenceEquals(cached.Source, source) && cached.Count == source.Count && cached.Colony == colony)
                 return cached.Rows;
-            var rows = PolicyBridge.FilterPolicies(source, key);
+            var rows = PolicyBridge.FilterDisplay(source, key, colony, currentDefault);
             if (panel != null) panel.Lists[kind] = (source, source.Count, colony, rows);
             return rows;
         }

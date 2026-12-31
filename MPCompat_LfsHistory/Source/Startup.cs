@@ -139,6 +139,7 @@ namespace MPCompat_LfsHistory
                 }
             }
 
+            installed += GraphViews.Install(harmony, graphPageType);
             installed += PatchOwnFreeColonists(harmony, workPageType, workRecordType, historyTabType, statisticsPageType);
             installed += PatchCombat(harmony, combatRecordType, combatPageType, threatType);
 

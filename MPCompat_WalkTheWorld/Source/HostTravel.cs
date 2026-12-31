@@ -178,22 +178,29 @@ internal static class HostTravel
             Faction faction = pawns[0].Faction;
             using var scope = Multiplayer.ColonyScope(faction);
             if (Faction.OfPlayer != faction) return -2;
-            if (HasPassengerOrHaul(pawns)) return -15;
+            bool driving = pawns.Any(VehicleTravel.Is);
+            if (driving && !VehicleTravel.Allowed(pawns.Length, intent)) return -21;
+            if (!driving && HasPassengerOrHaul(pawns)) return -15;
             if (!OriginAllowed(origin, faction, rules, group, intent)) return -13;
             if (!Route.TryTarget(origin, pawns, out int expected) || expected != targetTileId) return -3;
-            var party = MountedParty.Capture(pawns, origin);
-            if (party == null) return -17;
-            if (party.Members.Length != pawns.Length &&
-                (!CanMove(slot, party.Members, rules, out int expandedGroup) || expandedGroup != group)) return -2;
-            if (party.Members.Length != pawns.Length && HasPassengerOrHaul(party.Members)) return -15;
             PlanetTile tile = expected;
+            var vehicle = driving ? VehicleTravel.Capture(pawns[0]) : null;
+            var party = driving ? null : MountedParty.Capture(pawns, origin);
+            if (driving && vehicle == null) return -22;
+            if (!driving && party == null) return -17;
+            var members = vehicle?.Members ?? party.Members;
+            if (members.Length != pawns.Length &&
+                (!CanMove(slot, members, rules, out int expandedGroup) || expandedGroup != group)) return -2;
+            if (driving && !vehicle.Passable(origin.Tile, tile)) return -22;
+            if (!driving && members.Length != pawns.Length && HasPassengerOrHaul(members)) return -15;
             int Recheck()
             {
-                if (!ReferenceEquals(rules, Rules()) || !CanMove(slot, party.Members, rules, out int currentGroup) ||
+                if (!ReferenceEquals(rules, Rules()) || !CanMove(slot, members, rules, out int currentGroup) ||
                     currentGroup != group || faction != pawns[0].Faction || Faction.OfPlayer != faction) return -2;
-                if (HasPassengerOrHaul(party.Members)) return -15;
+                if (!driving && HasPassengerOrHaul(members)) return -15;
                 if (!OriginAllowed(origin, faction, rules, group, intent)) return -13;
                 if (!Route.TryTarget(origin, pawns, out int current) || current != targetTileId) return -3;
+                if (driving) return vehicle.StillTogether() && vehicle.Passable(origin.Tile, tile) ? 0 : -22;
                 return party.StillTogether(origin) ? 0 : -17;
             }
             if (intent is not (TravelIntent.Walk or TravelIntent.VisitAlly))
@@ -215,7 +222,12 @@ internal static class HostTravel
             if (denied != 0) return denied;
             if (!ResolveTarget(out Map checkedMap) || target != checkedMap) return visit ? -14 : -4;
             if (ArrivalGate.Blocked(target)) return -18;
-            if (ArrivalGate.Delayed(target, visit ? origin.Parent : target.Parent, visit)) return -19;
+            if (ArrivalGate.Delayed(target, visit || driving ? origin.Parent : target.Parent, visit || driving)) return -19;
+            if (driving)
+            {
+                failure = -7;
+                return vehicle.Transfer(origin, target, faction);
+            }
             var cells = Arrivals(origin, target, party.Members);
             if (cells == null) return -6;
 

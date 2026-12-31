@@ -16,8 +16,47 @@ internal static class Route
         if (cell.x < 0 || cell.z < 0 || cell.x >= size.x || cell.z >= size.z ||
             (cell.x != 0 && cell.z != 0 && cell.x != size.x - 1 && cell.z != size.z - 1))
             return Direction8Way.Invalid;
+        return Heading(cell, size);
+    }
+
+    internal const int VehicleEdgeWidth = 3;
+    internal static bool TouchesStrip(CellRect body, IntVec3 size) =>
+        body.minX >= 0 && body.minZ >= 0 && body.maxX < size.x && body.maxZ < size.z &&
+        (body.minX < VehicleEdgeWidth || body.minZ < VehicleEdgeWidth ||
+         body.maxX >= size.x - VehicleEdgeWidth || body.maxZ >= size.z - VehicleEdgeWidth);
+
+    internal static Direction8Way Departure(Pawn pawn, Map map)
+    {
+        if (!VehicleTravel.Is(pawn)) return Edge(pawn.Position, map.Size);
+        if (!VehicleTravel.Available || !TouchesStrip(VehicleTravel.Rect(pawn, pawn.Position, pawn.Rotation), map.Size))
+            return Direction8Way.Invalid;
+        return Heading(pawn.Position, map.Size);
+    }
+
+    private static Direction8Way Heading(IntVec3 cell, IntVec3 size)
+    {
         double angle = Math.Atan2(cell.x - size.x / 2, cell.z - size.z / 2);
         return (Direction8Way)((int)Math.Floor(angle * 4 / Math.PI + 8.5) % 8);
+    }
+
+    // Keep the arrival on the opposite edge even when a small camp leads to a large home map.
+    internal static IntVec3 Arrival(IntVec3 pos, IntVec3 from, IntVec3 to, out Rot4 inward)
+    {
+        int x = (int)Math.Round((from.x - 1 - pos.x) * (to.x - 1d) / Math.Max(1, from.x - 1));
+        int z = (int)Math.Round((from.z - 1 - pos.z) * (to.z - 1d) / Math.Max(1, from.z - 1));
+        if (Math.Min(pos.x, from.x - 1 - pos.x) < Math.Min(pos.z, from.z - 1 - pos.z))
+        {
+            bool west = pos.x < from.x / 2;
+            inward = west ? Rot4.West : Rot4.East;
+            x = west ? to.x - 1 : 0;
+        }
+        else
+        {
+            bool south = pos.z < from.z / 2;
+            inward = south ? Rot4.South : Rot4.North;
+            z = south ? to.z - 1 : 0;
+        }
+        return new IntVec3(x, 0, z);
     }
 
     // Hexes have fewer neighbours than compass directions. Match the requested
@@ -39,11 +78,16 @@ internal static class Route
         {
             var pawn = pawns[i];
             if (pawn == null || !pawn.Spawned || pawn.Map != origin || pawn.Dead || pawn.Downed ||
-                !pawn.Drafted || !pawn.IsColonistPlayerControlled || pawn.Faction != pawns[0].Faction ||
+                pawn.Faction != pawns[0].Faction ||
                 pawn.carryTracker?.CarriedThing is Pawn) return false;
+            if (VehicleTravel.Is(pawn))
+            {
+                if (pawns.Length != 1 || !VehicleTravel.Driving(pawn)) return false;
+            }
+            else if (!pawn.Drafted || !pawn.IsColonistPlayerControlled) return false;
             for (int j = 0; j < i; j++)
                 if (pawn.thingIDNumber == pawns[j].thingIDNumber) return false;
-            var direction = Edge(pawn.Position, origin.Size);
+            var direction = Departure(pawn, origin);
             if (direction == Direction8Way.Invalid || (i != 0 && direction != heading)) return false;
             heading = direction;
         }

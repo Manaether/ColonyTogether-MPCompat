@@ -1,6 +1,6 @@
 # [AE-MPCompat] - RimWorld Multiplayer - Colony Cleanup
 
-Version 1.0.0 · `mpcompat.colonycleanup` · experimental for RimWorld 1.7 and RimWorld Multiplayer (ColonyTogether) 0.64.
+Version 1.1.0 · `mpcompat.colonycleanup` · experimental for RimWorld 1.7 and RimWorld Multiplayer (ColonyTogether) 0.64.
 
 Enable the same package on the server and every client after Harmony and RimWorld Multiplayer. If installed, put LFS Factions and its compatibility module before this one. The included v11 facade talks to CT host API 12. The patch checks the CT assembly identifier recorded in [compat.json](compat.json) and disables itself on an unreviewed build.
 
@@ -8,18 +8,20 @@ Enable the same package on the server and every client after Harmony and RimWorl
 
 ColonyTogether's retirement flag controls visibility. A colony whose players disconnect temporarily stays visible. Retired entries disappear from CT diplomacy and the vanilla and LFS faction lists. A faction that still has an active colony stays listed. The host rejects stale diplomatic orders involving retired colonies.
 
-The module keeps faction records, history and existing relationships intact. A regular settlement belonging to a retired colony can still appear on the world map.
+The module keeps faction records, history and existing relationships intact. ColonyTogether’s `colony` command lists active colonies. A retired colony can still have a settlement on the world map. Repeating `removecolony` cannot clear it.
 
 ## Reuse a tile
 
 1. Back up the server save. Test this first on a disposable copy.
-2. As a connected, non-spectating host, full Admin or Super Admin, select an **abandoned settlement** on the world map. Move caravans off the tile before clearing it.
-3. Choose **Clear abandoned site** and check the tile number. Select **Remove marker** to confirm. The action is irreversible in play. Restore the backup to undo it.
+2. As a connected, non-spectating host, full Admin or Super Admin, select the site on the world map. Move caravans off the tile first.
+3. Choose **Clear retired settlement** for a former colony’s regular settlement, or **Clear abandoned site** for an abandoned player marker. Check the tile and, for a retired settlement, the name. Select **Remove marker** to confirm. Restore the backup to undo it.
 4. Wait for the host response and the marker to disappear. Send a caravan to the tile and settle normally. The new map starts fresh. RimWorld and CT settlement limits, terrain rules and other placement checks still apply.
 
-The host checks the sender's current rights and rechecks the marker ID, tile, faction and creation tick. Only a vanilla abandoned player settlement on the root surface qualifies. The host refuses a loaded map, another world object on the tile, an active or pending CT site, quest tags, live quest look or selection targets, or unexpected marker components. A failed verification blocks the operation. Ordinary settlements, abandoned camps and NPC ruins are ineligible.
+The host checks the sender’s current rights and rechecks the ID, tile, faction and creation tick. Both actions require a vanilla player site on the root surface. A loaded map, another world object on the tile, an active colony on that tile or a live quest targeting it blocks removal. Abandoned markers must have no quest tags or components.
 
-Only the confirmed marker is destroyed. CT distributes world object changes through its usual updates. No background cleanup runs. Disabling the mod restores normal diplomacy visibility and does not recreate cleared markers.
+For a regular settlement, the host requires a single matching retired, founded colony with no registered map, no pending move and no other settlement in the faction. It checks the colony name and any retained location. A missing historical tile is normal after retirement. Maps currently loading, residents, trader stock, active trade requests, active Simple Warrants and unrecognized components block cleanup. The only allowed quest tags are exact `QuestN.map` references to historical quests that have ended and finished cleanup. Missing or ambiguous quest records block removal.
+
+The host detaches only the confirmed empty settlement through the world object holder. It leaves the faction and its history in place. There is no background cleanup. CT distributes world object changes through its usual updates. Disabling the mod restores normal diplomacy visibility and does not recreate cleared sites.
 
 ## Verification
 
@@ -34,6 +36,6 @@ foreach ($mode in 'startup','markers','admin','diplomacy','commands') {
 }
 ```
 
-Offline checks use the installed assemblies with a simulated mod pack, lobby, world objects and requests. The startup check exercises CT registration. The command checks intercept destruction.
+Offline checks use the installed assemblies with a simulated mod pack, lobby, world objects and requests. The startup check exercises CT registration. The command checks intercept destruction and detachment. They simulate the Simple Warrants request flag and check the installed component interface when available.
 
-Live verification is pending. On a disposable world, compare host and guest diplomacy with a retired and a disconnected colony. Check spectator and player access, cancel a removal, revoke rights during confirmation, and move a caravan onto the tile before confirming. Then clear an eligible marker as a remote admin, reconnect, reload the save and verify that the marker stays gone and normal settlement works.
+Live verification is pending. On a disposable world, compare host and guest diplomacy with a retired and a disconnected colony. Check spectator and player access, cancel a removal, revoke rights during confirmation, and move a caravan onto the tile before confirming. Test both site types as a remote admin. Confirm that a disconnected active colony has no removal button. Check guest updates, reconnect, reload the save and verify that the selected site stays gone, other settlements remain intact and normal settlement works.

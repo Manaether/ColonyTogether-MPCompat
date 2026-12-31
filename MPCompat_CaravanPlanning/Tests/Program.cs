@@ -23,6 +23,8 @@ if (args.Contains("--ct"))
     Check(ct.GetType("ColonyTogether.SessionRuntime") != null && api.GetType("RimworldMultiplayer.Api.Multiplayer") != null,
         "ColonyTogether and API v12 assemblies loaded for the offline probe");
 }
+if (args.Contains("--seats")) SeatProbe.Run(Check);
+
 var h=new Harmony("isolated.caravan");
 void Patch(MethodBase m,string stub)=>h.Patch(m,prefix:new HarmonyMethod(typeof(Fake),stub));
 Patch(AccessTools.PropertyGetter(typeof(Thing),"MarketValue"),nameof(Fake.Value));
@@ -70,6 +72,17 @@ Check(Fake.Paths==3,"fresh path next GUI pass");
 Fake.Fail=true;
 Check(!Search(10).Found && !Search(10).Found && Fake.Paths==5,"unreachable paths are never reused");
 var regular=rows[0].AnyThing;regular.stackCount=500;
+var widget=(TransferableOneWayWidget)RuntimeHelpers.GetUninitializedObject(typeof(TransferableOneWayWidget));
+object[] rowScope={widget,rows[0],null};
+Call("StartRow",rowScope);
+Check(rows[0].MaxCount==500,"caravan row starts with live stock");
+regular.stackCount=499;
+Check(rows[0].MaxCount==500 && rows[1].MaxCount==rows[1].AnyThing.stackCount,"only the displayed row reuses its stack total");
+Call("SaveMass",widget,regular,3.25f);
+object[] massArgs={widget,regular,0f};
+Check(Call("ReadMass",massArgs) is false && (float)massArgs[2]==3.25f,"item mass reused by the same widget");
+Call("EndRow",rowScope[2]);
+Check(rows[0].MaxCount==499 && Call("ReadMass",massArgs) is true,"row exit clears count and mass before validation");
 Check(Call("BedUnits",regular) is 0,"large non-bed stack skips all unit iterations");
 var bed=(Building_Bed)RuntimeHelpers.GetUninitializedObject(typeof(Building_Bed));
 bed.def=new ThingDef {building=new BuildingProperties {bed_caravansCanUse=true}};
@@ -91,6 +104,9 @@ Check(Call("SlowReport",150L,111L,2L,14L,4L,12L) is string report &&
 foreach(var method in new[]{AccessTools.Method(typeof(Dialog_FormCaravan),"Notify_TransferablesChanged"),
     AccessTools.Method(typeof(TransferableOneWayWidget),"CacheTransferables")})
     Check(Harmony.GetPatchInfo(method)?.Owners.Contains("probe.caravan")==true,"timed "+method.Name);
+InventoryChecks.Run(Check);
+StockChecks.Run(Check,args.Contains("--ct"));
+TradeChecks.Run(Check);
 Console.WriteLine($"PASS {checks} offline checks");
 
 static class Fake

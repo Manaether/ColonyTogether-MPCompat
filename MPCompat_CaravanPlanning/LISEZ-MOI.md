@@ -1,8 +1,16 @@
-# Préparation des caravanes 0.1.0
+# Préparation des caravanes 0.2.0
 
 Module expérimental pour RimWorld 1.7.5041 et Harmony. Il agit sur les fenêtres de formation et de reformation des caravanes. Il ne crée aucune donnée de sauvegarde et n’envoie aucune commande multijoueur. La validation en partie multijoueur reste à faire.
 
 ## Fonctionnement
+
+- À l’ouverture et à la réinitialisation, le module regroupe les piles par définition avant comparaison. Lors du changement de quantité, il limite les recherches aux provisions, lits et mécanoïdes concernés. Chaque ligne réutilise la masse et la quantité pendant son affichage.
+- Le commerce standard et Trade UI Revised peuvent réutiliser les totaux des grandes piles pendant le dessin de chaque ligne. Les deux fenêtres de commerce de la version testée de ColonyTogether 0.64 réutilisent les listes d’objets possibles. Les inventaires des colons et les droits restent vérifiés à chaque passage. Le serveur garde la validation des échanges.
+- Pour tester, modifiez les quantités de plusieurs piles puis annulez. Déplacez une pile, rouvrez la fenêtre et contrôlez les quantités et le prix. Recommencez avec un autre joueur.
+
+Avec Vehicle Framework et ColonyTogether, le module rattache les affectations de sièges aux nouveaux objets que crée la synchronisation du véhicule. Il vérifie le véhicule, l’identifiant du siège et le rôle. Il ne fait monter personne et ne modifie aucun droit de contrôle.
+
+Pour le tester, ouvrez la fenêtre de formation en tant qu’invité avec un conducteur déjà à bord du Mule. Attendez quelques actualisations. Recommencez en affectant le conducteur dans la fenêtre. Vérifiez que le siège reste occupé après confirmation et réouverture.
 
 - Le tri réutilise la valeur marchande de chaque objet pendant un seul passage dans la fenêtre.
 - Les estimations de nourriture et d’arrivée peuvent partager la recherche du même itinéraire à pied. Chacune garde son propre chemin. Les trajets de véhicules restent gérés par Vehicle Framework.

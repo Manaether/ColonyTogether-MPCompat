@@ -8,7 +8,7 @@ Copy this complete folder into RimWorld's `Mods/` directory on the host and all 
 
 ## Fixes
 
-- Filters the Assign picker, tray, Manage Policies list and initial selection. The tray reuses each category within one draw. Undo and duplicate-name checks keep the full database.
+- Filters the Assign picker, tray, Manage Policies list and initial selection. Assign and Manage Policies reuse filtered rows across draws while the game, colony, defaults, policy references, IDs, order, owner settings and template links still match. ColonyTogether's upstream checks and the policy database remain intact. Undo and duplicate-name checks keep the full database.
 - Registers `AssignHelp` locally to avoid synchronizing help-window presentation.
 - Uses `ColonyPolicyVisibility` / `ColonyPolicies` via reflection when available; the original path is retained if the bridge is absent.
 
@@ -16,7 +16,7 @@ With separate colonies enabled, the menus hide retired copies and original templ
 
 ## Verification and limitations
 
-Run the shared probe with `--policies` for the ownership and display checks.
+Run `Tests/Run.ps1` for repeated display reads, same-size edits, colony switching and reconnects. Its benchmark measures the display filter in isolation. Run the shared probe with `--policies` for the ownership and display checks.
 
 The shared offline suite checks all four installed policy getter signatures, private bridge bindings and filter parity with the other LFS policy modules. It does not simulate applying policies over the network. The internal query API is version-sensitive. Test different policy sets on two colonies, assigning/renaming an owned policy, rejecting an unauthorized pawn or policy, and late join/save-reload with matching builds.
 

@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using MPCompat_ColonyCleanup;
@@ -9,7 +10,10 @@ using Verse;
 
 internal static class CommandChecks
 {
-    private static bool allowed, root = true;
+    private static bool allowed, root = true, loading, pending;
+    private static bool Registered(string __1, ref string __result) { __result = "applied|" + __1; return false; }
+    private static bool Loading(ref bool __result) { __result = loading; return false; }
+    private static bool Pending(ref bool __result) { __result = pending; return false; }
     private static int removed, requests;
     private static object[] payload;
     private static object data;
@@ -32,7 +36,23 @@ internal static class CommandChecks
     private static bool Maps(ref List<Map> __result) { __result = maps; return false; }
     private static bool Manager(ref QuestManager __result) { __result = manager; return false; }
     private static bool Quests(ref List<Quest> __result) { __result = quests; return false; }
-    private static bool Ongoing(ref bool __result) { __result = false; return false; }
+    private static bool Historical(Quest __instance, ref bool __result)
+    {
+        __result = (bool)AccessTools.Field(typeof(Quest), "ended").GetValue(__instance);
+        return false;
+    }
+    private static bool HasMap(MapParent __instance, ref bool __result)
+    {
+        __result = maps.Any(map => map.Parent == __instance);
+        return false;
+    }
+    private static int detached;
+    private static bool Detach(WorldObject __0)
+    {
+        if (__0 is not Settlement || !objects.Remove(__0)) throw new Exception("unexpected detachment");
+        detached++;
+        return false;
+    }
     private static bool Destroy(WorldObject __instance)
     {
         if (!objects.Remove(__instance)) throw new Exception("object removed twice");
@@ -42,7 +62,7 @@ internal static class CommandChecks
     }
     private static bool Send(string __0, int __1, object[] __2)
     {
-        if (__0 != "applied|probe" || __1 != 1) throw new Exception("wrong request");
+        if (__0 != (requests == 0 ? "applied|Remove" : "applied|RemoveRetired") || __1 != 1) throw new Exception("wrong request");
         requests++; payload = __2;
         return false;
     }
@@ -60,7 +80,7 @@ internal static class CommandChecks
         var api = typeof(Multiplayer);
         Stub(AccessTools.Method(api, "RegisterLocalMethod", new[] { typeof(Type), typeof(string) }), nameof(Accept));
         Stub(AccessTools.Method(api, "RegisterWindowRule"), nameof(Accept));
-        Stub(AccessTools.Method(api, "RegisterAction", new[] { typeof(Type), typeof(string), typeof(int), typeof(ActionPolicy) }), nameof(Accept));
+        Stub(AccessTools.Method(api, "RegisterAction", new[] { typeof(Type), typeof(string), typeof(int), typeof(ActionPolicy) }), nameof(Registered));
         Stub(AccessTools.Method(api, "RequestAction"), nameof(Send));
         Property(api, "CurrentPlayer", nameof(Sender));
         Property(typeof(PlanetTile), "Layer", nameof(Layer));
@@ -69,14 +89,20 @@ internal static class CommandChecks
         Property(typeof(Find), "Maps", nameof(Maps));
         Property(typeof(Find), "QuestManager", nameof(Manager));
         Property(typeof(QuestManager), "QuestsListForReading", nameof(Quests));
-        Property(typeof(Quest), "Historical", nameof(Ongoing));
+        Property(typeof(Quest), "Historical", nameof(Historical));
         Property(typeof(WorldObject), "Spawned", nameof(Spawned));
         Stub(AccessTools.Method(typeof(WorldObject), "Destroy"), nameof(Destroy));
+        Stub(AccessTools.Method(typeof(WorldObjectsHolder), "Remove", new[] { typeof(WorldObject) }), nameof(Detach));
+        Property(typeof(MapParent), "HasMap", nameof(HasMap));
+        Property(core.GetType("ColonyTogether.OwnershipContext", true), "Rules", nameof(Rules));
         Stub(AccessTools.Method(typeof(AdminAccess), "Authorized"), nameof(Permit));
         Stub(AccessTools.Method(typeof(AdminAccess), "ShowButton"), nameof(Visible));
         Property(core.GetType("ColonyTogether.OwnershipContext", true), "Data", nameof(Rules));
         data = Activator.CreateInstance(core.GetType("ColonyTogether.SettlementData", true));
         AccessTools.Field(typeof(WorldObjectsHolder), "worldObjects").SetValue(holder, objects);
+        var loads = core.GetType("ColonyTogether.MmoMapLoads", true);
+        Stub(AccessTools.Method(loads, "Loading", new[] { typeof(int) }), nameof(Loading));
+        Stub(AccessTools.Method(loads, "OwnsPendingParent"), nameof(Pending));
         MarkerCommand.Install(h, core);
         check(Harmony.GetPatchInfo(AccessTools.Method(typeof(WorldObject), "GetGizmos")).Owners.Contains(h.Id),
             "abandoned settlement inherits patched world gizmos");
@@ -133,5 +159,137 @@ internal static class CommandChecks
         allowed = true;
         check(Remove() == 1 && removed == 1 && objects.SequenceEqual(new[] { keep }), "only the confirmed marker is destroyed");
         check(Remove() == 2 && removed == 1, "replayed host removal rejected");
+        RetiredChecks(core, faction, check);
+    }
+
+    private static void RetiredChecks(Assembly core, Faction owner, Action<bool, string> check)
+    {
+        var site = Empty<Settlement>();
+        site.ID = 205;
+        site.Name = "Old colony";
+        site.namedByPlayer = true;
+        site.previouslyGeneratedInhabitants = new();
+        site.trader = new Settlement_TraderTracker(site);
+        WorldObjectDefOf.Settlement = site.def = new WorldObjectDef { defName = "Settlement", worldObjectClass = typeof(Settlement) };
+        void Set(WorldObject obj, string name, object value) => AccessTools.Field(typeof(WorldObject), name).SetValue(obj, value);
+        Set(site, "tile", new PlanetTile(980));
+        Set(site, "factionInt", owner);
+        Set(site, "comps", new List<WorldObjectComp> { Empty<AbandonComp>(), Empty<FormCaravanComp>(),
+            Empty<TimedDetectionRaids>(), Empty<EnterCooldownComp>(), Empty<TradeRequestComp>() });
+        objects.Add(site);
+        var type = core.GetType("ColonyTogether.SettlementRecord", true);
+        var sites = (System.Collections.IList)AccessTools.Field(data.GetType(), "Sites").GetValue(data);
+        object Record(int id, bool retired)
+        {
+            var entry = Activator.CreateInstance(type);
+            foreach (var (field, value) in new (string, object)[] { ("Id", id), ("MapId", -1), ("FactionId", owner.loadID),
+                ("Name", site.Name), ("Founded", true), ("Retired", retired), ("Tile", -1) })
+                AccessTools.Field(type, field).SetValue(entry, value);
+            sites.Add(entry);
+            return entry;
+        }
+
+        int Clear() => MarkerCommand.RemoveRetired(205, 980, owner.loadID, 0);
+        bool Offered()
+        {
+            var original = Array.Empty<Gizmo>();
+            var args = new object[] { site, original };
+            AccessTools.Method(typeof(MarkerCommand), "Append").Invoke(null, args);
+            return !ReferenceEquals(args[1], original);
+        }
+        void Denied(string label) => check(Clear() == 2 && detached == 0 && removed == 1 && objects.Contains(site), label);
+        check(MarkerCommand.Remove(205, 980, owner.loadID, 0) == 2, "abandoned action cannot remove a settlement");
+        Denied("unknown player faction blocked");
+        var record = Record(7, false);
+        void Change(string field, object value) => AccessTools.Field(type, field).SetValue(record, value);
+        Denied("disconnected active colony blocked");
+        check(!Offered(), "no cleanup button on an active settlement");
+        Change("Retired", true);
+        check(Offered(), "admin sees retired settlement command using guest-visible registry");
+        allowed = false; check(!Offered(), "ordinary player has no retired command"); allowed = true;
+        var cmd = Activator.CreateInstance(typeof(MarkerCommand), AccessTools.all, null, new object[] { site }, null);
+        var submit = AccessTools.Method(typeof(MarkerCommand), "Submit");
+        submit.Invoke(cmd, null); submit.Invoke(cmd, null);
+        check(requests == 2 && payload is [205, 980, 23, 0] && detached == 0, "one retired request and no client mutation");
+        Change("Retired", false); Denied("revived colony protected after confirmation"); Change("Retired", true);
+        Change("Tile", 984); Denied("stale site location"); Change("Tile", -1);
+        Change("Layer", 3); Denied("different recorded planet layer"); Change("Layer", -1);
+        loading = true; Denied("CT map load in progress"); loading = false;
+        pending = true; Denied("CT pending map parent protected"); pending = false;
+        var ambiguous = Record(8, true);
+        Denied("two retired colonies sharing the same faction are ambiguous");
+        sites.Remove(ambiguous);
+        var active = Record(8, false);
+        Denied("another active colony of same faction blocks cleanup");
+        AccessTools.Field(type, "FactionId").SetValue(active, owner.loadID + 10);
+        AccessTools.Field(type, "Tile").SetValue(active, 980);
+        Denied("different colony reserves same tile");
+        sites.Remove(active);
+        Change("Pending", true); Denied("pending settlement blocked"); Change("Pending", false);
+        Change("MapId", 42); Denied("map still registered"); Change("MapId", -1);
+        Change("FactionId", 999); Denied("wrong retired faction"); Change("FactionId", owner.loadID);
+        Change("Name", "Other"); Denied("other settlement of retired faction"); Change("Name", site.Name);
+        owner.def.isPlayer = false; Denied("NPC settlement blocked"); owner.def.isPlayer = true;
+        var sibling = Empty<Settlement>();
+        sibling.ID = 300;
+        Set(sibling, "tile", new PlanetTile(999));
+        Set(sibling, "factionInt", owner);
+        objects.Add(sibling); Denied("another settlement of the same faction is protected"); objects.Remove(sibling);
+        root = false; Denied("non-surface settlement blocked"); root = true;
+        var pawns = (List<Pawn>)AccessTools.Field(typeof(Settlement_TraderTracker), "tmpSavedPawns").GetValue(site.trader);
+        pawns.Add(Empty<Pawn>()); Denied("trader pawn protected"); pawns.Clear();
+        site.creationGameTicks = 1; Denied("stale confirmation blocked"); site.creationGameTicks = 0;
+        var caravan = Empty<Caravan>(); Set(caravan, "tile", site.Tile); objects.Add(caravan);
+        Denied("occupied tile blocked"); objects.Remove(caravan);
+        var map = Empty<Map>();
+        AccessTools.Field(typeof(Map), "info").SetValue(map, Empty<MapInfo>());
+        map.info.parent = site; maps.Add(map); Denied("loaded settlement blocked"); maps.Clear();
+        site.AllComps.Add(null); Denied("unrecognized components blocked"); site.AllComps.RemoveAt(site.AllComps.Count - 1);
+        site.previouslyGeneratedInhabitants.Add(Empty<Pawn>()); Denied("residents protected"); site.previouslyGeneratedInhabitants.Clear();
+        var quest = Empty<Quest>();
+        quest.id = 19;
+        AccessTools.Field(typeof(Quest), "parts").SetValue(quest, new List<QuestPart> { new Target { Marker = site } });
+        quests.Add(quest);
+        Denied("live quest targets protected");
+        AccessTools.Field(typeof(Quest), "parts").SetValue(quest, new List<QuestPart>());
+        site.questTags = new() { "Quest19.map" };
+        Denied("active map tag protected");
+        AccessTools.Field(typeof(Quest), "ended").SetValue(quest, true);
+        Denied("quest awaiting cleanup blocked");
+        AccessTools.Field(typeof(Quest), "cleanedUp").SetValue(quest, true);
+        site.questTags.Add("Quest20.map"); Denied("unresolved quest blocked");
+        site.questTags[1] = "Quest19.site"; Denied("non-map signal blocked");
+        site.questTags.RemoveAt(1);
+        var sw = Path.Combine(Environment.GetEnvironmentVariable("RW_WS"), "2676828755/1.6/Assemblies/SimpleWarrants.dll");
+        if (File.Exists(sw))
+        {
+            var comp = Assembly.LoadFrom(sw).GetType("SimpleWarrants.WarrantRequestComp", true);
+            check(comp.GetProperty("ActiveRequest")?.PropertyType == typeof(bool) &&
+                comp.IsSubclassOf(typeof(WorldObjectComp)), "installed Simple Warrants component contract");
+        }
+        // Unity initializes the 1.6 component's texture at startup. Model its public property
+        // without invoking that static constructor in an offline process.
+        var module = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("SimpleWarrants"), AssemblyBuilderAccess.Run)
+            .DefineDynamicModule("probe");
+        var builder = module.DefineType("SimpleWarrants.WarrantRequestComp", TypeAttributes.Public, typeof(WorldObjectComp));
+        var activeField = builder.DefineField("active", typeof(bool), FieldAttributes.Public);
+        var getter = builder.DefineMethod("get_ActiveRequest", MethodAttributes.Public | MethodAttributes.SpecialName,
+            typeof(bool), Type.EmptyTypes);
+        var il = getter.GetILGenerator();
+        il.Emit(OpCodes.Ldarg_0);
+        il.Emit(OpCodes.Ldfld, activeField);
+        il.Emit(OpCodes.Ret);
+        builder.DefineProperty("ActiveRequest", PropertyAttributes.None, typeof(bool), null).SetGetMethod(getter);
+        var warrantType = builder.CreateType();
+        var request = (WorldObjectComp)RuntimeHelpers.GetUninitializedObject(warrantType);
+        site.AllComps.Add(request);
+        warrantType.GetField("active").SetValue(request, true);
+        Denied("active Simple Warrants request protected");
+        warrantType.GetField("active").SetValue(request, false);
+        allowed = false; check(Clear() == 0 && detached == 0, "admin rights rechecked for settlements");
+        allowed = true;
+        check(Clear() == 1 && detached == 1 && !site.Destroyed && !objects.Contains(site) && objects.Count == 1 &&
+            removed == 1 && sites.Contains(record), "retired settlement with completed map tag detached without destroying faction");
+        check(Clear() == 2 && detached == 1, "retired cleanup replay refused");
     }
 }

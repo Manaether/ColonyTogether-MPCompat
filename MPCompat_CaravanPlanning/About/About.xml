@@ -3,9 +3,9 @@
   <name>[AE-MPCompat] - Caravan Planning</name>
   <author>Manaether</author>
   <packageId>manaether.aetherion.caravanplanning</packageId>
-  <modVersion>0.1.0</modVersion>
+  <modVersion>0.2.0</modVersion>
   <supportedVersions><li>1.7</li></supportedVersions>
-  <description>Experimental speed improvements for forming and reforming caravans. Reuses market values and matching route searches during a single dialog pass and skips non-bed stacks in the bed scan. Reports slow passes in the game log.</description>
+  <description>Speeds up caravan inventory grouping, supply selection and trade rows. Reuses stock candidates in supported ColonyTogether trade windows while checking ownership on every draw. Preserves Vehicle Framework seat assignments during refreshes and reports slow caravan draws.</description>
   <modDependencies>
     <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl></li>
   </modDependencies>

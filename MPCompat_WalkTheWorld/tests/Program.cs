@@ -26,11 +26,23 @@ Check(Edge(50,99)==Direction8Way.North && Edge(50,0)==Direction8Way.South, "nort
 Check(Edge(99,50)==Direction8Way.East && Edge(0,50)==Direction8Way.West, "east and west");
 Check(Edge(0,0)==Direction8Way.SouthWest && Edge(99,99)==Direction8Way.NorthEast, "corner headings");
 Check(Edge(1,1)==Direction8Way.Invalid && Edge(100,50)==Direction8Way.Invalid && Edge(0,-1)==Direction8Way.Invalid, "interior and out of bounds rejected");
+Check(Route.Arrival(new IntVec3(30,0,9),new IntVec3(60,1,60),new IntVec3(250,1,250),out var south).z==249 &&
+    south==Rot4.South, "a southbound camp exit arrives at the north edge of a larger map");
+Check(Route.Arrival(new IntVec3(90,0,50),size,new IntVec3(60,1,60),out var east).x==0 &&
+    east==Rot4.East, "an eastbound home exit arrives at the west edge of a smaller map");
 Check(Route.Rank(Direction8Way.North,Direction8Way.North)==0 &&
     Route.Rank(Direction8Way.North,Direction8Way.NorthEast)==1 &&
     Route.Rank(Direction8Way.North,Direction8Way.NorthWest)==2 &&
     Route.Rank(Direction8Way.North,Direction8Way.West)==3, "neighbour fallback wraps at north without a second-sector jump");
 
+var vehiclesPath = Path.Combine(ws,"3014915404/1.7/Assemblies");
+bool withVehicles = !args.Contains("--without-vehicles") && File.Exists(Path.Combine(vehiclesPath,"Vehicles.dll"));
+if(withVehicles)
+{
+    AssemblyLoadContext.Default.Resolving += (ctx,n) => File.Exists(Path.Combine(vehiclesPath,n.Name+".dll"))
+        ? ctx.LoadFromAssemblyPath(Path.Combine(vehiclesPath,n.Name+".dll")) : null;
+    Assembly.LoadFrom(Path.Combine(vehiclesPath,"Vehicles.dll"));
+}
 var wt = Assembly.LoadFrom(Path.Combine(ws, "3546716725/1.6/Assemblies/WalkTheWorld.dll"));
 var ct = Assembly.LoadFrom(Path.Combine(ws, "3825809806/Assemblies/ColonyTogether.Prototype.dll"));
 var gate = AccessTools.Method(ct.GetType("ColonyTogether.NativeSimulationGate", true), "AllowTick");
@@ -73,6 +85,8 @@ if(withGiddy)
     Stub(AccessTools.Method(gu.GetType("GiddyUp.MountUtility",true),"GoMount"),nameof(Stubs.Remount));
 }
 RuntimeHelpers.RunClassConstructor(typeof(Startup).TypeHandle);
+Check(VehicleTravel.Available == withVehicles, "optional Vehicle Framework bindings match installed assemblies");
+if(withVehicles) VehicleChecks.Run(Check);
 var detector = AccessTools.DeclaredMethod(native,"GetLeavingPawn",Type.EmptyTypes);
 bool Hooked(MethodInfo m) => Harmony.GetPatchInfo(m)?.Prefixes.Any(p=>p.owner==Startup.Id)==true;
 Check(Hooked(tick) || Hooked(detector),"installed WTW departure hook");
@@ -167,6 +181,7 @@ Check(Travel()==-6 && Stubs.Exits==0,"no entry cells keeps the full party at ori
 Stubs.NoEntry=false;
 Check(Travel()==77 && Stubs.Exits==1 && Stubs.Entries==1,"one simulated transfer of both colonists to confirmed map");
 Check(Travel()==-1 && Stubs.Exits==1 && Stubs.Entries==1,"repeated request after departure cannot transfer twice");
+if (withVehicles) VehicleHostChecks.Run(Check, origin);
 // Run the actual host settlement branch against a disposable world object list.
 // Simulate diplomacy, negotiator eligibility and the destructive native effects.
 Property(typeof(Find),"WorldObjects",nameof(Stubs.Objects));
@@ -530,14 +545,14 @@ public static class Stubs
         return false;
     }
     public static bool Animal(RaceProperties __instance,ref bool __result){__result=__instance.intelligence==Intelligence.Animal;return false;}
-    public static bool Spawned(ref bool __result){__result=true;return false;}
+    public static bool Spawned(object __instance,ref bool __result){__result=VehicleHostChecks.Spawned(__instance);return false;}
     public static bool MapOf(ref Map __result){__result=Here;return false;}
     public static bool FactionOf(ref Faction __result){__result=faction;return false;}
     public static bool PlayerFaction(ref Faction __result){__result=faction;return false;}
     public static bool Permission(object __1,ref string __result){__result=Denied||(RefuseAnimal && ((Pawn)__1).thingIDNumber==33)?"veto":"";return false;}
     public static bool Owner(object __0,ref int __result){__result=(Foreign && ((Pawn)__0).thingIDNumber==22)||(ForeignMount && ((Pawn)__0).thingIDNumber==33)?3:2;return false;}
     public static bool Scope(ref IDisposable __result){__result=null;return false;}
-    public static bool Cargo(ref List<Thing> __result){__result=new();return false;}
+    public static bool Cargo(IThingHolder __0,ref List<Thing> __result){__result=VehicleHostChecks.Contents(__0);return false;}
     private static Action NextCheck;
     public static bool Rules(ref object __result){__result=LiveData??data;var action=OnRecheck;OnRecheck=null;NextCheck?.Invoke();NextCheck=action;return false;}
     public static bool OwnMap(ref bool __result){__result=!Unowned;return false;}

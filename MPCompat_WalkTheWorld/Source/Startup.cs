@@ -56,6 +56,15 @@ public static class Startup
             Require(Multiplayer.RegisterCompatibilityFor(typeof(Startup), "addvans.WalkTheWorld"), "compatibility");
             WorldCommands.Install(harmony, travel.Assembly);
             MountedParty.Install(harmony);
+            if (VehicleTravel.Available)
+            {
+                try { VehicleArrival.Install(harmony); }
+                catch (Exception ex)
+                {
+                    Log.Warning("[MPCompat_WalkTheWorld] Native caravan route recovery unavailable. " +
+                        ex.GetBaseException().Message);
+                }
+            }
             ready = true;
             Log.Message("[MPCompat_WalkTheWorld] Host-validated edge travel enabled.");
         }

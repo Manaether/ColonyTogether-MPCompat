@@ -116,6 +116,8 @@ internal static class PolicyMenus
         }
         int colony=1;
         var assignBridge=startup.Assembly.GetType("MPCompat_LfsAssign.PolicyBridge",true);
+        // Use the fixture's live settings rather than loading CT's desktop options in a console process.
+        AccessTools.Field(assignBridge,"rulesGetter").SetValue(null,(Func<object>)(()=>data));
         AccessTools.Field(assignBridge,"actingGetter").SetValue(null,(Func<int>)(()=>colony));
         var display=AccessTools.Method(startup,"Display");
         IReadOnlyList<Policy> Rows()=>(IReadOnlyList<Policy>)display.Invoke(null,new object[]{policies,kindObject});

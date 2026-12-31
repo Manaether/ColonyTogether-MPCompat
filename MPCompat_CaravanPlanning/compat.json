@@ -2,16 +2,16 @@
   "mod": "Caravan Planning",
   "targetKind": "core",
   "status": "experimental",
-  "covers": "Optimizes item sorting, walking route estimates and automatic bed counts in the vanilla Form and Reform Caravan dialogs. Also works in single-player.",
-  "missing": "Live host and guest timing, reforming, final inventory and Vehicle Framework checks. No change to network replication or vehicle pathfinding.",
+  "covers": "Speeds up caravan grouping, selection and row drawing. Reuses stack totals in vanilla trade and Trade UI Revised and indexes stock in both tested ColonyTogether trade windows. Preserves draft and confirmed Vehicle Framework seat assignments.",
+  "missing": "Live timing, final inventories, Trade UI Revised loader binding, event-room and guest trades and vehicle departure need in-game verification. CT stock hooks require the recorded 0.64 build. Host validation stays live.",
   "packageId": "manaether.aetherion.caravanplanning",
   "testedAgainst": {
-    "patchVersion": "0.1.0",
+    "patchVersion": "0.2.0",
     "patchFiles": [
       {
         "path": "Assemblies/Aetherion.CaravanPlanning.dll",
-        "sha256": "4a272c11329a6f5ecee54b9c8943e3badcf3274de1ed628e1fc5c90b5450e232",
-        "assemblyMvid": "f1674400-18a4-4ed1-a9dc-74e88fd5fd7f"
+        "sha256": "e90a46873d33a2cbf24fe82526eeeb03d04652638f9b208db019fd811295d174",
+        "assemblyMvid": "92d4a64c-deec-4c8d-9b4f-2a3ba3be6cc2"
       }
     ],
     "rimworld": "1.7.5041 rev1065",
@@ -46,7 +46,94 @@
     ],
     "offline": "passed",
     "live": "pending",
-    "note": "20 offline checks with RimWorld and Harmony. 21 with CT and API v12 assemblies loaded, without a running session. Identical item order on 512 rows, market value reads reduced from 9,980 to 512. Path and price results simulated. Core file identifies the vanilla sorter."
+    "note": "Passed 74 offline checks with CT and Vehicle Framework, including 4096-stack grouping parity, stock changes, row cleanup, CT trade bindings and seats. Trade UI Revised needs the in-game Unity loader. Live timing pending."
   },
-  "compatibilityHistory": []
+  "compatibilityHistory": [
+    {
+      "patchVersion": "0.1.1",
+      "patchFiles": [
+        {
+          "path": "Assemblies/Aetherion.CaravanPlanning.dll",
+          "sha256": "9ac3f9cbc2842b074f3c11aac8e1bdd28e09d80a27627d3cbd26201311528eb0",
+          "assemblyMvid": "8bf5545e-5689-47e6-b92d-02f684e22da5"
+        }
+      ],
+      "rimworld": "1.7.5041 rev1065",
+      "colonyTogether": {
+        "packageId": "Rimworld.Multiplayer",
+        "workshop": "3825809806",
+        "version": "0.64",
+        "files": [
+          {
+            "path": "Assemblies/ColonyTogether.Prototype.dll",
+            "sha256": "0bfecca47dacfd41d7c1840cd866c63be99b570330b709580b59c4eb7df95ebc",
+            "assemblyMvid": "756c567e-e714-4b13-820a-276642c1c53f"
+          },
+          {
+            "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v12.dll",
+            "sha256": "1c2e4a092329c51b8a0e8cb87a8684aee3bd8de5fe65e6f2461d9c8106f11ec8",
+            "assemblyMvid": "67777728-c9ce-437e-958a-817bda76b98a"
+          }
+        ]
+      },
+      "multiplayerApi": 12,
+      "targets": [
+        {
+          "packageId": "Ludeon.RimWorld",
+          "files": [
+            {
+              "path": "Defs/Misc/TradeDialogSorterDefs/TransferableSorters.xml",
+              "sha256": "8999c8cabeb13f5d2021ed1d83cc7ff4023d65ed69b2cb5702cdc36fa413c721"
+            }
+          ]
+        }
+      ],
+      "offline": "passed",
+      "live": "pending",
+      "note": "31 checks with ColonyTogether and Vehicle Framework 1.7.2537 rev31438, 21 with CT and 20 standalone. Simulated CT reload through the patched hook for open and confirmed seats, preboarded and manual drivers, changed roles, departed occupants and duplicate IDs. Live departure pending."
+    },
+    {
+      "patchVersion": "0.1.0",
+      "patchFiles": [
+        {
+          "path": "Assemblies/Aetherion.CaravanPlanning.dll",
+          "sha256": "4a272c11329a6f5ecee54b9c8943e3badcf3274de1ed628e1fc5c90b5450e232",
+          "assemblyMvid": "f1674400-18a4-4ed1-a9dc-74e88fd5fd7f"
+        }
+      ],
+      "rimworld": "1.7.5041 rev1065",
+      "colonyTogether": {
+        "packageId": "Rimworld.Multiplayer",
+        "workshop": "3825809806",
+        "version": "0.64",
+        "files": [
+          {
+            "path": "Assemblies/ColonyTogether.Prototype.dll",
+            "sha256": "0bfecca47dacfd41d7c1840cd866c63be99b570330b709580b59c4eb7df95ebc",
+            "assemblyMvid": "756c567e-e714-4b13-820a-276642c1c53f"
+          },
+          {
+            "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v12.dll",
+            "sha256": "1c2e4a092329c51b8a0e8cb87a8684aee3bd8de5fe65e6f2461d9c8106f11ec8",
+            "assemblyMvid": "67777728-c9ce-437e-958a-817bda76b98a"
+          }
+        ]
+      },
+      "multiplayerApi": 12,
+      "targets": [
+        {
+          "packageId": "Ludeon.RimWorld",
+          "files": [
+            {
+              "path": "Defs/Misc/TradeDialogSorterDefs/TransferableSorters.xml",
+              "sha256": "8999c8cabeb13f5d2021ed1d83cc7ff4023d65ed69b2cb5702cdc36fa413c721"
+            }
+          ]
+        }
+      ],
+      "offline": "passed",
+      "live": "pending",
+      "note": "20 offline checks with RimWorld and Harmony. 21 with CT and API v12 assemblies loaded, without a running session. Identical item order on 512 rows, market value reads reduced from 9,980 to 512. Path and price results simulated. Core file identifies the vanilla sorter."
+    }
+  ]
 }

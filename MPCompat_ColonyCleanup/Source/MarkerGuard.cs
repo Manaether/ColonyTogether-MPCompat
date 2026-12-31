@@ -70,7 +70,7 @@ internal static class MarkerGuard
         return found;
     }
 
-    internal static bool ProtectedByQuest(AbandonedSettlement marker, IEnumerable<Quest> quests)
+    internal static bool ProtectedByQuest(WorldObject marker, IEnumerable<Quest> quests)
     {
         foreach (Quest quest in quests)
         {

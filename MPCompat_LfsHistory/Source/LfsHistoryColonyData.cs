@@ -15,6 +15,31 @@ namespace MPCompat_LfsHistory
         private List<int> threatOwnerKeys;
         private List<int> threatOwnerValues;
 
+        private List<ColonyGraphRecords> graphs = new List<ColonyGraphRecords>();
+        private bool sampled;
+
+        internal ColonyGraphRecords GraphsFor(int factionId, bool create)
+        {
+            if (factionId < 0 || graphs == null)
+                return null;
+            var row = graphs.Find(g => g?.Owner == factionId);
+            if (row == null && create)
+            {
+                row = new ColonyGraphRecords(factionId);
+                graphs.Add(row);
+            }
+            return row;
+        }
+
+        public override void GameComponentTick()
+        {
+            // Use the LFS hourly cadence, plus the first active tick after loading.
+            if (sampled && Find.TickManager.TicksGame % 2500 != 0)
+                return;
+            sampled = true;
+            ColonyGraphRecords.Record(this);
+        }
+
         public LfsHistoryColonyData(Game game)
         {
         }
@@ -23,10 +48,12 @@ namespace MPCompat_LfsHistory
 
         public override void ExposeData()
         {
+            Scribe_Collections.Look(ref graphs, "colonyGraphs", LookMode.Deep);
             Scribe_Collections.Look(ref mapOwners, "mapOwners", LookMode.Value, LookMode.Value, ref ownerKeys, ref ownerValues);
             Scribe_Collections.Look(ref threatOwners, "threatOwners", LookMode.Value, LookMode.Value, ref threatOwnerKeys, ref threatOwnerValues);
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
+                graphs ??= new List<ColonyGraphRecords>();
                 mapOwners = mapOwners ?? new Dictionary<int, int>();
                 threatOwners = threatOwners ?? new Dictionary<int, int>();
                 Startup.OnColonyDataLoaded();

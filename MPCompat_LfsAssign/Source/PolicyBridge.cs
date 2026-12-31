@@ -18,6 +18,34 @@ namespace MPCompat_LfsAssign
         private static Func<Pawn, int> ownerFunc;
         private static Func<string, Policy> currentDefaultFunc;
 
+        private static Func<object> rulesGetter, policyGameGetter;
+        private static FieldInfo settingsField, bookField, templatesField;
+
+        internal readonly record struct DisplayState(object Game, Dictionary<string, int> Settings,
+            Dictionary<(int, string, int), int> Templates);
+
+        internal static bool TryGetDisplayState(out DisplayState state)
+        {
+            object rules = rulesGetter?.Invoke();
+            object game = policyGameGetter?.Invoke();
+            if (rules != null && game != null &&
+                settingsField?.GetValue(rules) is Dictionary<string, int> settings &&
+                bookField?.GetValue(game) is object book &&
+                templatesField?.GetValue(book) is Dictionary<(int, string, int), int> templates)
+            {
+                state = new DisplayState(game, settings, templates);
+                return true;
+            }
+            state = default;
+            return false;
+        }
+
+        internal static Policy CurrentDefault(string kind) => currentDefaultFunc?.Invoke(kind);
+
+        internal static IReadOnlyList<Policy> FilterDisplay(IReadOnlyList<Policy> source, string kind,
+            int colony, Policy currentDefault) =>
+            MPCompat.Shared.LfsPolicyLists.Filter(source, kind, colony, visibleFunc, currentDefault, null);
+
         internal static int Acting => actingGetter();
 
         public static bool HasBridge => enabledGetter != null && visibleFunc != null && actingGetter != null;
@@ -31,6 +59,8 @@ namespace MPCompat_LfsAssign
             actingGetter = null;
             ownerFunc = null;
             currentDefaultFunc = null;
+            rulesGetter = policyGameGetter = null;
+            settingsField = bookField = templatesField = null;
 
             Assembly ctAssembly = null;
             foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
@@ -56,6 +86,23 @@ namespace MPCompat_LfsAssign
             Type policiesType = ctAssembly.GetType("ColonyTogether.ColonyPolicies", throwOnError: false);
             if (visibilityType == null || policiesType == null)
                 return;
+
+            // Optional cache inputs. Keep the compatibility path on installations
+            // where the ColonyTogether state layout has changed.
+            const BindingFlags staticFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+            const BindingFlags instanceFlags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            var rulesMethod = policiesType.GetProperty("Rules", staticFlags)?.GetGetMethod(true);
+            var gameType = ctAssembly.GetType("ColonyTogether.ColonyPolicyGame", throwOnError: false);
+            var gameMethod = gameType?.GetProperty("Current", staticFlags)?.GetGetMethod(true);
+            settingsField = rulesMethod?.ReturnType.GetField("Settings", instanceFlags);
+            bookField = gameType?.GetField("Book", instanceFlags);
+            templatesField = bookField?.FieldType.GetField("Templates", instanceFlags);
+            if (settingsField?.FieldType == typeof(Dictionary<string, int>) &&
+                templatesField?.FieldType == typeof(Dictionary<(int, string, int), int>))
+            {
+                rulesGetter = rulesMethod.CreateDelegate<Func<object>>();
+                policyGameGetter = gameMethod?.CreateDelegate<Func<object>>();
+            }
 
             MethodInfo enabledMethod = visibilityType.GetProperty("Enabled", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)?.GetGetMethod(true);
             if (enabledMethod != null && enabledMethod.ReturnType == typeof(bool))

@@ -162,7 +162,13 @@ namespace MPCompat_WalkTheWorld
             foreach (Pawn pawn in pawns)
                 edgeLatch.Add(pawn);
 
-            window = new EdgeWindow(origin, targetTileId, pawns, SettlementTravel.Offer(targetTileId, pawns));
+            var offer = SettlementTravel.Offer(targetTileId, pawns);
+            if (offer.HasValue && VehicleTravel.Is(pawns[0]))
+            {
+                ShowFailure(Refusal(-21));
+                return;
+            }
+            window = new EdgeWindow(origin, targetTileId, pawns, offer);
             Find.WindowStack.Add(window);
         }
 
@@ -200,9 +206,7 @@ namespace MPCompat_WalkTheWorld
             if (!pawn.Spawned || pawn.Map == null)
                 return false;
 
-            IntVec3 cell = pawn.Position;
-            IntVec3 size = pawn.Map.Size;
-            return cell.x == 0 || cell.z == 0 || cell.x == size.x - 1 || cell.z == size.z - 1;
+            return Route.Departure(pawn, pawn.Map) != Direction8Way.Invalid;
         }
 
         internal static void Confirm(EdgeWindow source, TravelIntent intent)
@@ -451,6 +455,12 @@ namespace MPCompat_WalkTheWorld
                 "Visite indisponible. Vérifiez l’alliance, le chargement de la colonie et le délai d’entrée."),
             -15 => Text("Put down carried items or pawns before walking out.",
                 "Déposez les objets ou les personnages portés avant de partir."),
+            -21 => Text("Select one crewed ground vehicle. Use a caravan for settlement visits, raids or mixed groups.",
+                "Sélectionnez un véhicule terrestre avec équipage. Utilisez une caravane pour les visites, raids ou groupes mixtes."),
+            -22 => Text("Check the driver, fuel, passengers and terrain. Everyone aboard must belong to your colony.",
+                "Vérifiez le pilote, le carburant, les passagers et le terrain. Tous les occupants doivent appartenir à votre colonie."),
+            -23 => Text("No clear landing with a vehicle route inland. The vehicle has not departed.",
+                "Aucune zone d’arrivée avec un passage vers l’intérieur de la carte. Le véhicule n’est pas parti."),
             -20 => Text("The caravan moved or its members changed. Select it again on the world map.",
                 "La caravane a bougé ou sa composition a changé. Sélectionnez-la à nouveau sur la carte du monde."),
             -19 => Text("ColonyTogether delays entry here. Wait for the map to resume or use a regular caravan.",

@@ -2,6 +2,28 @@
 
 Experimental for RimWorld 1.7, ColonyTogether 0.64 (host API v12, client library v11) and the installed Walk the World 1.6 fallback (Workshop 3546716725). The original mod declares 1.6. Test on a new disposable world before considering campaign use.
 
+## Vehicle routes in 0.5.1
+
+The multiplayer host refreshes Vehicle Framework regions on the destination map for direct crossings and ordinary land caravans returning by the edge to their own colony. The host checks the final rotated footprint against live vehicle regions. It prefers regions reaching the inland Home area. Where the map has no drivable Home area it uses the largest connected interior instead.
+
+- **Walk the World** checks the route before leaving. With no clear, connected landing nearby, the vehicle stays on the source map.
+- **Form Caravan** keeps Vehicle Framework in charge of the caravan. After the native search and clamp, the host checks each land vehicle and looks up to 14 cells away for a safe landing. If none exists, the original spawn is preserved so a partially unloaded caravan is never discarded. Custom arrival validators, centre spawns, boats and arrivals in another faction’s territory keep their native placement.
+- **Go here** requests that reach the host get one more Vehicle Framework lookup after a refused single-vehicle destination search. The host recalculates costs for the vehicle and its region owner, rebuilds their shared regions and clears the reachability cache. It never submits an order itself. Vehicle Framework and ColonyTogether can still reject the move. A disabled menu on the guest that sends no order cannot trigger this retry.
+
+Arrival and failed-move refreshes each have a 30-second cooldown per shared grid. The first refusal after arrival can trigger a deeper refresh immediately. The host log records the result under `[MPCompat_WalkTheWorld] Refreshed vehicle routes`. A refresh scans a map and may take time on large colonies.
+
+**Live test pending.** On a disposable world, bring a Mule home by normal caravan, then repeat by walking. As a guest, drive from the edge toward an open spot near the garage. Confirm crew, cargo and movement on both seats. Repeat with a walled-off destination and verify it remains inaccessible. Check that repeated orders do not cause repeated rebuilds. Do not remove any saved world objects for this test.
+
+## Vehicle crossing in 0.5.0
+
+Select one drafted, driveable Vehicle Framework land vehicle. Board the driver and any passengers first. Drive until any part of the vehicle reaches the outer three cells of the map, then confirm the walk. After cancelling, move the entire vehicle clear of that strip to rearm the prompt. Foot parties and riders still use the outermost cell.
+
+The host checks control of the vehicle and each occupant, seat continuity, fuel where required, and terrain on both world tiles. The vehicle crosses as a single unit with its boarded crew and loaded inventory. Complete loading before departure because Vehicle Framework clears pending loading orders on despawn. The host checks the whole landing area, including Vehicle Framework’s rotation offsets, before departure. The vehicle arrives facing inland and outside the trigger strip.
+
+This route supports empty land and the colony’s own loaded home or camp with immediate entry. Use a caravan for mixed groups, multiple vehicles, settlement interactions or delayed entry. The maximum is eight occupants from the same colony. The bridge uses Vehicle Framework directly. Leave the separate vehicle travel addon disabled during testing.
+
+On a disposable world, cross each edge as a guest with a VVE Mule, driver, passenger and a counted stack of cargo. Verify one arrival, control, both seats, stack count and camera on the guest. Check the host and reconnect. Try a blocked landing and a foreign driver and verify that neither can leave.
+
 ## Camera follow in 0.4.1
 
 When an empty camp disappears, RimWorld can open the planet view while the new map loads. The requesting client now keeps following the party through that transition. Once every expected pawn appears on the destination map, the camera centres on a human traveller if available and selects them. If a loading event delays the camera switch, the client can retry the camera within the existing arrival timeout. It sends the travel order only once.
@@ -79,4 +101,4 @@ Walk to the edge of an owned home or exploration camp next to a single NPC settl
 
 ## Verification
 
-Run `dotnet run --project MPCompat_WalkTheWorld/tests/Probe.csproj -c Release` from the repository root with RW_GAME and RW_WS set. The probe installs Harmony hooks on the installed assemblies, checks the CT wire codec, and exercises the request handler with simulated ownership, permissions, route, generation, settlement availability, negotiation, raid and transfer operations. The 0.4.1 probe passed 164 checks with the installed Giddy-Up 2.2.5 assembly, including simulated camp removal, delayed camera jumps, manual navigation, caravan entry and edge departure, and 143 without Giddy-Up. The probe exercises the original button delegate without rendering the legacy Unity iterator. Pass `-- --without-giddy` to exercise the optional dependency fallback. It does not open a window, generate a real map, transfer loot or complete a trade over the network. See the [dedicated guest checklist](../THREE-COLONIES-TESTS.md#experimental-edge-relay) for the remaining network tests.
+Run `dotnet run --project MPCompat_WalkTheWorld/tests/Probe.csproj -c Release` from the repository root with RW_GAME and RW_WS set. The probe installs Harmony hooks on the installed assemblies, checks the CT wire codec, and exercises the request handler with simulated ownership, permissions, route, generation, settlement availability, negotiation, raid and transfer operations. The 0.5.1 probe passed 250 checks with Vehicle Framework, the installed Mule definition and Giddy-Up, 229 with Vehicle Framework alone, 167 with Giddy-Up alone and 146 with both disabled. The host simulations use real VF footprint and seat types with simulated map, pathing, world exit and spawn operations. The native caravan and order tests load real VF data types and inspect the patched calls. They simulate region rebuilding, path costs, the destination lookup and spawning. Use `--without-vehicles` to omit Vehicle Framework. The probe exercises the original button delegate without rendering the legacy Unity iterator. Pass `-- --without-giddy` to exercise the optional dependency fallback. It does not open a window, generate a real map, transfer loot or complete a trade over the network. See the [dedicated guest checklist](../THREE-COLONIES-TESTS.md#experimental-edge-relay) for the remaining network tests.

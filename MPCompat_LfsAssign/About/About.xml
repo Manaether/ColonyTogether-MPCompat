@@ -3,11 +3,11 @@
   <name>[AE-MPCompat] - [LFS] UI Rethemed - Assign</name>
   <author>Local Fix</author>
   <packageId>mpcompat.lfs.assign</packageId>
-  <modVersion>1.1.0</modVersion>
+  <modVersion>1.2.0</modVersion>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
-  <description>Rimworld Multiplayer compatibility add-on for [LFS] UI Rethemed - Assign. Filters apparel, food, drug, and reading policy lists through ColonyTogether's per-colony policy visibility via an optional reflection bridge, and registers AssignHelp as a local window.</description>
+  <description>Filters Assign and Manage Policies by colony and reuses unchanged lists across redraws. Checks ownership, templates, policy order and defaults before reuse. Keeps AssignHelp local.</description>
   <modDependencies>
     <li>
       <packageId>brrainz.harmony</packageId>

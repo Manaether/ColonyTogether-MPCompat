@@ -28,6 +28,29 @@ internal static class Startup
             harmony.UnpatchAll(id);
             Log.Warning("[Caravan Planning] Incompatible dialog. Restoring normal behavior. " + ex.GetBaseException().Message);
         }
+
+        try
+        {
+            SeatReferences.Install(harmony);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning("[Caravan Planning] Vehicle seat integration unavailable. " + ex.GetBaseException().Message);
+        }
+
+        void Optional(string feature, Action<Harmony> install)
+        {
+            var patcher = new Harmony(id + "." + feature);
+            try { install(patcher); }
+            catch (Exception ex)
+            {
+                patcher.UnpatchAll(patcher.Id);
+                Log.Warning("[Caravan Planning] Disabled " + feature + " optimization. " + ex.GetBaseException().Message);
+            }
+        }
+        Optional("inventory", InventoryPass.Install);
+        Optional("trade", TradePass.Install);
+        Optional("stock", StockView.Install);
     }
 }
 
@@ -42,7 +65,8 @@ internal static class Accelerator
         internal PlanetTile from, to;
         internal WorldPath copy;
         internal readonly long start = Stopwatch.GetTimestamp();
-        internal long sort, selection, food, eta, route;
+        internal long sort, selection, food, eta, route, list, rows, estimates, build, buttons;
+        internal int drawn;
     }
 
     // Only the two estimates in one caravan UI pass may share a search. Never
@@ -69,7 +93,8 @@ internal static class Accelerator
             Milliseconds(pass.food), Milliseconds(pass.eta), Milliseconds(pass.route));
         if (line == null) return;
         nextMessage = now + 10 * Stopwatch.Frequency;
-        Log.Message(line);
+        Log.Message(line + $" list={Milliseconds(pass.list)} rows={Milliseconds(pass.rows)} drawn={pass.drawn}" +
+            $" stats={Milliseconds(pass.estimates)} rebuild={Milliseconds(pass.build)} buttons={Milliseconds(pass.buttons)}");
     }
 
     private static void StartSection(out long __state) => __state = current == null ? 0 : Stopwatch.GetTimestamp();
@@ -84,7 +109,64 @@ internal static class Accelerator
             case "Notify_TransferablesChanged": current.selection += ticks; break;
             case "get_DaysWorthOfFood": current.food += ticks; break;
             case "get_TicksToArrive": current.eta += ticks; break;
+            case "FillMainRect": current.list += ticks; break;
+            case "CalculateAndRecacheTransferables": current.build += ticks; break;
+            case "DoBottomButtons": current.buttons += ticks; break;
+            default: current.estimates += ticks; break;
         }
+    }
+
+    // Restrict repeated count and mass reads to one visible row. This is over
+    // before notifying other mods of the selection or validating departure.
+    private struct Row
+    {
+        internal TransferableOneWay item;
+        internal TransferableOneWayWidget widget;
+        internal Thing thing;
+        internal int? maximum;
+        internal float? mass;
+        internal long start;
+    }
+    [ThreadStatic] private static Row row;
+
+    private static void StartRow(TransferableOneWayWidget __instance, TransferableOneWay __1, out Row __state)
+    {
+        __state = row;
+        row = current == null ? default : new Row {widget=__instance, item=__1, thing=__1.AnyThing, start=Stopwatch.GetTimestamp()};
+    }
+
+    private static void EndRow(Row __state)
+    {
+        if (row.start != 0 && current != null)
+        {
+            current.rows += Stopwatch.GetTimestamp() - row.start;
+            current.drawn++;
+        }
+        row = __state;
+    }
+
+    private static bool ReadMax(TransferableOneWay __instance, ref int __result)
+    {
+        if (!ReferenceEquals(row.item, __instance) || !row.maximum.HasValue) return true;
+        __result = row.maximum.Value;
+        return false;
+    }
+    private static void SaveMax(TransferableOneWay __instance, int __result)
+    {
+        if (ReferenceEquals(row.item, __instance)) row.maximum = __result;
+    }
+
+    private static bool SameMass(TransferableOneWayWidget widget, Thing thing) =>
+        ReferenceEquals(row.widget, widget) && ReferenceEquals(row.thing, thing) && thing is not (Pawn or Corpse);
+    private static bool ReadMass(TransferableOneWayWidget __instance, Thing __0, ref float __result)
+    {
+        if (!SameMass(__instance, __0) || !row.mass.HasValue) return true;
+        __result = row.mass.Value;
+        return false;
+    }
+    private static void SaveMass(TransferableOneWayWidget __instance, Thing __0, float __result)
+    {
+        if (SameMass(__instance, __0)) row.mass = __result;
     }
 
     private static float Price(Thing thing)
@@ -173,6 +255,17 @@ internal static class Accelerator
             h.Patch(method, prefix: Hook(nameof(StartSection)), finalizer: Hook(nameof(StopSection)),
                 transpiler: replacement);
         Time(AccessTools.DeclaredMethod(typeof(TransferableOneWayWidget), "CacheTransferables"));
+        Time(AccessTools.DeclaredMethod(typeof(TransferableOneWayWidget), "FillMainRect"));
+        Time(AccessTools.DeclaredMethod(dialog, "CalculateAndRecacheTransferables"));
+        Time(AccessTools.DeclaredMethod(dialog, "DoBottomButtons"));
+        foreach (var name in new[] {"MassUsage","MassCapacity","TilesPerDay","ForagedFoodPerDay","Visibility"})
+            Time(AccessTools.PropertyGetter(dialog, name));
+        h.Patch(AccessTools.DeclaredMethod(typeof(TransferableOneWayWidget), "DoRow"),
+            prefix: Hook(nameof(StartRow)), finalizer: Hook(nameof(EndRow)));
+        h.Patch(AccessTools.PropertyGetter(typeof(TransferableOneWay), "MaxCount"),
+            prefix: Hook(nameof(ReadMax)), postfix: Hook(nameof(SaveMax)));
+        h.Patch(AccessTools.DeclaredMethod(typeof(TransferableOneWayWidget), "GetMass"),
+            prefix: Hook(nameof(ReadMass)), postfix: Hook(nameof(SaveMass)));
         Time(AccessTools.DeclaredMethod(dialog, "Notify_TransferablesChanged"));
         foreach (var name in new[] {"DaysWorthOfFood","TicksToArrive"})
             Time(AccessTools.PropertyGetter(dialog, name), Hook(nameof(Route)));
