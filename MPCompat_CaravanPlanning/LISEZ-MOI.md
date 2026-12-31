@@ -1,11 +1,13 @@
-# Préparation des caravanes 0.2.1
+# Préparation des caravanes 0.3.0
 
 Module expérimental pour RimWorld 1.7.5041 et Harmony. Il agit sur les fenêtres de formation et de reformation des caravanes. Il ne crée aucune donnée de sauvegarde et n’envoie aucune commande multijoueur. La validation en partie multijoueur reste à faire.
 
 ## Fonctionnement
 
 - À l’ouverture et à la réinitialisation, le module regroupe les piles par définition avant comparaison. Lors du changement de quantité, il limite les recherches aux provisions, lits et mécanoïdes concernés. Chaque ligne réutilise la masse et la quantité pendant son affichage.
-- La liste évite de retracer les lignes pendant la mise en page. Un clic gauche sur une flèche utilise les positions enregistrées au moment de l’appui et du relâchement. Si vous relâchez sur une autre ligne, la quantité reste inchangée. Les quantités valides et inchangées ne sont plus réécrites pendant la saisie ou l’affichage.
+- Les quatre flèches d’origine restent accessibles à DragSelect. Un clic simple utilise les positions de l’appui et du relâchement. Lors d’un glissement maintenu, DragSelect choisit les lignes à modifier.
+- Les lignes de cargaison non concernées réservent leur identifiant de saisie sans traiter la quantité. Un changement d’onglet déjà pris en compte évite ce traitement. L’affichage conserve tous les champs visibles. Le journal indique le nombre de commandes évitées avec `skipped`.
+- Les listes de provisions, de lits et de voyageurs sont réutilisées si les piles et les lignes restent les mêmes. Les quantités et les limites sont toujours calculées en direct. Le premier affichage prépare le filtre alimentaire global du jeu pour éviter sa création lors de la confirmation des sièges.
 - Le commerce standard et Trade UI Revised peuvent réutiliser les totaux des grandes piles pendant le dessin de chaque ligne. Les deux fenêtres de commerce de la version testée de ColonyTogether 0.64 réutilisent les listes d’objets possibles. Les inventaires des colons et les droits restent vérifiés à chaque passage. Le serveur garde la validation des échanges.
 - Pour tester, modifiez les quantités de plusieurs piles puis annulez. Déplacez une pile, rouvrez la fenêtre et contrôlez les quantités et le prix. Recommencez avec un autre joueur.
 
@@ -26,6 +28,6 @@ Installez `MPCompat_CaravanPlanning` via RimWebSort ou copiez le dossier dans Ri
 
 Sur une copie de test, comparez le même groupe, le même stock et le même trajet avec et sans le module. Ouvrez Articles, changez d’onglet et modifiez plusieurs quantités. Testez aussi la reformation et la sélection manuelle des provisions. Vérifiez le poids, les quantités, la nourriture, la durée et les inventaires reçus.
 
-À pied puis avec un véhicule, appuyez sur une flèche, glissez vers une autre ligne et relâchez. Les deux quantités doivent rester inchangées. Après un clic normal, déplacez la souris et vérifiez que seule la quantité de la ligne cliquée change. Testez aussi la saisie directe, le défilement, les icônes et les infobulles.
+À pied puis avec un véhicule, cliquez sur une flèche puis déplacez la souris après le relâchement. Vérifiez que seule la ligne cliquée change. Avec DragSelect, maintenez le bouton enfoncé en passant sur plusieurs lignes et vérifiez que le relâchement n’ajoute rien. Sans DragSelect, relâcher sur une autre ligne doit annuler le clic. Testez aussi la saisie directe, le défilement et les changements d’onglet.
 
 Le test hors jeu sur 512 lignes a réduit les lectures de valeur marchande de 9 980 à 512 sans modifier le tri. Le gain de temps réel reste à mesurer.

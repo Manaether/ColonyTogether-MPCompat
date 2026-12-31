@@ -71,18 +71,21 @@ internal static class InventoryPass
         AccessTools.FieldRefAccess<List<Thing>, int>("_version");
     private struct Entry
     {
+        private TransferableOneWay owner;
         internal List<Thing> items;
         internal int revision;
         internal bool pawn, bed;
         internal ThingDef def;
         internal bool supplies;
 
-        internal void Refresh(TransferableOneWay row)
+        internal bool Refresh(TransferableOneWay row)
         {
             var list = row.things;
             int version = Version(list);
             var first = row.ThingDef;
-            if (ReferenceEquals(list, items) && revision == version && ReferenceEquals(def, first)) return;
+            if (ReferenceEquals(owner, row) && ReferenceEquals(list, items) &&
+                revision == version && ReferenceEquals(def, first)) return false;
+            owner = row;
             items = list;
             revision = version;
             def = first;
@@ -94,6 +97,7 @@ internal static class InventoryPass
             }
             supplies = def != null && (def.IsIngestible || def == ThingDefOf.HemogenPack ||
                 def.thingCategories?.Contains(ThingCategoryDefOf.Medicine) == true);
+            return true;
         }
     }
 
@@ -105,15 +109,19 @@ internal static class InventoryPass
         internal void Refresh(Rows rows)
         {
             source = rows;
+            // Only reuse membership. Always check row identity and each stack list
+            // revision, including replacements that leave the row count unchanged.
+            bool dirty = entries.Length != rows.Count;
+            if (dirty) Array.Resize(ref entries, rows.Count);
+            for (int i = 0; i < rows.Count; i++) dirty |= entries[i].Refresh(rows[i]);
+            if (!dirty) return;
             pawns.Clear();
             beds.Clear();
             supplies.Clear();
-            if (entries.Length != rows.Count) Array.Resize(ref entries, rows.Count);
             for (int i = 0; i < rows.Count; i++)
             {
                 var row = rows[i];
                 ref var entry = ref entries[i];
-                entry.Refresh(row);
                 if (entry.pawn) pawns.Add(row);
                 if (entry.bed) beds.Add(row);
                 if (entry.supplies) supplies.Add(row);

@@ -104,7 +104,7 @@ Check(Call("SlowReport",150L,111L,2L,14L,4L,12L) is string report &&
 foreach(var method in new[]{AccessTools.Method(typeof(Dialog_FormCaravan),"Notify_TransferablesChanged"),
     AccessTools.Method(typeof(TransferableOneWayWidget),"CacheTransferables")})
     Check(Harmony.GetPatchInfo(method)?.Owners.Contains("probe.caravan")==true,"timed "+method.Name);
-QuantityChecks.Run(Check);
+QuantityChecks.Run(Check, args.Contains("--drag"), args.Contains("--drag-last"));
 InventoryChecks.Run(Check);
 StockChecks.Run(Check,args.Contains("--ct"));
 TradeChecks.Run(Check);

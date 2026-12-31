@@ -52,7 +52,11 @@ internal static class Startup
         Optional("inventory", InventoryPass.Install);
         Optional("trade", TradePass.Install);
         Optional("stock", StockView.Install);
-        Optional("quantity input", QuantityInput.Install);
+        Optional("quantity input", h =>
+        {
+            QuantityInput.Install(h);
+            Log.Message("[Caravan Planning] Quantity input enabled. Native drag hooks preserved.");
+        });
     }
 }
 
@@ -73,7 +77,22 @@ internal static class Accelerator
         internal QuantityInput.Gesture gesture;
         internal Vector2? clickPoint;
         internal Rect? view;
-        internal int drawn;
+        internal int drawn, skipped, fieldNumber;
+    }
+
+    // The game's first food lookup fills a static filter via SetAllow. During
+    // a seat-confirmation click that can trigger CT's generic settings snapshot.
+    // Read the same getter on the first Form Caravan repaint instead.
+    private static bool preparedFood;
+    private static void PrepareFoodFilter(EventType type)
+    {
+        if (preparedFood || type != EventType.Repaint) return;
+        preparedFood = true;
+        try { _ = Dialog_ManageFoodPolicies.FoodGlobalFilter; }
+        catch (Exception ex)
+        {
+            Log.Warning("[Caravan Planning] Could not prepare food options. " + ex.GetBaseException().Message);
+        }
     }
 
     // Only the two estimates in one caravan UI pass may share a search. Never
@@ -83,9 +102,11 @@ internal static class Accelerator
         __state = current;
         var evt = Event.current;
         var pass = current = new Pass { eventType = evt?.type };
-        if (__instance == null || evt == null || evt.button != 0 ||
-            evt.type is not (EventType.MouseDown or EventType.MouseUp)) return;
+        if (__instance == null || evt == null) return;
+        PrepareFoodFilter(evt.type);
         pass.gesture = QuantityInput.For(__instance);
+        if (evt.button != 0 ||
+            evt.type is not (EventType.MouseDown or EventType.MouseUp)) return;
         if (evt.type == EventType.MouseDown) pass.gesture.Clear();
         pass.clickPoint = QuantityInput.ClickPoint(evt);
     }
@@ -109,7 +130,7 @@ internal static class Accelerator
         nextMessage = now + 10 * Stopwatch.Frequency;
         Log.Message(line + $" list={Milliseconds(pass.list)} rows={Milliseconds(pass.rows)} drawn={pass.drawn}" +
             $" stats={Milliseconds(pass.estimates)} rebuild={Milliseconds(pass.build)} buttons={Milliseconds(pass.buttons)}" +
-            $" event={pass.eventType} countUI={Milliseconds(pass.quantity)} identity={Milliseconds(pass.rowInfo)}" +
+            $" event={pass.eventType} countUI={Milliseconds(pass.quantity)} skipped={pass.skipped} identity={Milliseconds(pass.rowInfo)}" +
             $" rowMass={Milliseconds(pass.rowMass)} columns={Milliseconds(pass.columns)}");
     }
 
@@ -156,6 +177,10 @@ internal static class Accelerator
         (current?.gesture, row.widget, row.item, current?.clickPoint);
 
     internal static bool RecordedClickVisible(Vector2 click) => current?.view?.Contains(click) == true;
+    internal static EventType? InputEvent => current?.eventType;
+    internal static int NextField() => ++current.fieldNumber;
+    internal static int FieldNumber => current?.fieldNumber ?? 0;
+    internal static void CountSkipped() => current.skipped++;
 
     internal static int? ActiveRowMaximum(Transferable item) =>
         current != null && ReferenceEquals(row.item, item) ? row.maximum : null;

@@ -64,6 +64,22 @@ static class InventoryChecks
         check(Read("Beds")[0].things[0].stackCount==1 && Read("Pawns").Count==1,"same selection reads current rows");
         Call("EndSelection",new object[]{null});
         check(ReferenceEquals(rows,Read("Pawns")),"no restricted list outside selection");
+        Call("StartSelection",dialog,null);
+        var candidates = Read("Supplies");
+        var listVersion = AccessTools.Field(candidates.GetType(), "_version");
+        int Revision() => (int)listVersion.GetValue(candidates);
+        Call("EndSelection",new object[]{null});
+        int revision = Revision();
+        food.ForceTo(1);
+        Call("StartSelection",dialog,null);
+        check(ReferenceEquals(candidates, Read("Supplies")) && Revision() == revision && Read("Supplies").Contains(food) && food.CountToTransfer == 1,
+            "quantity-only edits reuse candidate groups and keep counts live");
+        Call("EndSelection",new object[]{null});
+        rows.Reverse();
+        Call("StartSelection",dialog,null);
+        check(Revision() > revision && Read("Pawns").Single() == pawn, "row reorder rebuilds groups");
+        Call("EndSelection",new object[]{null});
+        rows.Reverse();
         rows[0].things[1]=bed.things[0];
         rows.Remove(pawn);
         bed.things[0].stackCount=7;

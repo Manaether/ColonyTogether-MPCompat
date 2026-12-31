@@ -1,13 +1,15 @@
 # [AE-MPCompat] - Caravan Planning
 
-Version 0.2.1 · `manaether.aetherion.caravanplanning` · [Français](LISEZ-MOI.md)
+Version 0.3.0 · `manaether.aetherion.caravanplanning` · [Français](LISEZ-MOI.md)
 
 Experimental for RimWorld 1.7.5041 and Harmony. This standalone mod targets Form Caravan, Reform Caravan and trade windows. It has no saved state and sends no multiplayer commands. It has not been tested in a live multiplayer game.
 
 ## What changes
 
 - On open or reset, group stacks by their outer item definition before the game compares them. A quantity edit checks row membership and reuses the candidates for provisions, beds and escort mechs. Counts, sleeping slots, nutrition, weight and departure rules stay live. Each visible cargo row shares its stack total and item mass only while it draws.
-- Caravan rows skip the layout-only pass and leave decorative columns to repaint. Left-clicking a quantity arrow binds the release to the same arrow and item using the recorded press and release positions. Dragging to a different item cancels the click. Unchanged quantities within stock limits skip repeated assignments during input and repaint.
+- The game keeps its four quantity buttons so DragSelect can hook them in either load order. Ordinary left clicks use the recorded press and release positions. A held drag uses DragSelect's row decisions and releases without an extra click.
+- Unrelated cargo rows reserve their text field IDs during input. A consumed tab click skips quantity handling and known keyboard focus routes typing to one row. Repaint still draws every visible field. Unrecognized focus, pawns, custom transferables and out-of-range counts retain native handling. The slow-pass log includes `skipped`, the number of quantity controls bypassed.
+- Quantity edits reuse the candidate lists while the underlying rows and stacks are unchanged. The first caravan repaint asks RimWorld for its global food filter so that seat confirmation need not create it during a multiplayer settings check. Food choices, inventory counts and carrying limits remain live.
 - Vanilla trade and Trade UI Revised can reuse each side’s total within a row of 16 or more stacks. Custom trade subclasses keep their original count logic. On the recorded ColonyTogether 0.64 build, both trading windows reuse item candidates while the map list is unchanged. Pawn inventories and offer eligibility are checked every pass. The MMO window reuses stable label ordering. Event rooms index multiple remote item lookups for one refresh. Other ColonyTogether builds keep the original stock queries.
 - Host-side offers, prices, validation and settlement are unchanged. Trade UI Revised binding requires the in-game Unity loader for full verification.
 
@@ -28,11 +30,13 @@ Install `MPCompat_CaravanPlanning` through RimWebSort or copy its folder into Ri
 
 On a test copy, compare the same party, inventory and route with and without the mod. Open Items, switch to Travel Supplies and back, and change a quantity in small and large steps. Repeat with automatic supplies off, and when reforming. Check sorting, quantities, food, mass, destination, arrival estimate, vehicle routes and the final multiplayer manifest. A slow pass with little time in the named sections needs further investigation.
 
-On foot and with a vehicle, press an item quantity arrow, move to the same arrow on another row, then release. Both counts should stay as they were. Click one arrow normally, move away after release, and check that only its own row changes. Type a quantity, scroll, and check the item icons and tooltips.
+On foot and with a vehicle, click a steel arrow and move away after release. Verify that only steel changes. With DragSelect enabled, hold and drag through several rows, then release without an extra increment. Without DragSelect, releasing over another item should cancel the click. Type a quantity in a lower row, scroll, switch tabs and verify the counts and keyboard focus.
 
 Run a test trade with a multi-stack item on both sides. Change amounts, cancel, then reopen after moving stock. Check the sort order, live quantities and totals. Repeat with a player trade and an event room, including a change to the other player’s offer.
 
 ## Verification
+
+Use `-- --ct --seats --drag` or `-- --ct --seats --drag-last` to install the Workshop DragSelect quantity patch before or after this mod in the probe. The tests simulate pointer input against the DragSelect hook. The 28-row fixture checks input routing and field IDs. It does not measure live frame time.
 
 Run `dotnet run --project Tests/Probe.csproj -c Release` with `RW_GAME` set to the game directory and `RW_WS` to the Workshop content directory for RimWorld. Add `-- --ct` to run with the recorded ColonyTogether and API assemblies loaded. This checks assembly coexistence outside a running session. Neither assembly is required by the mod.
 
