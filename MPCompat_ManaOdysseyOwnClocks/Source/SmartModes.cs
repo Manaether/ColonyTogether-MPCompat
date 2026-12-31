@@ -254,15 +254,17 @@ internal static class SmartModes
             preview.GetValue(__instance) != null || pawnField.GetValue(__instance) is not Pawn pawn) return;
         var view = views.GetOrCreateValue(pawn);
         if (Environment.TickCount64 >= view.nextRead) Send(pawn, Comp(pawn), "", Read);
-        if (!__2.shrunk || !CompactSpellIcons.TryFit(__0, out var fit) || Comp(pawn) is not ThingComp comp ||
+        if (!__2.shrunk || !float.IsFinite(__0.width) || !float.IsFinite(__0.height) ||
+            __0.width <= 0f || __0.height <= 0f || Comp(pawn) is not ThingComp comp ||
             peace(comp, false)?.Contains(spellField.GetValue(__instance)) != true) return;
-        // The Workshop draws its PEACE chip only on the full command. Reuse its
-        // localized painter with the same transform as the compact Mana artwork.
+        // LFS FixedIconPatches supplies a 75px canvas until its finalizer runs.
+        // Fit only SmartAutoCast's PEACE badge if the caller supplied a smaller tile.
+        float scale = Math.Min(1f, Math.Min(__0.width, __0.height) / 75f);
         var saved = GUI.matrix;
         try
         {
-            GUI.matrix = saved * Matrix4x4.Translate(new Vector3(fit.x, fit.y, 0f))
-                * Matrix4x4.Scale(new Vector3(fit.width / 75f, fit.width / 75f, 1f));
+            GUI.matrix = saved * Matrix4x4.Translate(new Vector3(__0.x, __0.y, 0f))
+                * Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             chip(__instance, new object[] { Vector2.zero, 75f, __2 });
         }
         finally { GUI.matrix = saved; }

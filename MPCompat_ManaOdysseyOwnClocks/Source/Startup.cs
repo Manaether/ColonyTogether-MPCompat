@@ -30,15 +30,6 @@ namespace MPCompat_ManaOdysseyOwnClocks
 
             try
             {
-                if (CompactSpellIcons.Install(compType.Assembly))
-                    Log.Message("[MPCompat_ManaOdysseyOwnClocks] Compact Mana spell artwork enabled for LFS Gizmos.");
-            }
-            catch (Exception ex)
-            {
-                Log.Warning("[MPCompat_ManaOdysseyOwnClocks] Compact spell artwork unavailable: " + ex.GetBaseException().Message);
-            }
-            try
-            {
                 if (ClusterSpellInput.Install(compType.Assembly))
                     Log.Message("[MPCompat_ManaOdysseyOwnClocks] Compact Mana spell right-click enabled for LFS Gizmos.");
             }

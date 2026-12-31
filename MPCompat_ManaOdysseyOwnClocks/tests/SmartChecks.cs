@@ -146,7 +146,13 @@ internal static partial class NativeCastChecks
         Event.current = new Event { type = EventType.Repaint };
         mage.DrawIcon(area, null, compact);
         check(chips == 1 && chipY == 2.5f && GUI.matrix.Equals(matrix), "compact PEACE badge uses its own row and restores the GUI transform");
+        // LFS FixedIconPatches.Begin replaces a shrunk rect with a scaled 75px canvas.
+        chips = 0;
+        mage.DrawIcon(new Rect(area.x, area.y, 75f, 75f), null, compact);
+        check(chips == 1 && GUI.matrix.Equals(matrix), "PEACE remains visible on the LFS 75px canvas");
+        int autoSends = sends;
         Click(false); tile(mage);
+        check(sends == autoSends + 1 && Event.current.type == EventType.Used, "cluster AUTO consumes one click and submits once");
         check(!Auto() && Peace() && (int)payload[3] == 2, "plain compact right-click requests AUTO and preserves PEACE");
         host = true;
         state = Handle();

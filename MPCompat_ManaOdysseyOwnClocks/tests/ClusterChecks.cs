@@ -32,7 +32,9 @@ internal static partial class NativeCastChecks
         var render = AccessTools.DeclaredMethod(draw, "ThemedShrunk");
         var tile = AccessTools.DeclaredMethod(draw, "OnGUIShrunk", render.GetParameters().Select(p => p.ParameterType).ToArray());
         var fixture = new Harmony("isolated.manaodyssey.clusters");
-        fixture.Patch(render, prefix: new HarmonyMethod(typeof(NativeCastChecks), nameof(FinishTile)) { priority = Priority.Last });
+        // Run LFS's real ThemedShrunk dispatch. Stub only the vanilla renderer.
+        fixture.Patch(AccessTools.DeclaredMethod(typeof(Command), nameof(Command.GizmoOnGUIShrunk)),
+            prefix: new HarmonyMethod(typeof(NativeCastChecks), nameof(FinishTile)) { priority = Priority.Last });
         fixture.Patch(AccessTools.Method(typeof(SoundStarter), nameof(SoundStarter.PlayOneShotOnCamera)),
             prefix: new HarmonyMethod(typeof(NativeCastChecks), nameof(Skip)));
         fixture.Patch(AccessTools.PropertyGetter(typeof(Mouse), nameof(Mouse.IsInputBlockedNow)),
@@ -40,8 +42,6 @@ internal static partial class NativeCastChecks
         fixture.Patch(AccessTools.DeclaredMethod(mana.GetType("ManaOdyssey.Hud.Window_ShadowKeep", true), "Open"),
             prefix: new HarmonyMethod(typeof(NativeCastChecks), nameof(OpenKeep)));
         var edit = AccessTools.Field(lfs.GetType("UIRethemed.Gizmos.EditMode", true), "on");
-        check(CompactSpellIcons.Install(mana), "LFS compact spell artwork can run alongside input");
-        check(ClusterSpellInput.Install(mana), "LFS compact input bridge installed");
         object New(string name) => RuntimeHelpers.GetUninitializedObject(mana.GetType("ManaOdyssey." + name, true));
         void Set(object o, string key, object value) => AccessTools.Field(o.GetType(), key).SetValue(o, value);
         bool SummonAuto() => (bool)AccessTools.Field(entry.GetType(), "auto").GetValue(entry);
@@ -81,6 +81,19 @@ internal static partial class NativeCastChecks
         {
             host = true;
             check(!MageAuto(), "the test mage starts in manual mode");
+            EventAt();
+            Draw(mage);
+            check(rendered == 1 && !MageAuto() && sends == previousSends,
+                "LFS alone reaches the shrunk renderer without invoking Mana mage AUTO");
+            host = false;
+            EventAt();
+            Draw(summon);
+            check(rendered == 1 && SummonAuto() == oldAuto && sends == previousSends,
+                "LFS alone does not submit the native summon SetAuto order");
+            host = true;
+            check(ClusterSpellInput.Install(mana), "LFS compact input bridge installed");
+            check(typeof(ClusterSpellInput).Assembly.GetType("MPCompat_ManaOdysseyOwnClocks.CompactSpellIcons") == null,
+                "LFS owns cluster artwork without an additional Mana drawing patch");
             EventAt();
             var state = Draw(mage);
             check(MageAuto() && state == GizmoState.Clear && Event.current.type == EventType.Used && rendered == 0,

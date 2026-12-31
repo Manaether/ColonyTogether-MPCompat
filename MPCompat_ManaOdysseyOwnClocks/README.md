@@ -56,9 +56,13 @@ Aetherion retired Colony Autocast. Remove old copies on every machine when switc
 
 Automatic support uses stricter rules than deliberate allied orders. Allied Care remains available for manual casts. In single-player the ownership policy leaves the Aetherion behavior unchanged. If the startup log warns about an unavailable ownership hook, keep automatic profiles disabled until the integration is restored.
 
-## Compact spell icons in 1.3.1
+## Cluster artwork in 1.5.1
 
-When LFS Gizmos is loaded, compact spell and summon tiles scale the complete Mana button, including the nameplate. Full-size cards and tile boundaries are unchanged. Test a ready spell, a disabled spell and a summon in an open cluster at two UI scales. The offline probe checks the drawing transform and Harmony bindings. Run it with the installed Mana and Gizmos assemblies.
+Update LFS Gizmos to 1.10.0 or later for compact spell icons. LFS now owns the sizing of mage and summon artwork. OwnClocks no longer patches SpellButton.Draw or DrawSummon. Older LFS builds can show oversized icons. On compact cards LFS can omit the name, AUTO and cost labels. Check the full-size button or the actual casting mode when comparing states.
+
+The right-click bridge remains active because the LFS compact renderer bypasses Mana's full-size input method. SmartAutoCast's PEACE badge uses the canvas supplied by LFS. Test a ready spell, a disabled spell and a summon at two UI scales. On the host and a guest, check one AUTO change per right-click, Shift + right-click for PEACE, and Ctrl + right-click for arrangement. Reopen the cluster and reconnect.
+
+This probe reads the installed LFS definitions, calls its drawing prefix and finalizer with the actual Mana methods and checks state restoration. It does not render a frame. Use the cluster input probe above for commands and simulated multiplayer requests.
 
 ```powershell
 dotnet run --project MPCompat_ManaOdysseyOwnClocks/IconTests/IconProbe.csproj -c Release -- "$env:RW_WS/3846855664/Assemblies/AManaOdyssey.dll" "$env:RW_WS/3864299640/Versions/1.7/Assemblies/UIRethemedGizmos.dll"

@@ -3,11 +3,11 @@
   <name>[AE-MPCompat] - MANA ODYSSEY</name>
   <author>Local Fix</author>
   <packageId>mpcompat.manaodyssey.ownclocks</packageId>
-  <modVersion>1.5.0</modVersion>
+  <modVersion>1.5.1</modVersion>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
-  <description>Rimworld Multiplayer compatibility add-on for Mana Odyssey under OwnClocks. With optional SmartAutoCast 1.1.13, validates mage AUTO and PEACE settings on the host and runs automatic decisions in the caster faction. Fits caster and summon artwork inside compact LFS Gizmos tiles and restores right-click auto-cast controls in clusters. Uses native ColonyTogether 0.64 casting, summons, held spells and visuals for Mana Odyssey 1.0.5.1. Restores missing handlers on the verified 0.63 build. Supports 24 targeted beneficial spells between allied colonies with mutual Medical care and beds permissions. Uses RimworldMultiplayer.Api v11 for host/client gating (never mutating client save-load state), clamps CompManaCast mana to [0, MaxMana] with non-negative elapsed ticks, and optionally resolves per-colony OwnClocks ticks so mana and cooldowns do not drift across colony clocks. Keep retired Aetherion Colony Autocast disabled when using SmartAutoCast. Transfers Aetherion Timber and optional Sproutling timers with their pawns.</description>
+  <description>Rimworld Multiplayer compatibility add-on for Mana Odyssey under OwnClocks. With optional SmartAutoCast 1.1.13, validates mage AUTO and PEACE settings on the host and runs automatic decisions in the caster faction. LFS Gizmos 1.10.0 handles spell and summon artwork. This add-on restores right-click auto-cast controls in clusters. Uses native ColonyTogether 0.64 casting, summons, held spells and visuals for Mana Odyssey 1.0.5.1. Restores missing handlers on the verified 0.63 build. Supports 24 targeted beneficial spells between allied colonies with mutual Medical care and beds permissions. Uses RimworldMultiplayer.Api v11 for host/client gating (never mutating client save-load state), clamps CompManaCast mana to [0, MaxMana] with non-negative elapsed ticks, and optionally resolves per-colony OwnClocks ticks so mana and cooldowns do not drift across colony clocks. Keep retired Aetherion Colony Autocast disabled when using SmartAutoCast. Transfers Aetherion Timber and optional Sproutling timers with their pawns.</description>
   <modDependencies>
     <li>
       <packageId>brrainz.harmony</packageId>

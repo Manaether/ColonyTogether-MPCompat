@@ -4,7 +4,8 @@ using System.Reflection.Metadata.Ecma335;
 using System.Reflection.PortableExecutable;
 using System.Runtime.Loader;
 using HarmonyLib;
-using MPCompat_ManaOdysseyOwnClocks;
+using System.Xml.Linq;
+using Verse;
 using UnityEngine;
 
 static void Require(bool condition, string check)
@@ -14,67 +15,49 @@ static void Require(bool condition, string check)
     Console.WriteLine("PASS " + check);
 }
 
-static bool Near(float left, float right) => Math.Abs(left - right) < 0.0001f;
-
 AssemblyLoadContext.Default.Resolving += (context, name) =>
     name.Name.StartsWith("UnityEngine.", StringComparison.Ordinal) ? UnityFacade(context, name) : null;
-
-var cluster = new Rect(143f, 85f, 30f, 30f);
-Require(CompactSpellIcons.TryFit(cluster, out var fit)
-    && Near(fit.center.x, cluster.center.x)
-    && Near(fit.center.y, cluster.center.y)
-    && Near(fit.height, 30f)
-    && Near(fit.width / fit.height, 75f / 87f), "30-pixel cluster artwork fits and stays centered");
-var narrow = new Rect(5f, 7f, 24f, 40f);
-Require(CompactSpellIcons.TryFit(narrow, out fit) && Near(fit.width, 24f)
-    && fit.yMin >= narrow.yMin && fit.yMax <= narrow.yMax, "narrow tile fits on both axes");
-Require(!CompactSpellIcons.TryFit(new Rect(0f, 0f, 75f, 75f), out _),
-    "full-size native cards keep their original layout");
-Require(!CompactSpellIcons.TryFit(new Rect(0f, 0f, 0f, 30f), out _)
-    && !CompactSpellIcons.TryFit(new Rect(0f, 0f, 30f, float.NaN), out _),
-    "invalid dimensions keep their original layout");
-
-var begin = AccessTools.DeclaredMethod(typeof(CompactSpellIcons), "Begin");
-var end = AccessTools.DeclaredMethod(typeof(CompactSpellIcons), "End");
-var previous = Matrix4x4.Translate(new Vector3(8f, 13f, 0f)) * Matrix4x4.Scale(new Vector3(1.2f, 1.2f, 1f));
-GUI.matrix = previous;
-Event.current = new Event { type = EventType.MouseDown };
-object[] patchArgs = { cluster, null };
-begin.Invoke(null, patchArgs);
-Require(patchArgs[1] == null && (Rect)patchArgs[0] == cluster && GUI.matrix == previous,
-    "input events keep the existing transform and rectangle");
-Event.current = new Event { type = EventType.Repaint };
-begin.Invoke(null, patchArgs);
-var card = (Rect)patchArgs[0];
-CompactSpellIcons.TryFit(cluster, out fit);
-var transformedTop = GUI.matrix.MultiplyPoint3x4(Vector3.zero);
-var transformedBottom = GUI.matrix.MultiplyPoint3x4(new Vector3(75f, 87f, 0f));
-var expectedTop = previous.MultiplyPoint3x4(new Vector3(fit.xMin, fit.yMin, 0f));
-var expectedBottom = previous.MultiplyPoint3x4(new Vector3(fit.xMax, fit.yMax, 0f));
-Require(card == new Rect(0f, 0f, 75f, 75f)
-    && Vector3.Distance(transformedTop, expectedTop) < 0.0001f
-    && Vector3.Distance(transformedBottom, expectedBottom) < 0.0001f,
-    "Repaint fits the entire card inside the tile under the existing GUI transform");
-end.Invoke(null, new[] { patchArgs[1] });
-Require(GUI.matrix == previous, "finalizer restores the GUI transform");
 
 if (args.Length != 2)
     throw new ArgumentException("Supply paths to AManaOdyssey.dll and UIRethemedGizmos.dll.");
 var mana = Assembly.LoadFrom(args[0]);
-Require(!CompactSpellIcons.Install(mana), "LFS absence skips installation");
-Assembly.LoadFrom(args[1]);
-Require(CompactSpellIcons.Install(mana), "Harmony installs against current Mana and LFS DLLs");
+var lfs = Assembly.LoadFrom(args[1]);
+var root = new FileInfo(args[1]).Directory.Parent.Parent.Parent;
+var defs = XDocument.Load(Path.Combine(root.FullName, "Compatibility/ManaOdyssey/Defs/ManaOdysseySpells.xml"));
+var patch = lfs.GetType("UIRethemed.Gizmos.FixedIconPatches", true);
+var begin = AccessTools.DeclaredMethod(patch, "Begin");
+var end = AccessTools.DeclaredMethod(patch, "End");
+var leaveOut = AccessTools.DeclaredMethod(patch, "LeaveOut");
+var sizes = (Dictionary<MethodBase, float>)AccessTools.DeclaredField(patch, "sizes").GetValue(null);
 
-var renderer = mana.GetType("ManaOdyssey.Hud.SpellButton", throwOnError: true);
-foreach (string name in new[] { "Draw", "DrawSummon" })
+// Supply the installed FixedIconDef values without starting a game or the Def loader.
+// Run LFS's own prefix and finalizer with the actual Mana DrawIcon signatures.
+foreach (string name in new[] { "ManaOdyssey.Command_Spell", "ManaOdyssey.Command_SummonSpell" })
 {
-    var method = AccessTools.DeclaredMethod(renderer, name);
-    var info = Harmony.GetPatchInfo(method);
-    Require(info.Prefixes.Any(p => p.owner == "mpcompat.manaodyssey.compactspellicons")
-        && info.Finalizers.Any(p => p.owner == "mpcompat.manaodyssey.compactspellicons"),
-        name + " has its transform and restoration hooks");
+    var def = defs.Root.Elements("UIRethemed.Gizmos.FixedIconDef").Single(x => (string)x.Element("command") == name);
+    var size = (float)def.Element("size");
+    var draw = AccessTools.DeclaredMethod(mana.GetType(name, true), "DrawIcon",
+        new[] { typeof(Rect), typeof(Material), typeof(GizmoRenderParms) });
+    Require(draw != null && size == 75f, name + " has an LFS 75px icon definition");
+    sizes.Add(draw, size);
+    foreach (bool shrunk in new[] { true, false })
+    {
+        var before = Matrix4x4.Translate(new Vector3(8f, 13f, 0f));
+        GUI.matrix = before;
+        var tile = new Rect(143f, 85f, 30f, 30f);
+        object[] values = { draw, tile, new GizmoRenderParms { shrunk = shrunk }, null };
+        try
+        {
+            begin.Invoke(null, values);
+            var expected = shrunk ? new Rect(tile.x, tile.y, size, size) : tile;
+            Require((Rect)values[1] == expected && (values[3] != null) == shrunk,
+                name + " LFS canvas selection, shrunk=" + shrunk);
+            Require((bool)leaveOut.Invoke(null, null) == !shrunk, "LFS decoration filter follows compact drawing");
+        }
+        finally { end.Invoke(null, new[] { values[3] }); }
+        Require(GUI.matrix == before && (bool)leaveOut.Invoke(null, null), "LFS restores the enclosing draw state");
+    }
 }
-
 
 // The native mod references individual Unity modules. RimWorld's test runtime
 // provides those types in UnityStubs, which the game assembly also references.

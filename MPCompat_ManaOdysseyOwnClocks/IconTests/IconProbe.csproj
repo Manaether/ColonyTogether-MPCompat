@@ -5,7 +5,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\Source\CompactSpellIcons.cs" Link="CompactSpellIcons.cs" />
     <Reference Include="Assembly-CSharp" HintPath="$(RimWorldDir)\Assembly-CSharp.dll" />
     <Reference Include="UnityStubs" HintPath="$(RimWorldDir)\UnityStubs.dll" />
     <Reference Include="0Harmony" HintPath="$(HarmonyDll)" />
