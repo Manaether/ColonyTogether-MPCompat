@@ -2,6 +2,7 @@ using MPCompat_VehicleInteriorFramework;
 using HarmonyLib;
 using RimWorld;
 using RimWorld.Planet;
+using RimworldMultiplayer.Api;
 using Verse;
 using System.Collections;
 using System.Runtime.CompilerServices;
@@ -17,6 +18,8 @@ internal static class CaravanChecks
             "VehicleInteriorFramework.LordJob_PrepareInteriorCaravan", "bind installed host packing and ownership methods");
         CheckColonyActor(check);
         CheckSendRows(check);
+        CheckHostRows(check);
+        CheckDeparture(check);
         check(CaravanBridge.ValidRows(new[] { 1, 1, 12, 4, 2, 29, 30 }), "accept bounded caravan rows");
         check(!CaravanBridge.ValidRows(new[] { 1, 1, 12, 4, 2, 29, 12 }), "reject duplicate things across rows");
         check(!CaravanBridge.ValidRows(new[] { 1, 1, 12, 4, 2, 29 }), "reject incomplete caravan rows");
@@ -60,6 +63,94 @@ internal static class CaravanChecks
         stock.things[1]=last;
         crew.things[0]=null;
         check(!CaravanBridge.PrepareSendRows(rows), "a vanished driver blocks departure");
+    }
+
+    // Keep the vanilla TransferAsOne checks, without starting the DLC loader
+    // for the final relic and ingredient comparison in Thing.CanStackWith.
+    private sealed class Supply : Thing
+    {
+        public override bool CanStackWith(Thing other) => def == other.def;
+    }
+
+    private static void CheckHostRows(Action<bool, string> check)
+    {
+        var food = new ThingDef { defName = "MealSimple", category = ThingCategory.Item, stackLimit = 10 };
+        var meal = new Supply { def = food, thingIDNumber = 23, stackCount = 5 };
+        var extra = new Supply { def = food, thingIDNumber = 24, stackCount = 2 };
+        var host = new Dictionary<int, Thing> { [23] = meal, [24] = extra };
+        int Resolve(int[] wire, out TransferableOneWay row) =>
+            CaravanBridge.ResolveRow(wire, 0, host, t => t != extra, out row);
+        check(Resolve(new[] { 4, 3, 21, 23, 22 }, out var stock) == 1 &&
+            stock.CountToTransfer == 4 && stock.things.SequenceEqual(new[] { meal }),
+            "host can pack the full amount after spare stacks disappear or stay in another cabin");
+        check(Resolve(new[] { 6, 2, 21, 23 }, out _) < 0 && Resolve(new[] { 1, 1, 21 }, out _) < 0,
+            "missing stock cannot shrink the order or substitute an unlisted item");
+        check(Resolve(new[] { 6, 2, 23, 24 }, out _) == -2, "forbidden or foreign cargo cannot fill the order");
+        check(Resolve(new[] { 5, 2, 24, 23 }, out var allowed) == 1 && allowed.things.Single() == meal,
+            "an inaccessible extra stack is excluded when permitted stock alone covers the full amount");
+        check(CaravanBridge.ResolveRow(new[] { 6, 3, 23, 21, 24 }, 0, host, _ => true, out stock) == 1 &&
+            stock.CountToTransfer == 6 && stock.things.SequenceEqual(new[] { meal, extra }),
+            "host combines matching surviving stacks in dialog order");
+        extra.def = new ThingDef { defName = "Steel", category = ThingCategory.Item };
+        check(CaravanBridge.ResolveRow(new[] { 6, 2, 23, 24 }, 0, host, _ => true, out _) < 0,
+            "mismatched cargo cannot fill a row");
+        extra.def = food;
+        Pawn Crew(int id)
+        {
+            var pawn = (Pawn)RuntimeHelpers.GetUninitializedObject(typeof(Pawn));
+            pawn.def = new ThingDef { category = ThingCategory.Pawn };
+            pawn.thingIDNumber = id;
+            pawn.stackCount = 1;
+            return pawn;
+        }
+        var first = Crew(31);
+        var second = Crew(32);
+        var left = Crew(33);
+        host.Add(31, first);
+        check(Resolve(new[] { 1, 2, 21, 31 }, out _) < 0 && Resolve(new[] { 1, 2, 31, 23 }, out _) < 0,
+            "host still requires exact, individual pawn rows");
+        var crew = new TransferableOneWay();
+        crew.things.AddRange(new[] { first, second, left });
+        crew.AdjustTo(2);
+        var cached = new List<Pawn> { first, second, left };
+        CaravanBridge.LimitCrew(new() { crew, stock }, cached);
+        check(cached.SequenceEqual(new[] { first, second }) && crew.things.Count == 3,
+            "VF crew checks use the same selected animals without altering dialog rows");
+        var seats = new[] { 31, 41, 0, 33, 41, 1, 32, 41, 2 };
+        check(CaravanBridge.BuildSelection(new() { crew, stock }, seats, out var manifest, out var selected, out var defs) &&
+            manifest.SequenceEqual(new[] { 1, 1, 31, 1, 1, 32, 6, 2, 23, 24 }) && defs.Count == 3 &&
+            selected.SequenceEqual(new[] { 31, 41, 0, 32, 41, 2 }) && seats.Length == 9,
+            "grouped pawns travel individually and deselected passengers leave no cached seats in the request");
+        check(!CaravanBridge.BuildSelection(new() { crew }, new[] { 31, 41 }, out _, out _, out _),
+            "truncated assignments are refused before filtering");
+        check(CaravanBridge.Failure(CaravanBridge.UnavailableRow - 2, defs).Contains("MealSimple"),
+            "a rejected stack identifies the selected item");
+        crew.things[0] = null;
+        check(!CaravanBridge.PrepareSendRows(new() { crew }) && crew.things[0] == null,
+            "a missing selected animal cannot be replaced by an unticked member of its group");
+        crew.things[0] = first;
+        host.Add(32, second);
+        host.Remove(24);
+        stock.AdjustTo(5);
+        check(CaravanBridge.BuildSelection(new() { crew, stock }, seats, out manifest, out selected, out defs) &&
+            CaravanBridge.ResolveRow(manifest, 0, host, _ => false, out var a) == 1 && a.AnyThing == first &&
+            CaravanBridge.ResolveRow(manifest, 3, host, _ => false, out var b) == 1 && b.AnyThing == second &&
+            CaravanBridge.ResolveRow(manifest, 6, host, _ => true, out var cargo) == 1 &&
+            cargo.CountToTransfer == 5 && cargo.things.Single() == meal,
+            "guest manifest survives a spare stack reservation on the host without changing selected crew or amount");
+        host.Remove(31);
+        check(CaravanBridge.ResolveRow(manifest, 0, host, _ => true, out _) == CaravanBridge.UnavailableRow,
+            "a missing host crew member still blocks departure");
+    }
+
+    private static void CheckDeparture(Action<bool, string> check)
+    {
+        check(!CaravanBridge.PackingStarted(ActionStatus.Pending, 1, false) &&
+            !CaravanBridge.PackingStarted(ActionStatus.Completed, -3, false) &&
+            !CaravanBridge.PackingStarted(ActionStatus.Completed, null, false) &&
+            !CaravanBridge.PackingStarted(ActionStatus.Completed, 1, true) &&
+            CaravanBridge.PackingStarted(ActionStatus.Completed, 1, false),
+            "only a confirmed host packing job announces departure");
     }
 
     // Exercise the real CT ownership rule with a host roster whose slots and

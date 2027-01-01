@@ -1,6 +1,10 @@
 # [AE-MPCompat] - Vehicle Interior Framework
 
-Experimental 0.6.2 for RimWorld 1.7 and the recorded Multiplayer 0.64, Vehicle Framework and [Vehicle Interior Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3184281714) builds. Use a disposable copy of the campaign. Live multiplayer testing is pending.
+Experimental 0.6.3 for RimWorld 1.7 and the recorded Multiplayer 0.64, Vehicle Framework and [Vehicle Interior Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3184281714) builds. Use a disposable copy of the campaign. Live multiplayer testing is pending.
+
+In 0.6.3 **Send** announces packing to the guest only after the host confirms that the job started. If a spare stack becomes unavailable, the host uses the remaining eligible stacks from the same row when they cover the full order. A shortage identifies the affected item. Each selected pawn is required individually, including animals in a group. Unchecked riders leave their cached seats out of the request. The host still checks colony ownership, drivers, seats, capacity, cargo already aboard and the route.
+
+To test on a backup, send a Mule with a driver and a partial supply order. Have another colonist reserve a spare stack while the dialog is open. Check that packing starts once and the requested count is unchanged. Repeat with too few supplies and expect a rejection without a green packing message. Untick a previously assigned passenger, leave the driver assigned and check who departs. Repeat through the travel warning and with a separate colony.
 
 In 0.6.2 **Cabin access** lists pawns directly and groups animals and mechs by species. Species start collapsed. Search reveals matching individuals and clearing it restores the previous view.
 
@@ -14,7 +18,7 @@ In 0.4.2 the host checks for new and removed electrical devices every 60 ticks o
 
 In 0.4.1 the host looks up the requesting player's colony before checking the Mule or another vehicle, crew, carried items and selected supplies. A player can form a caravan even when their multiplayer slot differs from their colony ID. The same check applies when packing jobs find replacement stacks and when moving cargo through the interior box.
 
-Version 0.6.2 requires [Adaptive Storage Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3854181992) on every peer. Existing cargo boxes keep their identity and become one-cell shelves. One physical stack is either in vehicle inventory or on the cabin map. Keep a backup before saving with this version.
+Version 0.6.3 requires [Adaptive Storage Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3854181992) on every peer. Existing cargo boxes keep their identity and become one-cell shelves. One physical stack is either in vehicle inventory or on the cabin map. Keep a backup before saving with this version.
 
 New interiors have a single open floor. The front wall on the right holds **Vehicle cab access**, the door to the driving cab. The separate exit on the left or bottom leads outside. The Mule now has 24 floor tiles instead of 21. The Goliath keeps its 9 × 9 deck with a clear center. Previously generated cabins keep their layout until you choose **Update interior**.
 

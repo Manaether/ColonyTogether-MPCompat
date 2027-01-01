@@ -67,6 +67,16 @@ if (args.Contains("--startup"))
     RuntimeHelpers.RunClassConstructor(startup.TypeHandle);
     Check(Startup.Ready && Harmony.HasAnyPatches(Startup.Id), "CT accepts actions and Harmony hooks");
     var formation = new CaravanBridge.Bindings();
+    var helper = formation.SendHelper;
+    var before = PatchProcessor.GetOriginalInstructions(helper);
+    var after = PatchProcessor.GetCurrentInstructions(helper);
+    var notices = AccessTools.DeclaredMethod(typeof(Messages), nameof(Messages.Message),
+        new[] { typeof(string), typeof(LookTargets), typeof(MessageTypeDef), typeof(bool) });
+    Check(Harmony.GetPatchInfo(helper)?.Transpilers.Count(p => p.owner == Startup.Id) == 1 &&
+        before.Count(i => i.Calls(notices)) == 3 && after.Count(i => i.Calls(notices)) == 2 &&
+        after.Count(i => i.Calls(formation.Form)) == 1 && after.Count(i =>
+            i.Calls(AccessTools.Method(typeof(CaravanBridge), "NotifyStarted"))) == 1,
+        "only the formation success notice is routed through the guest check");
     foreach (var target in new[]{formation.Send, formation.Check})
         Check(Harmony.GetPatchInfo(target)?.Prefixes.Any(p => p.owner == Startup.Id) == true,
             "guest caravan validation installed on " + target.Name);

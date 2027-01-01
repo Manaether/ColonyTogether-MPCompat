@@ -22,7 +22,7 @@ internal static partial class CaravanBridge
     {
         if (!Startup.Ready || !Bridge.Host || applying || !UnityData.IsInMainThread || Scribe.mode != LoadSaveMode.Inactive ||
             origin == null || origin.Disposed || !ValidRows(manifest) || !ValidSeats(seats))
-            return -3;
+            return -7;
         applying = true;
         try
         {
@@ -44,7 +44,7 @@ internal static partial class CaravanBridge
         var requested = RequestedIds(manifest);
         var vehicles = origin.mapPawns.AllPawnsSpawned.Where(pawn => requested.Contains(pawn.thingIDNumber) &&
             api.Vehicle.IsInstanceOfType(pawn)).ToArray();
-        if (vehicles.Length == 0 || !vehicles.Any(pawn => Bridge.Interior(pawn) != null)) return -3;
+        if (vehicles.Length == 0 || !vehicles.Any(pawn => Bridge.Interior(pawn) != null)) return -8;
         if (!Bridge.Authorized(sender, vehicles[0], out int colony)) return -2;
 
         Faction faction = vehicles[0].Faction;
@@ -74,7 +74,7 @@ internal static partial class CaravanBridge
             if (inside == null) continue;
             object[] link = { vehicle, null };
             if (inside.Disposed || Bridge.Vehicle(inside) != vehicle ||
-                api.OpenInterior.Invoke(null, link) is not true || !ReferenceEquals(link[1], inside)) return -3;
+                api.OpenInterior.Invoke(null, link) is not true || !ReferenceEquals(link[1], inside)) return -8;
             foreach (Pawn pawn in inside.mapPawns.AllPawnsSpawned)
             {
                 interiorResidents.Add(pawn);
@@ -90,36 +90,23 @@ internal static partial class CaravanBridge
             existingCargo.Any(thing => !api.Controls(sender, thing))) return -2;
         var rows = new List<TransferableOneWay>();
         var passengers = new List<Pawn>();
-        for (int i = 0; i < manifest.Length;)
+        Func<Thing, bool> mayLoad = MayLoad;
+        for (int i = 0; i < manifest.Length; i += 2 + manifest[i + 1])
         {
-            int amount = manifest[i++];
-            int end = i + 1 + manifest[i];
-            i++;
-            var row = new TransferableOneWay();
-            for (; i < end; i++)
+            int result = ResolveRow(manifest, i, byId, mayLoad, out var row);
+            if (result != 1)
             {
-                if (!byId.TryGetValue(manifest[i], out Thing thing) || thing.Destroyed) return -3;
-                if (thing is Pawn pawn)
-                {
-                    if (amount != 1 || end - i != 1 || row.things.Count != 0 ||
-                        (api.Vehicle.IsInstanceOfType(pawn) && !vehicles.Contains(pawn))) return -3;
-                    if (!Owned(pawn) || pawn.Dead || (pawn.InMentalState ||
-                        CaravanFormingUtility.IsFormingCaravan(pawn))) return -2;
-                    if (!api.Vehicle.IsInstanceOfType(pawn)) passengers.Add(pawn);
-                }
-                else
-                {
-                    if (thing.def.category != ThingCategory.Item) return -3;
-                    if (!api.Controls(sender, thing) || (thing.Faction != null && thing.Faction != faction) || thing.IsForbidden(faction) ||
-                        (inventoryOwners.TryGetValue(thing, out Pawn holder) && !Owned(holder)))
-                        return -2;
-                    if (row.things.Count > 0 && !TransferableUtility.TransferAsOne(row.things[0], thing, TransferAsOneMode.PodsOrCaravanPacking))
-                        return -3;
-                }
-                row.things.Add(thing);
+                Log.Message($"[MPCompat_VehicleInteriorFramework] Caravan Send rejected row {rows.Count + 1} " +
+                    $"(code {result}, requested {manifest[i]}, candidates {manifest[i + 1]}, available {row.things.Sum(t => (long)t.stackCount)}).");
+                return result == UnavailableRow ? UnavailableRow - rows.Count : result;
             }
-            if (row.things.Sum(thing => (long)thing.stackCount) < amount) return -3;
-            row.AdjustTo(amount);
+            if (row.AnyThing is Pawn pawn)
+            {
+                if (api.Vehicle.IsInstanceOfType(pawn) && !vehicles.Contains(pawn)) return -8;
+                if (!Owned(pawn) || pawn.Dead || pawn.InMentalState || CaravanFormingUtility.IsFormingCaravan(pawn))
+                    return -2;
+                if (!api.Vehicle.IsInstanceOfType(pawn)) passengers.Add(pawn);
+            }
             rows.Add(row);
         }
 
@@ -142,7 +129,7 @@ internal static partial class CaravanBridge
             if (!requestedSeats.TryGetValue(seats[i], out Pawn rider) ||
                 !selectedVehicles.TryGetValue(seats[i + 1], out Pawn vehicle) ||
                 api.Handlers.GetValue(vehicle) is not IList handlers || seats[i + 2] >= handlers.Count)
-                return -3;
+                return -9;
             object handler = handlers[seats[i + 2]];
             if (api.CanOperate.Invoke(handler, new object[] { rider }) is not true) return -5;
             object assignment = api.SeatConstructor.Invoke(new[] { (object)rider, handler });
@@ -177,6 +164,9 @@ internal static partial class CaravanBridge
 
         bool Owned(Pawn pawn) => pawn.Faction == faction && api.Controls(sender, pawn) &&
             Bridge.Authorized(sender, pawn, out int actual) && actual == colony;
+        bool MayLoad(Thing thing) => api.Controls(sender, thing) &&
+            (thing.Faction == null || thing.Faction == faction) && !thing.IsForbidden(faction) &&
+            (!inventoryOwners.TryGetValue(thing, out Pawn holder) || Owned(holder));
         void Track(IEnumerable<Thing> things)
         {
             foreach (Thing thing in things)
@@ -194,6 +184,42 @@ internal static partial class CaravanBridge
                 byId.TryAdd(thing.thingIDNumber, thing);
             }
         }
+    }
+
+    // ValidRows has already checked bounds and uniqueness. A cargo row lists
+    // possible sources for ONE quantity, including stacks in unselected cabins.
+    // Only the host's available, matching sources can satisfy that quantity.
+    internal static int ResolveRow(int[] wire, int offset, Dictionary<int, Thing> byId,
+        Func<Thing, bool> mayLoad, out TransferableOneWay row)
+    {
+        row = new TransferableOneWay();
+        int amount = wire[offset], count = wire[offset + 1];
+        long available = 0;
+        bool denied = false;
+        for (int i = offset + 2; i < offset + 2 + count; i++)
+        {
+            if (!byId.TryGetValue(wire[i], out var thing) || thing.Destroyed || thing.stackCount <= 0) continue;
+            if (thing is Pawn)
+            {
+                if (count != 1 || amount != 1) return -3;
+            }
+            else
+            {
+                if (thing.def.category != ThingCategory.Item) return -3;
+                if (!mayLoad(thing))
+                {
+                    denied = true;
+                    continue;
+                }
+                if (row.things.Count > 0 && !TransferableUtility.TransferAsOne(row.things[0], thing,
+                        TransferAsOneMode.PodsOrCaravanPacking)) return -3;
+            }
+            row.things.Add(thing);
+            available += thing.stackCount;
+        }
+        if (available < amount) return denied ? -2 : UnavailableRow;
+        row.AdjustTo(amount);
+        return 1;
     }
 
     private static HashSet<int> RequestedIds(int[] manifest)

@@ -15,9 +15,9 @@ internal static partial class CaravanBridge
     internal sealed class Bindings
     {
         internal readonly Type Vehicle = Bridge.Vf("Vehicles.VehiclePawn");
-        internal readonly MethodInfo Form, Reform, AskLeave, DebugForm, ConfirmVif, Send, Check, Seats,
+        internal readonly MethodInfo Form, Reform, AskLeave, DebugForm, ConfirmVif, Send, SendHelper, Check, Seats,
             CanOperate, AssignSeat, ResolveSeats, Crew, Start, Dirty, MapRoute, TryHaul, OpenInterior;
-        internal readonly FieldInfo Formation, Handlers, Assignments, Role, SeatHandler, JobVehicles;
+        internal readonly FieldInfo Formation, FormationPawns, Handlers, Assignments, Role, SeatHandler, JobVehicles;
         internal readonly PropertyInfo Dialog, Lead, Destination, Aboard, AllAssignments, Slots;
         internal readonly ConstructorInfo SeatConstructor;
         private readonly FieldInfo authority, worldReachability;
@@ -48,7 +48,11 @@ internal static partial class CaravanBridge
             ConfirmVif = Method(selection, "ConfirmReform", typeof(Dialog_FormCaravan), typeof(bool).MakeByRefType());
             Check = Method(formationClass, "CheckForErrors");
             Send = Method(formationClass, "TrySendVehicleCaravan", typeof(Dialog_FormCaravan));
+            SendHelper = AccessTools.GetDeclaredMethods(formationClass).Single(method =>
+                method.Name.StartsWith("<TrySendVehicleCaravan>g__TryFormAndSendCaravan|", StringComparison.Ordinal) &&
+                method.IsStatic && method.ReturnType == typeof(bool) && method.GetParameters().Length == 0);
             Formation = Field(formationClass, "formation");
+            FormationPawns = Field(formationInfo, "pawns");
             Dialog = Property(formationInfo, "Dialog");
             Lead = Property(formationInfo, "LeadVehicle");
             Destination = Property(formationInfo, "DestinationTile");
