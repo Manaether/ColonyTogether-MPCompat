@@ -14,7 +14,8 @@ var ws=Environment.GetEnvironmentVariable("RW_WS")??throw new Exception("RW_WS r
 var repo=Environment.GetEnvironmentVariable("RW_REPO")??throw new Exception("RW_REPO required");
 AssemblyLoadContext.Default.Resolving+=(ctx,n)=>File.Exists(Path.Combine(rw,n.Name+".dll"))?ctx.LoadFromAssemblyPath(Path.Combine(rw,n.Name+".dll")):null;
 var h=new Harmony("isolated.player-preference-probe");
-foreach(var prop in new[]{"Available","InSession","IsHost"})
+h.Patch(AccessTools.PropertyGetter(typeof(Multiplayer),"InSession"),prefix:new HarmonyMethod(typeof(Stub),"Session"));
+foreach(var prop in new[]{"Available","IsHost"})
     h.Patch(AccessTools.PropertyGetter(typeof(Multiplayer),prop),prefix:new HarmonyMethod(AccessTools.Method(typeof(Stub),"Offline")));
 h.Patch(AccessTools.PropertyGetter(typeof(Prefs),"LogVerbose"),prefix:new HarmonyMethod(AccessTools.Method(typeof(Stub),"Offline"))); var store=new PlayerPreferenceStore(null!);
 string a=PreferenceCodec.Validate("favorites","[\"wall\",\"door\"]"),b=PreferenceCodec.Validate("favorites","[\"crop\"]");
@@ -69,6 +70,95 @@ var encode=AccessTools.Method(ct,"Encode");var decode=AccessTools.Method(ct,"Dec
 string[] RoundTrip(string[] data)=>(string[])decode.Invoke(null,new object[]{encode.Invoke(null,new object[]{data,typeof(string[]),0})!,typeof(string[]),0})!;
 Check(RoundTrip(chunks).SequenceEqual(chunks)&&RoundTrip(Array.Empty<string>()).Length==0,"actual CT wire codec for chunked profile and missing profile");
 
+// Use the installed LFS UI and CT settings comparison code, never the player's config.
+var arch=Native(ao,"Architect","ArchitectFilter");
+var editor=Native(ao,"Architect","FavouritesEditor");
+var archMod=Native(ao,"Architect","UIRethemedArchitectMod");
+var archSettings=Activator.CreateInstance(Native(ao,"Architect","UIRethemedArchitectSettings"))!;
+var favField=AccessTools.Field(archSettings.GetType(),"favourites");
+AccessTools.Field(archMod,"Settings").SetValue(null,archSettings);
+var hostList=new List<string>{"host-a","host-b"};
+favField.SetValue(archSettings,hostList);
+var wheelType=st.Assembly.GetType("MPCompat_LfsPlayerPreferences.ArchitectWheel",true)!;
+object? Wheel(string name,params object?[] args)=>AccessTools.Method(wheelType,name).Invoke(null,args);
+h.Patch(AccessTools.Method(typeof(ModSettings),"Write",Type.EmptyTypes),prefix:new HarmonyMethod(typeof(Stub),"SkipWrite"));
+var targets=(MethodInfo[])Wheel("Install",h,favField)!;
+var compare=AccessTools.Method(ct.Assembly.GetType("ColonyTogether.ModSettingsSelfChanging",true)!,"Without");
+var personal=(string[])AccessTools.Field(wheelType,"PersonalPaths").GetValue(null)!;
+var stripped=(string)compare.Invoke(null,new object[]{"<SettingsBlock><ModSettings><favourites><li>abc</li></favourites><favouritesDial>True</favouritesDial></ModSettings></SettingsBlock>",personal})!;
+Check(!stripped.Contains("abc")&&stripped.Contains("favouritesDial"),"wheel entries excluded from CT comparison, dial switch retained");
+List<string> UiList()=>(List<string>)AccessTools.PropertyGetter(editor,"Favourites").Invoke(null,null)!;
+HashSet<string> Membership(){
+    AccessTools.Method(arch,"SyncFavourites").Invoke(null,null);
+    return (HashSet<string>)AccessTools.Field(arch,"favourites").GetValue(null)!;
+}
+Check(ReferenceEquals(UiList(),hostList)&&Membership().SetEquals(hostList),"solo wheel uses native settings");
+Stub.Connected=true;
+Check(UiList().Count==0,"wheel pending fetch hides profile");
+Wheel("Restore",new object?[]{null});
+Check((string)Wheel("Capture")! == "[]"&&UiList().Count==0,"new player wheel never imports shared settings");
+Wheel("Restore",a);
+Check(UiList().SequenceEqual(new[]{"wall","door"})&&Membership().SetEquals(UiList()),"wheel restores personal order and same-size cache");
+favField.SetValue(archSettings,new List<string>{"shared-x","shared-y"});
+Check((string)Wheel("Capture")! == a&&UiList().SequenceEqual(new[]{"wall","door"}),"CT live XML replacement cannot change or upload wheel");
+AccessTools.Method(editor,"Place").Invoke(null,new object[]{"wall",-1});
+Check((string)Wheel("Capture")! == "[\"door\",\"wall\"]","wheel editor drag persists separately");
+var clearWheel=targets.Single(m=>m.DeclaringType!.DeclaringType?.Name=="SettingsPage");
+clearWheel.Invoke(clearWheel.IsStatic?null:Activator.CreateInstance(clearWheel.DeclaringType!,true),null);
+Check((string)Wheel("Capture")! == "[]"&&((List<string>)favField.GetValue(archSettings)!).Count==2,"wheel clear leaves shared XML alone");
+Wheel("Reset");
+Wheel("Restore",b);
+Check(UiList().SequenceEqual(new[]{"crop"})&&Membership().SetEquals(UiList()),"second player wheel independent");
+Stub.Connected=false;
+Check(ReferenceEquals(UiList(),favField.GetValue(archSettings))&&Membership().SetEquals(UiList()),"disconnected wheel returns to native settings");
+
+// Exercise Startup's guest fetch/flush callbacks against a separate in-memory host.
+// Deferring the reply lets a new connection start before the old one completes.
+h.Patch(AccessTools.PropertyGetter(st,"Personal"),prefix:new HarmonyMethod(typeof(Stub),"Session"));
+h.Patch(AccessTools.PropertyGetter(st,"Store"),prefix:new HarmonyMethod(typeof(Stub),"GetHost"));
+h.Patch(AccessTools.PropertyGetter(typeof(Multiplayer),"LocalPlayer"),prefix:new HarmonyMethod(typeof(Stub),"Actor"));
+h.Patch(AccessTools.PropertyGetter(typeof(Multiplayer),"CurrentPlayer"),prefix:new HarmonyMethod(typeof(Stub),"Actor"));
+h.Patch(AccessTools.Method(typeof(Multiplayer),"PlayerKey"),prefix:new HarmonyMethod(typeof(Stub),"GetKey"));
+h.Patch(AccessTools.Method(typeof(Multiplayer),"RequestAction"),prefix:new HarmonyMethod(typeof(Stub),"Request"));
+foreach(var m in targets)
+    h.Patch(m,prefix:new HarmonyMethod(st,"MutationBegin"),postfix:new HarmonyMethod(st,"MutationEnd"),finalizer:new HarmonyMethod(st,"MutationFinally"));
+var binds=(System.Collections.IDictionary)AccessTools.Field(st,"bindings").GetValue(null)!;
+binds.Add("favorites",Activator.CreateInstance(st.GetNestedType("Binding",BindingFlags.NonPublic)!,true));
+void StepWheel(){
+    AccessTools.Field(st,"nextPoll").SetValue(null,0L);
+    AccessTools.Method(st,"Tick").Invoke(null,null);
+}
+var originalGame=Current.Game;
+try{
+    Current.Game=(Game)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(Game));
+    Stub.Connected=true;
+    Stub.Host.Store("first","favorites",a);
+    Stub.Host.Store("second","favorites",b);
+    Stub.Key="first";StepWheel();
+    var late=Stub.Reply!;
+    Stub.Key="second";StepWheel();Stub.Reply!();late();
+    Check(UiList().SequenceEqual(new[]{"crop"})&&Stub.Writes==0,"wheel ignores previous player's late fetch");
+    Stub.Key="new";StepWheel();Stub.Reply!();StepWheel();
+    Check(UiList().Count==0&&Stub.Writes==0,"no wheel write on missing player or poll");
+    Stub.Key="first";StepWheel();Stub.Reply!();
+    favField.SetValue(archSettings,new List<string>{"from-profile"});
+    StepWheel();
+    Check(Stub.Writes==0&&UiList().SequenceEqual(new[]{"wall","door"}),"profile replacement and poll leave host wheel intact");
+    AccessTools.Method(editor,"Place").Invoke(null,new object[]{"wall",-1});
+    Check(Stub.Writes==1&&Stub.Host.Read("first","favorites")=="[\"door\",\"wall\"]","drag writes only to authenticated wheel");
+    Stub.Connected=false;StepWheel();Stub.Connected=true;StepWheel();Stub.Reply!();
+    Check(UiList().SequenceEqual(new[]{"door","wall"})&&Stub.Host.Read("second","favorites")==b,"wheel reconnect restores host order without affecting peer");
+    clearWheel.Invoke(clearWheel.IsStatic?null:Activator.CreateInstance(clearWheel.DeclaringType!,true),null);
+    Check(Stub.Writes==2&&Stub.Host.Read("first","favorites")=="[]","explicit wheel clear is persisted");
+    var entryType=Native(ao,"Architect","Entry");
+    var entry=System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(entryType);
+    AccessTools.Field(entryType,"key").SetValue(entry,"bed");
+    AccessTools.Method(arch,"ToggleFavourite").Invoke(null,new[]{entry});
+    Check(Stub.Writes==3&&Stub.Host.Read("first","favorites")=="[\"bed\"]"&&Membership().SetEquals(new[]{"bed"}),"star toggle updates authenticated wheel and cache");
+}finally{
+    Stub.Connected=false;StepWheel();binds.Clear();Current.Game=originalGame;
+}
+
 var ga=Load("3864299640/Versions/1.7/Assemblies/UIRethemedGizmos.dll");
 var layoutType=typeof(PlayerPreferenceStore).Assembly.GetType("MPCompat_LfsPlayerPreferences.ColonyGizmos");
 Check(layoutType!=null,"colony gizmo sync installed");
@@ -91,7 +181,6 @@ Add(Field(nativeSettings,"multiBar"),"Group",false);
 ((System.Collections.IDictionary)Field(pawnBars,"bars")).Add("Human123",bar);
 ((List<string>)Field(pawnBars,"customOn")).Add("Human123");
 CallG("Bind",ga);
-h.Patch(AccessTools.PropertyGetter(typeof(Multiplayer),"CurrentPlayer"),prefix:new HarmonyMethod(typeof(Stub),"Actor"));
 CallG("Hooks",h);
 var roster=typeof(MpPlayer).GetConstructors(BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public).Single();
 MpPlayer Controller(bool spectator=false,bool connected=true)=>(MpPlayer)roster.Invoke(new object[]{7,"Controller",0,false,spectator,connected,3});
@@ -237,6 +326,28 @@ Console.WriteLine("ALL PERSONAL PREFERENCE PROBES PASSED");
 public static class Stub
 {
     public static bool Actor(ref int __result){__result=7;return false;}
+    public static bool SkipWrite()=>false;
+    public static bool Connected;
+    public static string Key="";
+    public static int Writes;
+    public static Action? Reply;
+    public static readonly PlayerPreferenceStore Host=new(null!);
+    public static bool GetHost(ref PlayerPreferenceStore __result){__result=Host;return false;}
+    public static bool GetKey(ref string __result){__result=Key;return false;}
+    public static bool Request(object[] __2,Action<ActionStatus,object?,string> __3)
+    {
+        if(__2.Length==1){
+            var response=PreferenceCodec.Pack(Host.Read(Key,(string)__2[0]));
+            __3(ActionStatus.Pending,null,"");
+            Reply=()=>__3(ActionStatus.Completed,response,"");
+        }else{
+            Writes++;
+            Host.Store(Key,(string)__2[0],PreferenceCodec.Unpack((string[])__2[1]));
+            __3(ActionStatus.Completed,true,"");
+        }
+        return false;
+    }
+    public static bool Session(ref bool __result){__result=Connected;return false;}
     public static bool Offline(ref bool __result){__result=false;return false;}
     public static MpPlayer[] Roster=Array.Empty<MpPlayer>();
     public static readonly List<(int slot,string text)> Messages=new();

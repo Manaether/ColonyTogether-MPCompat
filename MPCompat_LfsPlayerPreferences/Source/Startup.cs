@@ -112,7 +112,6 @@ namespace MPCompat_LfsPlayerPreferences
             public FieldInfo List, Next;
             public Type Template;
             public MethodInfo Dirty;
-            public FieldInfo FavoriteCount;
             public object Instance=>Settings.GetValue(null);
         }
         private sealed class Runtime
@@ -168,14 +167,17 @@ namespace MPCompat_LfsPlayerPreferences
             if(setting==null||list==null||dirty==null||(fields.Length>1&&next==null)||methods.Any(m=>m==null)){
                 Log.Warning("[MPCompat_PlayerPreferences] Binding incomplete: "+kind);return;
             }
-            var b=new Binding{Kind=kind,Settings=setting,List=list,Next=next,Template=fields.Length>1?list.FieldType.GetGenericArguments()[0]:null,Dirty=dirty,FavoriteCount=kind=="favorites"?AccessTools.Field(owner,"favouritesCount"):null};
+            var b=new Binding{Kind=kind,Settings=setting,List=list,Next=next,Template=fields.Length>1?list.FieldType.GetGenericArguments()[0]:null,Dirty=dirty};
             if(b.Template!=null){
                 var common=new[]{"id","label","icon","color","description","hidden","order"};
                 if(common.Concat(kind=="schedule"?new[]{"hours"}:new[]{"work","scale","autoAssign"}).Any(n=>AccessTools.Field(b.Template,n)==null)){Log.Warning("[MPCompat_PlayerPreferences] Template fields missing: "+kind);return;}
             }
-            if(kind=="favorites"&&b.FavoriteCount==null)return;
-            string result=Multiplayer.RegisterPersonalSettings(settingsType,fields);
+            string result=Multiplayer.RegisterPersonalSettings(settingsType,kind=="favorites"?ArchitectWheel.PersonalPaths:fields);
             if(!ValidAction(result)){Log.Warning("[MPCompat_PlayerPreferences] Personal settings refused: "+kind+" "+result);return;}
+            if(kind=="favorites"){
+                try { methods=methods.Concat(ArchitectWheel.Install(h,list)).ToArray(); }
+                catch(Exception e){Log.Warning("[MPCompat_PlayerPreferences] Architect wheel unavailable: "+e.Message);return;}
+            }
             Multiplayer.RegisterCompatibilityFor(typeof(Startup),"LazyFridayStudio.UIRethemed."+area);
             bindings.Add(kind,b);
             foreach(var m in methods){Multiplayer.RegisterLocalMethod(m);h.Patch(m,prefix:new HarmonyMethod(typeof(Startup),nameof(MutationBegin)),postfix:new HarmonyMethod(typeof(Startup),nameof(MutationEnd)),finalizer:new HarmonyMethod(typeof(Startup),nameof(MutationFinally)));}
@@ -271,9 +273,9 @@ namespace MPCompat_LfsPlayerPreferences
         private static bool MutationBegin(MethodBase __originalMethod,out IDisposable __state)
         {
             __state=null;
-            if(!Personal)return true;
             string kind=KindOf(__originalMethod);
-            if(!LocalActor||!Ready(kind)){Log.WarningOnce("[MPCompat_PlayerPreferences] Wait for personal preferences to load before editing.",219568);return false;}
+            if(!Personal)return kind!="favorites"||!Multiplayer.InSession;
+            if(!LocalActor||!Ready(kind)||(kind=="favorites"&&!SamePlayer())){Log.WarningOnce("[MPCompat_PlayerPreferences] Wait for personal preferences to load before editing.",219568);return false;}
             __state=Multiplayer.LocalScope();mutationDepth++;return true;
         }
         private static void MutationEnd(MethodBase __originalMethod,IDisposable __state)
@@ -286,7 +288,15 @@ namespace MPCompat_LfsPlayerPreferences
             return __exception;
         }
 
-        private static void SettingsWritten(ModSettings __instance){if(!Personal||!LocalActor)return;foreach(var b in bindings.Values)if(ReferenceEquals(b.Instance,__instance))Flush(b.Kind);} private static bool Ready(string kind)=>runtime.TryGetValue(kind,out var state)&&state.Ready;
+        private static bool SamePlayer()=>game!=null&&ReferenceEquals(game,Current.Game)&&
+            !string.IsNullOrEmpty(localKey)&&localKey==Multiplayer.PlayerKey(Multiplayer.LocalPlayer);
+        private static void SettingsWritten(ModSettings __instance)
+        {
+            if(!Personal||!LocalActor)return;
+            foreach(var b in bindings.Values)
+                if(b.Kind!="favorites"&&ReferenceEquals(b.Instance,__instance))Flush(b.Kind);
+        }
+        private static bool Ready(string kind)=>runtime.TryGetValue(kind,out var state)&&state.Ready;
         private static string KeyFor(int slot)
         {
             string key=Multiplayer.PlayerKey(slot);
@@ -306,12 +316,13 @@ namespace MPCompat_LfsPlayerPreferences
         }
         private static void Tick()
         {
-            if(!Personal){game=null;localKey=null;runtime.Clear();roles=new();return;}
+            if(!Personal){if(runtime.ContainsKey("favorites"))ArchitectWheel.Reset();game=null;localKey=null;runtime.Clear();roles=new();return;}
             if(!LocalActor||Scribe.mode!=LoadSaveMode.Inactive||Current.Game==null||Store==null)return;
             string key=Multiplayer.PlayerKey(Multiplayer.LocalPlayer);
-            if(string.IsNullOrEmpty(key))return;
             if(!ReferenceEquals(game,Current.Game)||key!=localKey){
+                if(bindings.ContainsKey("favorites"))ArchitectWheel.Reset();
                 game=Current.Game;localKey=key;runtime.Clear();roles=new();nextPoll=0;
+                if(string.IsNullOrEmpty(key))return;
                 foreach(string kind in bindings.Keys)runtime[kind]=new();
                 if(bindings.ContainsKey("work"))runtime["roles"]=new();
             }
@@ -329,6 +340,13 @@ namespace MPCompat_LfsPlayerPreferences
                 if(!ReferenceEquals(game,sentGame)||localKey!=sentKey||!runtime.TryGetValue(kind,out var current)||state!=current)return;
                 state.Loading=false;
                 try{
+                    if(kind=="favorites"){
+                        if(!Personal||!SamePlayer())return;
+                        ArchitectWheel.Restore(payload);
+                        state.LastSaved=ArchitectWheel.Capture();
+                        state.Ready=true;
+                        return;
+                    }
                     if(payload!=null){string validated=PreferenceCodec.Validate(kind,payload);Apply(kind,validated);state.LastSaved=Capture(kind);}
                     else if(kind=="roles"){roles=new();}
                     state.Ready=true;Flush(kind);
@@ -336,6 +354,7 @@ namespace MPCompat_LfsPlayerPreferences
             }
             if(Multiplayer.IsHost){Complete(Store.Read(localKey,kind));return;}
             Multiplayer.RequestAction(fetchAction,Version,new object[]{kind},(status,result,reason)=>{
+                if(status==ActionStatus.Pending)return;
                 if(status==ActionStatus.Completed&&result is string[] chunks){try{Complete(PreferenceCodec.Unpack(chunks));}catch(Exception e){state.Loading=false;Log.Warning("[MPCompat_PlayerPreferences] Fetch decode: "+e.Message);}}
                 else{state.Loading=false;Log.Warning("[MPCompat_PlayerPreferences] Fetch refused ("+kind+"): "+reason);}
             });
@@ -345,9 +364,11 @@ namespace MPCompat_LfsPlayerPreferences
             if(!Personal||!LocalActor||!runtime.TryGetValue(kind,out var state)||!state.Ready||state.Saving||Store==null)return;
             try{
                 string payload=PreferenceCodec.Validate(kind,Capture(kind));if(payload==state.LastSaved)return;
+                if(kind=="favorites"&&!SamePlayer())return;
                 if(Multiplayer.IsHost){Store.Store(localKey,kind,payload);state.LastSaved=payload;return;}
                 state.Saving=true;var sentGame=game;string sentKey=localKey;
                 Multiplayer.RequestAction(saveAction,Version,new object[]{kind,PreferenceCodec.Pack(payload)},(status,_,reason)=>{
+                    if(status==ActionStatus.Pending)return;
                     if(!ReferenceEquals(game,sentGame)||localKey!=sentKey||!runtime.TryGetValue(kind,out var current)||current!=state)return;
                     state.Saving=false;if(status==ActionStatus.Completed)state.LastSaved=payload;else Log.Warning("[MPCompat_PlayerPreferences] Save refused ("+kind+"): "+reason);
                 });
@@ -357,10 +378,10 @@ namespace MPCompat_LfsPlayerPreferences
         private static void PutField(object t,string name,object value)=>AccessTools.Field(t.GetType(),name).SetValue(t,value);
         private static string Capture(string kind)
         {
+            if(kind=="favorites")return ArchitectWheel.Capture();
             if(kind=="roles")return JsonSerializer.Serialize(roles.OrderBy(x=>x.Key,StringComparer.Ordinal).ToDictionary(x=>x.Key,x=>x.Value));
             var b=bindings[kind];var obj=b.Instance??throw new InvalidOperationException("Mod settings not ready.");
             var list=(IList)b.List.GetValue(obj);
-            if(kind=="favorites")return JsonSerializer.Serialize(list.Cast<string>().ToList());
             var d=new TemplateListData{Next=(int)b.Next.GetValue(obj)};
             foreach(object t in list){
                 if(t==null)continue;
@@ -376,18 +397,15 @@ namespace MPCompat_LfsPlayerPreferences
             if(kind=="roles"){roles=JsonSerializer.Deserialize<Dictionary<string,string[]>>(payload);workDirty?.Invoke(null,null);return;}
             var b=bindings[kind];var obj=b.Instance??throw new InvalidOperationException("Mod settings not ready.");
             var list=(IList)Activator.CreateInstance(b.List.FieldType);
-            if(kind=="favorites"){foreach(var item in JsonSerializer.Deserialize<List<string>>(payload))list.Add(item);b.List.SetValue(obj,list);b.FavoriteCount.SetValue(null,-1);}
-            else{
-                var d=JsonSerializer.Deserialize<TemplateListData>(payload);
-                foreach(var x in d.Templates){
-                    object t=Activator.CreateInstance(b.Template);
-                    PutField(t,"id",x.Id);PutField(t,"label",x.Label);PutField(t,"icon",x.Icon);PutField(t,"color",x.Color);PutField(t,"description",x.Description);PutField(t,"hidden",x.Hidden);PutField(t,"order",x.Order);
-                    if(kind=="schedule")PutField(t,"hours",x.Hours);
-                    else{PutField(t,"work",x.Work);PutField(t,"scale",x.Scale);PutField(t,"autoAssign",x.AutoAssign);}
-                    list.Add(t);
-                }
-                b.List.SetValue(obj,list);b.Next.SetValue(obj,d.Next);
+            var d=JsonSerializer.Deserialize<TemplateListData>(payload);
+            foreach(var x in d.Templates){
+                object t=Activator.CreateInstance(b.Template);
+                PutField(t,"id",x.Id);PutField(t,"label",x.Label);PutField(t,"icon",x.Icon);PutField(t,"color",x.Color);PutField(t,"description",x.Description);PutField(t,"hidden",x.Hidden);PutField(t,"order",x.Order);
+                if(kind=="schedule")PutField(t,"hours",x.Hours);
+                else{PutField(t,"work",x.Work);PutField(t,"scale",x.Scale);PutField(t,"autoAssign",x.AutoAssign);}
+                list.Add(t);
             }
+            b.List.SetValue(obj,list);b.Next.SetValue(obj,d.Next);
             using(Multiplayer.LocalScope()){b.Dirty.Invoke(null,null);if(kind=="work")workDirty?.Invoke(null,null);}
         }
     }

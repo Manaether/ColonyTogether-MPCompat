@@ -5,7 +5,9 @@
 **Platform:** RimWorld 1.7, Harmony, ColonyTogether (`Rimworld.Multiplayer`), API v11.
 **Scope:** experimental (see [compat.json](compat.json)).
 
-Version 1.2.1 removes the custom Architect buttons and grouping file. LFS Architect can follow Better Architect Menu directly when it is installed with Architect Icons. Existing personal favourites and shared Gizmo layouts continue to sync. If you update manually, replace the previous mod folder to remove the obsolete grouping file.
+Version 1.2.2 keeps each player's Architect wheel and order in the host save, even when two players control the same colony. Downloading shared settings cannot seed or replace the multiplayer wheel. A new player starts empty. Existing wheels load as last saved, including any earlier overwrites. Solo play uses the native LFS settings.
+
+Version 1.2.1 removed the custom Architect buttons and grouping file. LFS Architect can follow Better Architect Menu directly when it is installed with Architect Icons. Existing personal favourites and shared Gizmo layouts continue to sync. If you update manually, replace the previous mod folder to remove the obsolete grouping file.
 
 ## Fixes
 
@@ -31,7 +33,7 @@ Architect favorites and Schedule templates work independently with their respect
 
 ## Validation and limitations
 
-Dedicated probe covers native fields, cache reset, role and application bindings, independent player stores, Unicode chunks via the real CT wire codec and actual Verse save/restore. Solo reconnect checks are not proof of two-player isolation. Verify opposite preferences on one colony, applying schedules and roles, forbidden pawn edits and rejoining. Players with access to the full raw save can see stored data; this is behavioral isolation, not encryption.
+Dedicated probe covers native fields, cache reset, role and application bindings, independent player stores, Unicode chunks via the real CT wire codec and actual Verse save/restore. The offline wheel probe uses the installed LFS UI with simulated multiplayer callbacks. It checks settings replacement, missing profiles, late replies, star, drag, clear and reconnect. For a live check, give two controllers different wheels of equal size, download settings and reconnect after a host save. Compare both orders and confirm Gizmo folders are still shared. Verify opposite preferences on one colony, applying schedules and roles, forbidden pawn edits and rejoining. Players with access to the full raw save can see stored data; this is behavioral isolation, not encryption.
 
 Follow the [shared build steps](../README.md#run-the-checks) first. The probe loads the built Colonist Portrait add-on and needs the original LFS Core, Architect, Schedule, Work, Gizmos and Colonist Portrait assemblies. With `RW_GAME` and `RW_WS` set, run these commands from the repository root.
 
