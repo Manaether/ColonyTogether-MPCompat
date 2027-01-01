@@ -3,11 +3,11 @@
   <name>[AE-MPCompat] - [LFS] UI Rethemed - Notifications</name>
   <author>Local Fix</author>
   <packageId>mpcompat.lfs.notifications</packageId>
-  <modVersion>1.0.0</modVersion>
+  <modVersion>1.1.0</modVersion>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
-  <description>Rimworld Multiplayer compatibility add-on for [LFS] UI Rethemed - Notifications. Uses RimworldMultiplayer.Api v11 as its primary gate with an optional ColonyTogether filter bridge (until public notification-visibility APIs exist) to keep Letters, Messages, Alerts, and Calendar/Due Soon events filtered per player.</description>
+  <description>RimWorld Multiplayer compatibility add-on for [LFS] UI Rethemed - Notifications. Filters letters, messages, alerts and calendar events per player. On the supported ColonyTogether 0.64 build, guests check with the host before closing an open visitor or quest choice that disappears from their local notification list.</description>
   <modDependencies>
     <li>
       <packageId>brrainz.harmony</packageId>

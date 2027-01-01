@@ -94,6 +94,15 @@ namespace MPCompat_LfsNotifications
             }
 
             ApplyCalendarPatches(harmony);
+            try
+            {
+                if (!QuestLetters.Install(harmony))
+                    Log.Warning("[MPCompat_LfsNotifications] Host verification unavailable. Using normal letter closing rules.");
+            }
+            catch (Exception ex)
+            {
+                Log.Warning("[MPCompat_LfsNotifications] Could not install quest choice verification. " + ex);
+            }
 
             Log.Message($"[MPCompat_LfsNotifications] Notification filter hooks installed (bridge={(NotificationBridge.HasInternalBridge ? "full" : "public-fallback")}).");
         }

@@ -2,16 +2,16 @@
   "mod": "[LFS] UI Rethemed - Notifications",
   "workshop": "3827650605",
   "status": "partial",
-  "covers": "Filters Letters, Messages (when messagesWithAlerts is enabled), Alerts (before AlertRows.BeginReadout and AlertsHeight), and Calendar/Due Soon events per player by running before LFS priority-800 GUI patches.",
-  "missing": "Uses an optional internal ColonyTogether filter bridge for untargeted letters/alerts/dismissals because RimworldMultiplayer.Api v11 does not expose public notification-visibility queries yet. Not upstream-PR ready until ColonyTogether exposes those APIs. Not yet qualified on a 3-seat live run.",
+  "covers": "Filters letters, messages with alerts, alerts and calendar events per player before LFS draws them. Checks with the host when a guest loses the local letter for an open visitor or quest choice.",
+  "missing": "Visibility and dialog monitoring rely on internal ColonyTogether hooks. The choice check targets the recorded CT 0.64 build only. Quest tab offers, deadlines and answer handling are unchanged. Live multiplayer testing is pending.",
   "packageId": "mpcompat.lfs.notifications",
   "testedAgainst": {
-    "patchVersion": "1.0.0",
+    "patchVersion": "1.1.0",
     "patchFiles": [
       {
         "path": "Assemblies/MPCompat_LfsNotifications.dll",
-        "sha256": "fdf3d45e231d2a87427d043d6de643c5310e0e4f641ced349490df2024de8345",
-        "assemblyMvid": "e9b13d9b-d5e5-4bd2-bb80-0d983380a628"
+        "sha256": "5cfc1502ca97ab2868a70997f284206d7c3889c1425326745e95a25cca9f4454",
+        "assemblyMvid": "961ef4b7-44ee-4a52-968c-4b0052f0ff11"
       }
     ],
     "rimworld": "1.7.5041 rev1065",
@@ -47,11 +47,57 @@
         ]
       }
     ],
-    "offline": "pending",
+    "offline": "passed",
     "live": "pending",
-    "note": "Shared probe passed the CT bridge check. Actual notification hooks remain unverified."
+    "note": "30 isolated checks passed with the installed LFS and CT hooks. Simulated guest loss, host confirmation and removal, visibility, timeouts, retries and stale replies. Three-colony checks passed. The full suite also stops on an unrelated Fortified build check on the unchanged baseline."
   },
   "compatibilityHistory": [
+    {
+      "patchVersion": "1.0.0",
+      "patchFiles": [
+        {
+          "path": "Assemblies/MPCompat_LfsNotifications.dll",
+          "sha256": "fdf3d45e231d2a87427d043d6de643c5310e0e4f641ced349490df2024de8345",
+          "assemblyMvid": "e9b13d9b-d5e5-4bd2-bb80-0d983380a628"
+        }
+      ],
+      "rimworld": "1.7.5041 rev1065",
+      "colonyTogether": {
+        "packageId": "Rimworld.Multiplayer",
+        "workshop": "3825809806",
+        "version": "0.64",
+        "files": [
+          {
+            "path": "Assemblies/ColonyTogether.Prototype.dll",
+            "sha256": "0bfecca47dacfd41d7c1840cd866c63be99b570330b709580b59c4eb7df95ebc",
+            "assemblyMvid": "756c567e-e714-4b13-820a-276642c1c53f"
+          },
+          {
+            "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v12.dll",
+            "sha256": "1c2e4a092329c51b8a0e8cb87a8684aee3bd8de5fe65e6f2461d9c8106f11ec8",
+            "assemblyMvid": "67777728-c9ce-437e-958a-817bda76b98a"
+          }
+        ]
+      },
+      "multiplayerApi": 12,
+      "targets": [
+        {
+          "packageId": "LazyFridayStudio.UIRethemed.Notifications",
+          "workshop": "3827650605",
+          "version": "1.10.0",
+          "files": [
+            {
+              "path": "Versions/1.7/Assemblies/UIRethemedNotifications.dll",
+              "sha256": "191fa8b573127cc3ec5c58083c99067cb7cf5940ff093ef59acfd115b6f43ab9",
+              "assemblyMvid": "b835ba9c-4c30-4e0e-93ce-3908ed45de56"
+            }
+          ]
+        }
+      ],
+      "offline": "pending",
+      "live": "pending",
+      "note": "Shared probe passed the CT bridge check. Actual notification hooks remain unverified."
+    },
     {
       "patchVersion": "1.0.0",
       "patchFiles": [
