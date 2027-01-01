@@ -7,37 +7,25 @@
     <match Class="PatchOperationSequence">
       <operations>
         <li Class="PatchOperationConditional">
-          <xpath>Defs/Vehicles.VehicleDef[defName='VVE_BangBus' or defName='VVE_Scytheman' or defName='VVE_Bulldog' or defName='VVE_Roadrunner' or defName='VVE_Tango' or defName='VVE_Badger']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
+          <xpath>Defs/Vehicles.VehicleDef[defName='VVE_BangBus' or defName='VVE_Roadrunner' or defName='VVE_Tango' or defName='VVE_Nomad']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
           <match Class="PatchOperationAdd">
-            <xpath>Defs/Vehicles.VehicleDef[defName='VVE_BangBus' or defName='VVE_Scytheman' or defName='VVE_Bulldog' or defName='VVE_Roadrunner' or defName='VVE_Tango' or defName='VVE_Badger']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
+            <xpath>Defs/Vehicles.VehicleDef[defName='VVE_BangBus' or defName='VVE_Roadrunner' or defName='VVE_Tango' or defName='VVE_Nomad']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
+            <value>
+              <li Class="RVwithPD.CompProperties_RVwitPD">
+                <mapWidth>7</mapWidth>
+                <mapHeight>5</mapHeight>
+              </li>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/Vehicles.VehicleDef[defName='VVE_Bunsen' or defName='VVE_Highwayman' or defName='VVE_Mule' or defName='VVE_Wagon']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>Defs/Vehicles.VehicleDef[defName='VVE_Bunsen' or defName='VVE_Highwayman' or defName='VVE_Mule' or defName='VVE_Wagon']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
             <value>
               <li Class="RVwithPD.CompProperties_RVwitPD">
                 <mapWidth>6</mapWidth>
                 <mapHeight>4</mapHeight>
-              </li>
-            </value>
-          </match>
-        </li>
-        <li Class="PatchOperationConditional">
-          <xpath>Defs/Vehicles.VehicleDef[defName='VVE_Bunsen' or defName='VVE_Highwayman' or defName='VVE_Mosquito' or defName='VVE_Nomad']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
-          <match Class="PatchOperationAdd">
-            <xpath>Defs/Vehicles.VehicleDef[defName='VVE_Bunsen' or defName='VVE_Highwayman' or defName='VVE_Mosquito' or defName='VVE_Nomad']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
-            <value>
-              <li Class="RVwithPD.CompProperties_RVwitPD">
-                <mapWidth>5</mapWidth>
-                <mapHeight>4</mapHeight>
-              </li>
-            </value>
-          </match>
-        </li>
-        <li Class="PatchOperationConditional">
-          <xpath>Defs/Vehicles.VehicleDef[defName='VVE_Mule' or defName='VVE_Wagon' or defName='VVE_Lightning' or defName='VVE_Springbok']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
-          <match Class="PatchOperationAdd">
-            <xpath>Defs/Vehicles.VehicleDef[defName='VVE_Mule' or defName='VVE_Wagon' or defName='VVE_Lightning' or defName='VVE_Springbok']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
-            <value>
-              <li Class="RVwithPD.CompProperties_RVwitPD">
-                <mapWidth>5</mapWidth>
-                <mapHeight>3</mapHeight>
               </li>
             </value>
           </match>
@@ -49,7 +37,7 @@
             <value>
               <li Class="RVwithPD.CompProperties_RVwitPD">
                 <mapWidth>4</mapWidth>
-                <mapHeight>3</mapHeight>
+                <mapHeight>4</mapHeight>
               </li>
             </value>
           </match>
@@ -60,19 +48,31 @@
             <xpath>Defs/Vehicles.VehicleDef[defName='VVE_Roadkill']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
             <value>
               <li Class="RVwithPD.CompProperties_RVwitPD">
-                <mapWidth>4</mapWidth>
+                <mapWidth>5</mapWidth>
                 <mapHeight>4</mapHeight>
               </li>
             </value>
           </match>
         </li>
         <li Class="PatchOperationConditional">
-          <xpath>Defs/Vehicles.VehicleDef[defName='VVE_Toad' or defName='VVE_Udar']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
+          <xpath>Defs/Vehicles.VehicleDef[defName='VVE_Scytheman' or defName='VVE_Bulldog' or defName='VVE_Springbok']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
           <match Class="PatchOperationAdd">
-            <xpath>Defs/Vehicles.VehicleDef[defName='VVE_Toad' or defName='VVE_Udar']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
+            <xpath>Defs/Vehicles.VehicleDef[defName='VVE_Scytheman' or defName='VVE_Bulldog' or defName='VVE_Springbok']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
             <value>
               <li Class="RVwithPD.CompProperties_RVwitPD">
-                <mapWidth>5</mapWidth>
+                <mapWidth>7</mapWidth>
+                <mapHeight>4</mapHeight>
+              </li>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/Vehicles.VehicleDef[defName='VVE_Toad' or defName='VVE_Mosquito' or defName='VVE_Lightning']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>Defs/Vehicles.VehicleDef[defName='VVE_Toad' or defName='VVE_Mosquito' or defName='VVE_Lightning']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
+            <value>
+              <li Class="RVwithPD.CompProperties_RVwitPD">
+                <mapWidth>6</mapWidth>
                 <mapHeight>5</mapHeight>
               </li>
             </value>
@@ -84,32 +84,56 @@
             <xpath>Defs/Vehicles.VehicleDef[defName='VVE_Smuggler']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
             <value>
               <li Class="RVwithPD.CompProperties_RVwitPD">
-                <mapWidth>7</mapWidth>
-                <mapHeight>3</mapHeight>
-              </li>
-            </value>
-          </match>
-        </li>
-        <li Class="PatchOperationConditional">
-          <xpath>Defs/Vehicles.VehicleDef[defName='VVE_Snatcher' or defName='VVE_Paladin']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
-          <match Class="PatchOperationAdd">
-            <xpath>Defs/Vehicles.VehicleDef[defName='VVE_Snatcher' or defName='VVE_Paladin']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
-            <value>
-              <li Class="RVwithPD.CompProperties_RVwitPD">
-                <mapWidth>7</mapWidth>
+                <mapWidth>8</mapWidth>
                 <mapHeight>4</mapHeight>
               </li>
             </value>
           </match>
         </li>
         <li Class="PatchOperationConditional">
-          <xpath>Defs/Vehicles.VehicleDef[defName='VVE_Wisent' or defName='VVE_BigRig' or defName='VVE_Burya' or defName='VVE_Hermano' or defName='VVE_Louie' or defName='VVE_Marshal']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
+          <xpath>Defs/Vehicles.VehicleDef[defName='VVE_Snatcher' or defName='VVE_Marshal' or defName='VVE_Udar']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
           <match Class="PatchOperationAdd">
-            <xpath>Defs/Vehicles.VehicleDef[defName='VVE_Wisent' or defName='VVE_BigRig' or defName='VVE_Burya' or defName='VVE_Hermano' or defName='VVE_Louie' or defName='VVE_Marshal']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
+            <xpath>Defs/Vehicles.VehicleDef[defName='VVE_Snatcher' or defName='VVE_Marshal' or defName='VVE_Udar']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
             <value>
               <li Class="RVwithPD.CompProperties_RVwitPD">
-                <mapWidth>7</mapWidth>
+                <mapWidth>8</mapWidth>
                 <mapHeight>5</mapHeight>
+              </li>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/Vehicles.VehicleDef[defName='VVE_Wisent' or defName='VVE_Badger']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>Defs/Vehicles.VehicleDef[defName='VVE_Wisent' or defName='VVE_Badger']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
+            <value>
+              <li Class="RVwithPD.CompProperties_RVwitPD">
+                <mapWidth>8</mapWidth>
+                <mapHeight>6</mapHeight>
+              </li>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/Vehicles.VehicleDef[defName='VVE_BigRig']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>Defs/Vehicles.VehicleDef[defName='VVE_BigRig']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
+            <value>
+              <li Class="RVwithPD.CompProperties_RVwitPD">
+                <mapWidth>12</mapWidth>
+                <mapHeight>8</mapHeight>
+              </li>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/Vehicles.VehicleDef[defName='VVE_Burya' or defName='VVE_Louie' or defName='VVE_Paladin']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>Defs/Vehicles.VehicleDef[defName='VVE_Burya' or defName='VVE_Louie' or defName='VVE_Paladin']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
+            <value>
+              <li Class="RVwithPD.CompProperties_RVwitPD">
+                <mapWidth>9</mapWidth>
+                <mapHeight>6</mapHeight>
               </li>
             </value>
           </match>
@@ -120,8 +144,8 @@
             <xpath>Defs/Vehicles.VehicleDef[defName='VVE_Cherokee']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
             <value>
               <li Class="RVwithPD.CompProperties_RVwitPD">
-                <mapWidth>11</mapWidth>
-                <mapHeight>5</mapHeight>
+                <mapWidth>14</mapWidth>
+                <mapHeight>8</mapHeight>
               </li>
             </value>
           </match>
@@ -132,7 +156,19 @@
             <xpath>Defs/Vehicles.VehicleDef[defName='VVE_Goliath']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
             <value>
               <li Class="RVwithPD.CompProperties_RVwitPD">
-                <mapWidth>7</mapWidth>
+                <mapWidth>9</mapWidth>
+                <mapHeight>9</mapHeight>
+              </li>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/Vehicles.VehicleDef[defName='VVE_Hermano']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>Defs/Vehicles.VehicleDef[defName='VVE_Hermano']/comps[not(li[@Class='RVwithPD.CompProperties_RVwitPD'])]</xpath>
+            <value>
+              <li Class="RVwithPD.CompProperties_RVwitPD">
+                <mapWidth>10</mapWidth>
                 <mapHeight>7</mapHeight>
               </li>
             </value>

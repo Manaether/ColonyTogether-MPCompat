@@ -3,7 +3,7 @@
   <name>[AE-MPCompat] - Vehicle Interior Framework</name>
   <author>Manaether</author>
   <packageId>mpcompat.vehicleinteriorframework</packageId>
-  <modVersion>0.2.0</modVersion>
+  <modVersion>0.2.1</modVersion>
   <supportedVersions><li>1.7</li></supportedVersions>
   <description>Experimental multiplayer support for 32 shaped Vanilla Vehicles Expanded interiors, a linked cargo box and vehicle weight limits. Includes home retrofits, host caravan packing, colony ownership and Walk the World integration. Existing cabins keep their shape. Use matching builds and VIF settings on the host and all clients. Test on a backup. Live testing pending.</description>
   <modDependencies>

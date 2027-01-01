@@ -37,7 +37,8 @@ internal sealed class Layout
     internal IntVec3 Door, Cab, Box;
     internal readonly List<IntVec3> Walls = new();
     internal IntVec3 DoorWall => Door.x == 1 ? Door + IntVec3.West : Door + IntVec3.South;
-    internal IntVec3 CabWall => Cab + IntVec3.East;
+    // VIF takes the outer wall for mounted controls and the floor cell for a freestanding seat.
+    internal IntVec3 CabTarget => Cab.x == Width ? Cab + IntVec3.East : Cab;
 
     internal static bool TryParse(IReadOnlyList<string> rows, out Layout plan)
     {
@@ -59,7 +60,11 @@ internal sealed class Layout
                 switch (token)
                 {
                     case 'D' when x == 1 || cell.z == 1: shape.Door = cell; break;
-                    case 'C' when x == shape.Width: shape.Cab = cell; break;
+                    case 'C' when x == shape.Width ||
+                        // Like Map.Center, divide the full map size including both border tiles.
+                        (x == (shape.Width + 2) / 2 && cell.z == (shape.Height + 2) / 2):
+                        shape.Cab = cell;
+                        break;
                     case 'B': shape.Box = cell; continue;
                     case '.': break;
                     default: return false;
@@ -103,8 +108,8 @@ internal static class Hull
         var copy = (CompProperties)Clone.Invoke(source, null);
         ExitX.SetValue(copy, plan.DoorWall.x);
         ExitZ.SetValue(copy, plan.DoorWall.z);
-        CabX.SetValue(copy, plan.CabWall.x);
-        CabZ.SetValue(copy, plan.CabWall.z);
+        CabX.SetValue(copy, plan.CabTarget.x);
+        CabZ.SetValue(copy, plan.CabTarget.z);
         return copy;
     }
 

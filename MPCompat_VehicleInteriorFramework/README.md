@@ -1,6 +1,8 @@
 # [AE-MPCompat] - Vehicle Interior Framework
 
-Experimental 0.2.0 for RimWorld 1.7 and the recorded Multiplayer 0.64, Vehicle Framework and [Vehicle Interior Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3184281714) builds. Use a disposable copy of the campaign. Live multiplayer testing is pending.
+Experimental 0.2.1 for RimWorld 1.7 and the recorded Multiplayer 0.64, Vehicle Framework and [Vehicle Interior Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3184281714) builds. Use a disposable copy of the campaign. Live multiplayer testing is pending.
+
+Version 0.2.1 adds a row and column to 29 custom plans and two of each to the Goliath for a single center tile. The native RV and Trawler dimensions stay the same. The Scytheman has a clear central aisle. The Roadrunner has a complete 4 × 5 bed and 2 × 5 cab. The updated DLL places the Goliath driver seat at RimWorld’s center tile on its 9 × 9 deck. Other models retain their wall mounts. Existing maps retain their original walls, contents and dimensions.
 
 ## Install and retrofit
 
@@ -21,42 +23,42 @@ Creation uses VIF's generator on the original vehicle and consumes no materials.
 
 ## Floor plans
 
-The [32 layouts](Defs/VehicleLayouts.xml) follow the [vehicle artwork](tests/LayoutDesign.md). Each envelope excludes the outer wall. Hull tiles model tapered ends, engines, turrets and other unusable areas inside a rectangular pocket map. Floor counts include the standable cargo point and access tiles. The RV and Trawler retain their original envelopes. Matching default sizes enable shaping during multiplayer generation. Existing cabins retain their shape and custom dimensions that differ from the plan retain a rectangular floor.
+The [32 layouts](Defs/VehicleLayouts.xml) use [rectangular rooms](tests/LayoutDesign.md) sized for the cabin. Twenty-two have a single open floor. Ten have two compartments joined by a clear passage. No default floor tile requires crossing the cab or cargo box. Floor counts include the access tiles, cargo point and any passage, and exclude internal partitions and the outer wall. The RV and Trawler retain their native dimensions. Higher tiers generally offer more space within each class. Vehicle upgrades affect cargo and roles without resizing the cabin. If custom dimensions differ from the default, the cabin keeps a single rectangular floor.
 
 | Vehicle | Envelope | Floor tiles | Base cargo (kg) | Crew slots | Passenger slots |
 | --- | --- | --- | --- | --- | --- |
-| Badger | 6 × 4 | 18 | 260 | 2 | 4 |
-| Bang Bus | 6 × 4 | 22 | 140 | 1 | 5 |
-| Big Rig | 7 × 5 | 27 | 2200 | 1 | 1 |
-| Bulldog | 6 × 4 | 17 | 100 | 2 | 0 |
-| Bunsen | 5 × 4 | 14 | 80 | 2 | 0 |
-| Burya | 7 × 5 | 22 | 180 | 3 | 0 |
-| Cherokee | 11 × 5 | 47 | 4600 | 2 | 0 |
-| Goliath | 7 × 7 | 32 | 840 | 6 | 4 |
-| Hermano | 7 × 5 | 27 | 800 | 1 | 1 |
-| Highwayman | 5 × 4 | 15 | 180 | 2 | 1 |
-| Lightning | 5 × 3 | 10 | 240 | 1 | 1 |
-| Louie | 7 × 5 | 24 | 780 | 1 | 5 |
-| Marshal | 7 × 5 | 27 | 125 | 3 | 0 |
-| Mosquito | 5 × 4 | 14 | 100 | 1 | 3 |
-| Mule | 5 × 3 | 13 | 600 | 1 | 1 |
-| Nomad | 5 × 4 | 17 | 380 | 1 | 3 |
-| Paladin | 7 × 4 | 23 | 310 | 2 | 6 |
-| Prowler | 4 × 3 | 8 | 220 | 1 | 0 |
-| Roadkill | 4 × 4 | 11 | 60 | 1 | 0 |
-| Roadrunner | 6 × 4 | 20 | 600 | 1 | 1 |
-| RV | 11 × 7 | 69 | 550 | 1 | 1 |
-| Scytheman | 6 × 4 | 15 | 120 | 1 | 0 |
-| Smuggler | 7 × 3 | 16 | 460 | 1 | 3 |
-| Snatcher | 7 × 4 | 26 | 200 | 1 | 5 |
-| Springbok | 5 × 3 | 12 | 300 | 1 | 3 |
-| Tango | 6 × 4 | 19 | 260 | 2 | 4 |
-| Toad | 5 × 5 | 21 | 400 | 1 | 3 |
-| Traveller | 4 × 3 | 9 | 300 | 1 | 1 |
+| Badger | 8 × 6 | 48 | 260 | 2 | 4 |
+| Bang Bus | 7 × 5 | 35 | 140 | 1 | 5 |
+| Big Rig | 12 × 8 | 89 | 2200 | 1 | 1 |
+| Bulldog | 7 × 4 | 28 | 100 | 2 | 0 |
+| Bunsen | 6 × 4 | 24 | 80 | 2 | 0 |
+| Burya | 9 × 6 | 49 | 180 | 3 | 0 |
+| Cherokee | 14 × 8 | 105 | 4600 | 2 | 0 |
+| Goliath | 9 × 9 | 81 | 840 | 6 | 4 |
+| Hermano | 10 × 7 | 64 | 800 | 1 | 1 |
+| Highwayman | 6 × 4 | 24 | 180 | 2 | 1 |
+| Lightning | 6 × 5 | 30 | 240 | 1 | 1 |
+| Louie | 9 × 6 | 54 | 780 | 1 | 5 |
+| Marshal | 8 × 5 | 40 | 125 | 3 | 0 |
+| Mosquito | 6 × 5 | 30 | 100 | 1 | 3 |
+| Mule | 6 × 4 | 21 | 600 | 1 | 1 |
+| Nomad | 7 × 5 | 35 | 380 | 1 | 3 |
+| Paladin | 9 × 6 | 54 | 310 | 2 | 6 |
+| Prowler | 4 × 4 | 16 | 220 | 1 | 0 |
+| Roadkill | 5 × 4 | 20 | 60 | 1 | 0 |
+| Roadrunner | 7 × 5 | 31 | 600 | 1 | 1 |
+| RV | 11 × 7 | 71 | 550 | 1 | 1 |
+| Scytheman | 7 × 4 | 25 | 120 | 1 | 0 |
+| Smuggler | 8 × 4 | 32 | 460 | 1 | 3 |
+| Snatcher | 8 × 5 | 40 | 200 | 1 | 5 |
+| Springbok | 7 × 4 | 28 | 300 | 1 | 3 |
+| Tango | 7 × 5 | 35 | 260 | 2 | 4 |
+| Toad | 6 × 5 | 30 | 400 | 1 | 3 |
+| Traveller | 4 × 4 | 16 | 300 | 1 | 1 |
 | Trawler | 7 × 7 | 43 | 750 | 1 | 1 |
-| Udar | 5 × 5 | 18 | 125 | 3 | 0 |
-| Wagon | 5 × 3 | 13 | 320 | 1 | 3 |
-| Wisent | 7 × 5 | 29 | 600 | 1 | 9 |
+| Udar | 8 × 5 | 40 | 125 | 3 | 0 |
+| Wagon | 6 × 4 | 24 | 320 | 1 | 3 |
+| Wisent | 8 × 6 | 43 | 600 | 1 | 9 |
 
 Dirtbike, Charley, Dinghy, Frog and Warbird remain excluded. Base values are from the recorded vehicle definitions. Upgrades and other mods may change them. These layouts do not add seats or enable land crossings for aircraft.
 
