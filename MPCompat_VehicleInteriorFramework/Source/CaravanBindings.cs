@@ -24,7 +24,7 @@ internal static partial class CaravanBridge
         private readonly PropertyInfo worldPathGrid;
         private readonly MethodInfo worldPassable, worldCanReach;
         private readonly PropertyInfo settlement, active;
-        private readonly MethodInfo mayControl, descendants;
+        private readonly MethodInfo group, mayControl, descendants;
         private readonly object command;
 
         internal Bindings()
@@ -87,6 +87,7 @@ internal static partial class CaravanBridge
             authority = Field(Bridge.Ct("Bridge"), "Host");
             settlement = Property(authority.FieldType, "Settlement");
             active = Property(settlement.PropertyType, "Active");
+            group = Method(settlement.PropertyType, "Group", typeof(int));
             Type act = Bridge.Ct("Act");
             command = Enum.Parse(act, "Command");
             mayControl = Method(Bridge.Ct("OwnershipRule"), "May", settlement.PropertyType, typeof(int), act, typeof(Thing));
@@ -108,10 +109,16 @@ internal static partial class CaravanBridge
         {
             object host = authority.GetValue(null);
             object data = host == null ? null : settlement.GetValue(host);
-            return data != null && May(thing) && (active.GetValue(data) is not true ||
+            if (data == null || thing == null) return false;
+            // CT's public API takes a player slot. Its internal command rule takes
+            // SettlementData.Group(slot), including for every carried object.
+            bool colonies = active.GetValue(data) is true;
+            if (group.Invoke(data, new object[] { sender }) is not int actor || (colonies && actor <= 0))
+                return false;
+            return May(thing) && (!colonies ||
                 ((IEnumerable<Thing>)descendants.Invoke(null, new object[] { thing })).All(May));
 
-            bool May(Thing target) => Convert.ToInt32(mayControl.Invoke(null, new[] { data, sender, command, target })) == 0;
+            bool May(Thing target) => Convert.ToInt32(mayControl.Invoke(null, new[] { data, actor, command, target })) == 0;
         }
 
         private static MethodInfo Method(Type type, string name, params Type[] args) =>

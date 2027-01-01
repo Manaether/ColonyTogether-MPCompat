@@ -6,12 +6,12 @@
   "missing": "Test guest upgrades, the Goliath door, reconnects, cargo, filters and connected hauling on a backup. Existing maps retain their size. Altered or unrecognized layouts are skipped. Installed furniture and hidden container contents are outside the loose cargo limit.",
   "packageId": "mpcompat.vehicleinteriorframework",
   "testedAgainst": {
-    "patchVersion": "0.4.0",
+    "patchVersion": "0.4.1",
     "patchFiles": [
       {
         "path": "Assemblies/MPCompat_VehicleInteriorFramework.dll",
-        "sha256": "05cd8b6d76c5327e186cdf9dfdc47c7e7fa138833bc2de860ab0ccc995c6d40b",
-        "assemblyMvid": "87755325-aa82-4038-a7ea-cc5a543c4660"
+        "sha256": "e60951f0a163ba4a67ad137c9ec175bde3dc90f0f9f6171221a50ec7c45e0af8",
+        "assemblyMvid": "9989073d-21d4-487f-8c45-0fadc5b83c93"
       },
       {
         "path": "Assemblies/RimworldMultiplayer.Api.v11.dll",
@@ -121,9 +121,127 @@
     ],
     "offline": "passed",
     "live": "pending",
-    "note": "613 offline checks with Caravan Planning and Walk the World, 606 standalone and 39 startup checks in each mode. Tested 43 old layouts, stale previews, blocked tiles, furniture and cargo retention, interruption rollback and native VIF cab mounting with simulated registration. Live guest upgrades and save/reconnect pending."
+    "note": "CT 0.64 ownership regression reproduced and fixed for mismatched player slots and colony IDs. Real CT rules with simulated Mule, outside driver, supplies, inventory, multi-member hauling and foreign denial. 622 combined and 615 standalone checks, 39 startup checks each. Live multiplayer packing still pending."
   },
   "compatibilityHistory": [
+    {
+      "patchVersion": "0.4.0",
+      "patchFiles": [
+        {
+          "path": "Assemblies/MPCompat_VehicleInteriorFramework.dll",
+          "sha256": "05cd8b6d76c5327e186cdf9dfdc47c7e7fa138833bc2de860ab0ccc995c6d40b",
+          "assemblyMvid": "87755325-aa82-4038-a7ea-cc5a543c4660"
+        },
+        {
+          "path": "Assemblies/RimworldMultiplayer.Api.v11.dll",
+          "sha256": "0fdd73e14ceb4e38085351d3a88ae00c7ec5b93d3534d6010acace88b2835f9a",
+          "assemblyMvid": "eb46d0e8-5aeb-4297-b775-d434976302bb"
+        },
+        {
+          "path": "Patches/VehicleInteriors.xml",
+          "sha256": "4cde438650ec59ab441e73e437e88f67c8d62364c2d8bc8be7b82ea1d79ca9ef"
+        },
+        {
+          "path": "Defs/CargoBox.xml",
+          "sha256": "06b685b1dc5e3481764211ec1e9f21f49ae51ea290177b0b990ec7f6e88abc3a"
+        },
+        {
+          "path": "Defs/VehicleLayouts.xml",
+          "sha256": "0d5033fbd658805266845d1d868045da541fb901895deb168cb410f5da2f9fde"
+        }
+      ],
+      "rimworld": "1.7.5041 rev1065",
+      "colonyTogether": {
+        "packageId": "Rimworld.Multiplayer",
+        "workshop": "3825809806",
+        "version": "0.64",
+        "files": [
+          {
+            "path": "Assemblies/ColonyTogether.Prototype.dll",
+            "sha256": "0bfecca47dacfd41d7c1840cd866c63be99b570330b709580b59c4eb7df95ebc",
+            "assemblyMvid": "756c567e-e714-4b13-820a-276642c1c53f"
+          },
+          {
+            "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v12.dll",
+            "sha256": "1c2e4a092329c51b8a0e8cb87a8684aee3bd8de5fe65e6f2461d9c8106f11ec8",
+            "assemblyMvid": "67777728-c9ce-437e-958a-817bda76b98a"
+          }
+        ]
+      },
+      "multiplayerApi": 12,
+      "targets": [
+        {
+          "packageId": "Chaotic.RVInterior",
+          "workshop": "3184281714",
+          "files": [
+            {
+              "path": "1.6 Vehicle Framework Integration/Assemblies/VehicleInteriorFramework.dll",
+              "sha256": "45ea7a43bee7f8c501fc461c449b25798086e169db7e38f6c577cd899beea4d4",
+              "assemblyMvid": "7a3d2941-11d4-4744-af56-991fbbdb5e0a"
+            },
+            {
+              "path": "1.6 Vehicle Framework Integration/Defs/RV.xml",
+              "sha256": "f9a0262af3049b30d182e6456d1f2654fd78411390cec49fb3fe0986ed586ff0"
+            },
+            {
+              "path": "1.6 Vehicle Framework Integration/Patches/VVECompatibility.xml",
+              "sha256": "6628806cb899c5397a992b76ea081c4ec487161a01df2244e1121ce7d9110774"
+            }
+          ]
+        },
+        {
+          "packageId": "SmashPhil.VehicleFramework",
+          "workshop": "3014915404",
+          "version": "1.7.2537 rev31438",
+          "files": [
+            {
+              "path": "1.7/Assemblies/Vehicles.dll",
+              "sha256": "fa891414a10f6d7795ed691b6f775ff14f89f8427bc03e269e628756f4c033bf",
+              "assemblyMvid": "016f1654-e269-4bee-b544-e6a5037db5e8"
+            }
+          ]
+        },
+        {
+          "packageId": "OskarPotocki.VanillaVehiclesExpanded",
+          "workshop": "3014906877",
+          "files": [
+            {
+              "path": "1.7/Defs/VehicleDefs/Tier1/Mule/Mule_VehiclePawn.xml",
+              "sha256": "039c3bdce06965553a8b8925a8c99ae6d61d935add0b08b7954f7c6ec2dc9f7d"
+            }
+          ]
+        },
+        {
+          "packageId": "OskarPotocki.VanillaVehiclesExpandedTier3",
+          "workshop": "3047892432",
+          "files": [
+            {
+              "path": "1.6/Defs/VehicleDefs/Tier3/BigRig/BigRig_VehiclePawn.xml",
+              "sha256": "4c734671a10ca3152373c9cc68c68a938406f1393383bbc35867ea3330b73138"
+            }
+          ]
+        },
+        {
+          "packageId": "adaptive.storage.framework",
+          "workshop": "3854181992",
+          "files": [
+            {
+              "path": "1.7/Assemblies/AdaptiveStorageFramework.dll",
+              "sha256": "16994f6a5f66f451b71e02e71b9195c030e3a25e1ce80106704a50e902e6faa0",
+              "assemblyMvid": "d7c605b3-e59a-4b26-af97-594bc5417053"
+            },
+            {
+              "path": "1.7/Assemblies/1ITransformable.dll",
+              "sha256": "598e25338d988c0e404a1f7afd405542956d3e97b4adcea0c8ba45b102b8573e",
+              "assemblyMvid": "4ee66561-03e8-4f31-a084-965806452d5f"
+            }
+          ]
+        }
+      ],
+      "offline": "passed",
+      "live": "pending",
+      "note": "613 offline checks with Caravan Planning and Walk the World, 606 standalone and 39 startup checks in each mode. Tested 43 old layouts, stale previews, blocked tiles, furniture and cargo retention, interruption rollback and native VIF cab mounting with simulated registration. Live guest upgrades and save/reconnect pending."
+    },
     {
       "patchVersion": "0.3.1",
       "patchFiles": [
