@@ -1,0 +1,2 @@
+# Keep the embedded license bytes identical on Windows and Linux.
+ThirdPartyNotices.md text eol=lf
