@@ -107,6 +107,7 @@ foreach(var method in new[]{AccessTools.Method(typeof(Dialog_FormCaravan),"Notif
 AnimalChecks.Run(Check);
 QuantityChecks.Run(Check, args.Contains("--drag"), args.Contains("--drag-last"));
 InventoryChecks.Run(Check);
+OpeningChecks.Run(Check, args.Contains("--ct"));
 StockChecks.Run(Check,args.Contains("--ct"));
 TradeChecks.Run(Check);
 Console.WriteLine($"PASS {checks} offline checks");

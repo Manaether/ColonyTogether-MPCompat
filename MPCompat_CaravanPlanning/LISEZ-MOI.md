@@ -1,8 +1,11 @@
-# Préparation des caravanes 0.4.0
+# Préparation des caravanes 0.5.0
 
 Module expérimental pour RimWorld 1.7.5041 et Harmony. Il agit sur les fenêtres de formation et de reformation des caravanes. Il ne crée aucune donnée de sauvegarde et n’envoie aucune commande multijoueur. La validation en partie multijoueur reste à faire.
 
 ## Fonctionnement
+
+- Avec la version vérifiée de Multiplayer 0.64, les comparaisons de piles et les ajustements automatiques du brouillon utilisent le mécanisme de consultation locale de Multiplayer. Les stocks sont relus à chaque ouverture. Les commandes manuelles et la validation du départ gardent leur fonctionnement habituel.
+- Cherchez `[Caravan Planning] open ms` dans le journal du client. La mesure couvre la préparation de la fenêtre, les pions, les objets et la sélection automatique. Le journal indique aussi le nombre de consultations locales et de lignes. Le temps avant PostOpen et le premier affichage sont exclus.
 
 - Lors de la formation ou de la reformation d’une caravane, chaque animal affiche son sexe et son âge biologique en années entières. Un animal nommé apparaît sous la forme `Daisy, muffalo (femelle, 4)`. Le nom d’espèce des animaux numérotés reste affiché une seule fois. Avant le premier anniversaire, l’âge affiché est `0`. La recherche, le tri, les noms des colons et le commerce restent inchangés. Cette adaptation de la [fonction d’arl85 intégrée à Tiny Tweaks](ThirdPartyNotices.md) ne nécessite aucun autre mod.
 - À l’ouverture et à la réinitialisation, le module regroupe les piles par définition avant comparaison. Lors du changement de quantité, il limite les recherches aux provisions, lits et mécanoïdes concernés. Chaque ligne réutilise la masse et la quantité pendant son affichage.

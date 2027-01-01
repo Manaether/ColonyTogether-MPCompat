@@ -50,6 +50,8 @@ internal static class Startup
             }
         }
         Optional("inventory", InventoryPass.Install);
+        Optional("local caravan lookups", LocalLookups.Install);
+        Optional("opening diagnostics", Opening.Install);
         Optional("trade", TradePass.Install);
         Optional("stock", StockView.Install);
         Optional("quantity input", h =>

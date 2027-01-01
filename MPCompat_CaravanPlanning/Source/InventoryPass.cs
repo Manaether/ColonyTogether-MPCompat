@@ -51,8 +51,9 @@ internal static class InventoryPass
             if (!b.buckets.TryGetValue(def, out var group)) b.buckets.Add(def, group = new());
             group.Add(row);
         }
-        return b.buckets.TryGetValue(thing.def, out var candidates)
-            ? TransferableUtility.TransferableMatching(thing, candidates, mode) : null;
+        if (!b.buckets.TryGetValue(thing.def, out var candidates)) return null;
+        using var lookup = LocalLookups.Enter();
+        return TransferableUtility.TransferableMatching(thing, candidates, mode);
     }
 
     private static IEnumerable<CodeInstruction> MatchByDef(IEnumerable<CodeInstruction> instructions)

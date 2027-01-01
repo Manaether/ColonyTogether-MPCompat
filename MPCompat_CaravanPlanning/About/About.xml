@@ -3,9 +3,9 @@
   <name>[AE-MPCompat] - Caravan Planning</name>
   <author>Manaether</author>
   <packageId>manaether.aetherion.caravanplanning</packageId>
-  <modVersion>0.4.0</modVersion>
+  <modVersion>0.5.0</modVersion>
   <supportedVersions><li>1.7</li></supportedVersions>
-  <description>Shows animal sex and biological age when forming or reforming a caravan. Skips unrelated cargo quantity controls during input and keeps DragSelect support. Speeds up caravan inventory grouping, supply selection and trade rows. Reuses stock candidates in supported ColonyTogether trade windows while checking ownership on every draw. Preserves Vehicle Framework seat assignments during refreshes and reports slow caravan draws.</description>
+  <description>On the reviewed Multiplayer 0.64 build, avoids repeated mod snapshots while comparing stacks and setting automatic draft quantities. Logs caravan opening times. Shows animal sex and biological age when forming or reforming a caravan. Skips unrelated cargo quantity controls during input and keeps DragSelect support. Speeds up caravan inventory grouping, supply selection and trade rows. Reuses stock candidates in supported ColonyTogether trade windows while checking ownership on every draw. Preserves Vehicle Framework seat assignments during refreshes and reports slow caravan draws.</description>
   <modDependencies>
     <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl></li>
   </modDependencies>

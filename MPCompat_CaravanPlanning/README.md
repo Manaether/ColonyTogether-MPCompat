@@ -1,10 +1,13 @@
 # [AE-MPCompat] - Caravan Planning
 
-Version 0.4.0 · `manaether.aetherion.caravanplanning` · [Français](LISEZ-MOI.md)
+Version 0.5.0 · `manaether.aetherion.caravanplanning` · [Français](LISEZ-MOI.md)
 
 Experimental for RimWorld 1.7.5041 and Harmony. This standalone mod targets Form Caravan, Reform Caravan and trade windows. It has no saved state and sends no multiplayer commands. It has not been tested in a live multiplayer game.
 
 ## What changes
+
+- On the verified Multiplayer 0.64 build, stack matching during a rebuild and automatic draft quantities use Multiplayer's own local lookup scope. This avoids repeating mod state snapshots during comparisons and automatic supply calculations. The scope ends before manual input or dispatch. The game still rebuilds current inventory on each open. Other Multiplayer builds and single player keep their original capture behavior.
+- Search the client log for `[Caravan Planning] open ms`. Each initial build reports time in PostOpen, pawn and item collection, selection, the number of local lookup scopes and the row count. The total excludes time before PostOpen and the first draw. Compare several opens from the same world settlement, then change stock, reopen and check quantities and the final manifest.
 
 - Form Caravan and Reform Caravan show each animal’s sex and biological age in whole years. A named animal reads `Daisy, muffalo (female, 4)`. Numbered animals keep their existing species label. Ages below a year show `0`. Search, sorting, colonist labels and trading keep their original text. This adapts [arl85’s feature from Tiny Tweaks](ThirdPartyNotices.md) and needs no extra mod.
 - On open or reset, group stacks by their outer item definition before the game compares them. A quantity edit checks row membership and reuses the candidates for provisions, beds and escort mechs. Counts, sleeping slots, nutrition, weight and departure rules stay live. Each visible cargo row shares its stack total and item mass only while it draws.
