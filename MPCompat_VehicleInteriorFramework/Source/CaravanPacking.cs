@@ -12,11 +12,12 @@ internal static partial class CaravanBridge
 {
     // VIF refreshes substitute cargo while packing. Enforce CT ownership when the
     // job picks a source as well as when the host accepts the original selection.
-    private static bool GuardPackingHaul(object __instance, Thing item, bool unloading, bool allowInventory,
-        ref IEnumerable<Map> destinations, ref Job job, ref bool __result)
+    private static bool GuardPackingHaul(LordJob_FormAndSendCaravan __instance, List<Pawn> ___passengers,
+        Thing item, bool unloading, bool allowInventory, ref IEnumerable<Map> destinations, ref Job job, ref bool __result)
     {
         if (!Bridge.Active) return true;
-        if (Bridge.Host && HaulSourceAllowed(__instance, item, unloading))
+        if (Bridge.Host && !CaravanDeparture.Personal(__instance, ___passengers, item) &&
+            HaulSourceAllowed(__instance, item, unloading))
         {
             if (allowInventory && !unloading && item is not Pawn)
                 destinations = CargoRoutes.FloorDestinations(destinations);

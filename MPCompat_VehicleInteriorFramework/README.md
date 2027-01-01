@@ -1,6 +1,12 @@
 # [AE-MPCompat] - Vehicle Interior Framework
 
-Experimental 0.6.3 for RimWorld 1.7 and the recorded Multiplayer 0.64, Vehicle Framework and [Vehicle Interior Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3184281714) builds. Use a disposable copy of the campaign. Live multiplayer testing is pending.
+Experimental 0.6.4 for RimWorld 1.7 and the recorded Multiplayer 0.64, Vehicle Framework and [Vehicle Interior Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3184281714) builds. Use a disposable copy of the campaign. Live multiplayer testing is pending.
+
+In 0.6.4 an outside driver can board with a personal weapon or meal without changing a complete cargo order. When packing starts, the host records each outside passenger’s unlisted inventory stacks. These still weigh against the vehicle limit. Moving a stack out of that pawn’s inventory or increasing its size restores normal cargo checks. Existing cabin goods, goods already aboard and reforming caravans keep VIF’s normal counting rules. Older packing jobs have no inventory record. Cancel and form a fresh caravan to use this protection.
+
+**Force departure** shows the missing quantities and any extra cargo aboard. Confirming asks the host to stop new item pickups and unloading for this caravan. Hauls already in progress can finish. Everything else still waiting at the colony stays there. The crew must still board, fill the driver roles and reach a valid exit within the weight limit. Going back keeps normal packing. The inventory record and the force choice are saved with the packing job.
+
+Test normal departure on a backup with a driver carrying a personal ration and weapon. Repeat with part of the order outstanding, check the warning, go back and verify packing continues. Then confirm Force departure, check the actual items at both ends, and repeat with another colony and a reconnect. A different colony must be unable to force the vehicle to leave.
 
 In 0.6.3 **Send** announces packing to the guest only after the host confirms that the job started. If a spare stack becomes unavailable, the host uses the remaining eligible stacks from the same row when they cover the full order. A shortage identifies the affected item. Each selected pawn is required individually, including animals in a group. Unchecked riders leave their cached seats out of the request. The host still checks colony ownership, drivers, seats, capacity, cargo already aboard and the route.
 
@@ -18,7 +24,7 @@ In 0.4.2 the host checks for new and removed electrical devices every 60 ticks o
 
 In 0.4.1 the host looks up the requesting player's colony before checking the Mule or another vehicle, crew, carried items and selected supplies. A player can form a caravan even when their multiplayer slot differs from their colony ID. The same check applies when packing jobs find replacement stacks and when moving cargo through the interior box.
 
-Version 0.6.3 requires [Adaptive Storage Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3854181992) on every peer. Existing cargo boxes keep their identity and become one-cell shelves. One physical stack is either in vehicle inventory or on the cabin map. Keep a backup before saving with this version.
+Version 0.6.4 requires [Adaptive Storage Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3854181992) on every peer. Existing cargo boxes keep their identity and become one-cell shelves. One physical stack is either in vehicle inventory or on the cabin map. Keep a backup before saving with this version.
 
 New interiors have a single open floor. The front wall on the right holds **Vehicle cab access**, the door to the driving cab. The separate exit on the left or bottom leads outside. The Mule now has 24 floor tiles instead of 21. The Goliath keeps its 9 × 9 deck with a clear center. Previously generated cabins keep their layout until you choose **Update interior**.
 

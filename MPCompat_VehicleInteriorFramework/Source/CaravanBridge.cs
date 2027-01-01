@@ -34,6 +34,8 @@ internal static partial class CaravanBridge
         harmony.Patch(api.AskLeave, prefix: First(nameof(AskLeave)));
         harmony.Patch(api.DebugForm, prefix: First(nameof(DebugForm)));
         harmony.Patch(api.TryHaul, prefix: First(nameof(GuardPackingHaul)));
+        CaravanDeparture.Install(harmony, api);
+        InstallForce(harmony);
     }
 
     private static HarmonyMethod First(string method) =>

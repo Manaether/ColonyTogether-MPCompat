@@ -53,6 +53,7 @@ void Stub(MethodBase method, string handler) => sandbox.Patch(method, prefix: ne
 foreach (var name in new[] { "Message", "Warning", "Error" })
     Stub(AccessTools.Method(typeof(Log), name, new[] { typeof(string) }), nameof(ProbeSession.Record));
 Stub(AccessTools.PropertyGetter(typeof(GenFilePaths), "SaveDataFolderPath"), nameof(ProbeSession.Scratch));
+Stub(AccessTools.PropertyGetter(typeof(Prefs), "LogVerbose"), nameof(ProbeSession.Off));
 if (args.Contains("--startup"))
 {
     var startup = typeof(Startup);
@@ -63,6 +64,9 @@ if (args.Contains("--startup"))
     var packs = (System.Collections.IDictionary)AccessTools.Field(watch, "packOf").GetValue(null);
     packs[startup.Assembly] = pack;
     Check(Multiplayer.Available && Multiplayer.HostApiVersion == 12, "supplied facade detects CT API 12");
+    // Install the switch before Harmony compiles the VIF readiness wrappers.
+    sandbox.Patch(AccessTools.PropertyGetter(typeof(Bridge), "Host"),
+        prefix: new HarmonyMethod(typeof(DepartureChecks), nameof(DepartureChecks.Host)));
     CargoBoxChecks.Setup();
     RuntimeHelpers.RunClassConstructor(startup.TypeHandle);
     Check(Startup.Ready && Harmony.HasAnyPatches(Startup.Id), "CT accepts actions and Harmony hooks");
@@ -99,6 +103,7 @@ if (args.Contains("--startup"))
         Check(Harmony.GetPatchInfo(target)?.Owners.Contains(Startup.Id) == true, target.Name + " payload check installed");
     CargoBoxChecks.Integration(sandbox, Check);
     SeatChecks.Run(sandbox, Check);
+    DepartureChecks.Run(sandbox, Check);
     UnloadChecks.Run(sandbox, Check);
     Check(CaravanBridge.Apply(null, null, null, null) < 0, "offline caravan request refused");
     AccessChecks.Run(sandbox, Check);
@@ -108,7 +113,6 @@ if (args.Contains("--startup"))
 }
 else
 {
-    Stub(AccessTools.PropertyGetter(typeof(Prefs), "LogVerbose"), nameof(ProbeSession.Off));
     LayoutChecks.Run(ws, Check);
     UpgradeChecks.Run(Check);
     PayloadChecks.Run(Check);

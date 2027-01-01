@@ -17,7 +17,7 @@ internal static partial class CaravanBridge
         internal readonly Type Vehicle = Bridge.Vf("Vehicles.VehiclePawn");
         internal readonly MethodInfo Form, Reform, AskLeave, DebugForm, ConfirmVif, Send, SendHelper, Check, Seats,
             CanOperate, AssignSeat, ResolveSeats, Crew, Start, Dirty, MapRoute, TryHaul, OpenInterior;
-        internal readonly FieldInfo Formation, FormationPawns, Handlers, Assignments, Role, SeatHandler, JobVehicles;
+        internal readonly FieldInfo Formation, FormationPawns, Handlers, Assignments, Role, SeatHandler, JobVehicles, JobPassengers;
         internal readonly PropertyInfo Dialog, Lead, Destination, Aboard, AllAssignments, Slots;
         internal readonly ConstructorInfo SeatConstructor;
         private readonly FieldInfo authority, worldReachability;
@@ -76,6 +76,7 @@ internal static partial class CaravanBridge
             OpenInterior = Method(Bridge.Vif("VehicleInteriorFramework.InteriorCargo"), "TryGetMap",
                 Vehicle, typeof(Map).MakeByRefType());
             JobVehicles = Field(job, "vehicles");
+            JobPassengers = Field(job, "passengers");
             TryHaul = Method(job, "TryHaul", typeof(Pawn), typeof(Thing), typeof(int), typeof(IEnumerable<Map>),
                 typeof(HashSet<Thing>), typeof(Dictionary<,>).MakeGenericType(Vehicle, typeof(float)),
                 typeof(Job).MakeByRefType(), typeof(bool), typeof(bool));
