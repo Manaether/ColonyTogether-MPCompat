@@ -33,6 +33,7 @@ public sealed partial class CargoBox : AdaptiveStorage.ThingClass
             markDirty == null || itemsShared?.FieldType != typeof(bool))
             throw new MissingMemberException("Cargo box integration");
         InstallShelf(harmony);
+        InstallRendering(harmony);
         caravan = new CaravanBridge.Bindings();
         Bridge.Require(Multiplayer.RegisterLocalMethod(typeof(CargoBox), nameof(OpenTransfers)), "cargo box menu");
         Bridge.Require(Multiplayer.RegisterWindowRule(typeof(CargoMenu), "local"), "cargo box menu window");
@@ -187,7 +188,7 @@ public sealed partial class CargoBox : AdaptiveStorage.ThingClass
         (thing.Faction == null || thing.Faction == Faction) && !thing.IsForbidden(Faction) &&
         !Map.reservationManager.IsReserved(thing) && !Map.physicalInteractionReservationManager.IsReserved(thing);
 
-    private static bool Eligible(Thing thing) =>
+    internal static bool Eligible(Thing thing) =>
         !thing.Destroyed && thing.stackCount > 0 && thing.def.category == ThingCategory.Item &&
         thing is not IThingHolder && thing is not Pawn &&
         (thing is not ThingWithComps item || item.AllComps?.Any(comp => comp is IThingHolder) != true);
@@ -273,6 +274,9 @@ public sealed partial class CargoBox : AdaptiveStorage.ThingClass
     // group and the ASF cell cache at the old location. Re-register the same
     // objects, with no stack merge, conversion, or destruction of other items.
     internal static void Relocate(Thing thing, IntVec3 destination)
+        => Relocate(thing, destination, thing.Map);
+
+    internal static void Relocate(Thing thing, IntVec3 destination, Map target)
     {
         var map = thing.Map;
         var origin = thing.Position;
@@ -280,7 +284,7 @@ public sealed partial class CargoBox : AdaptiveStorage.ThingClass
         try
         {
             thing.Position = destination;
-            thing.SpawnSetup(map, false);
+            thing.SpawnSetup(target, false);
         }
         catch
         {

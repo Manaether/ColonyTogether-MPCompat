@@ -148,6 +148,8 @@ internal sealed class Retrofit
         }
         else
         {
+            if (CargoStorageTab.Shelf(pawn) is { } shelf)
+                yield return new CargoUnload(pawn, shelf).Command();
             if (pawn.Map.Parent is not Settlement || pawn.Map.ParentFaction != pawn.Faction ||
                 !Hull.HasInterior(pawn)) yield break;
             if (InteriorUpgrade.Inspect(pawn, interior) is { } update)

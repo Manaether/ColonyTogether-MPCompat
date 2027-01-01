@@ -96,6 +96,10 @@ internal static class VehicleHostChecks
             check(Startup.Travel(origin,48,new[]{11,66})==-21,"no mixed foot and vehicle departure");
             check(Go()==-22,"missing movement capability prevents exit");
             engine = true;
+            Stub(AccessTools.Method(typeof(VehicleTravel),"Capture"),nameof(AllowCapture));
+            MPCompat_VehicleInteriorFramework.Payload.Overweight = true;
+            check(Go()==-26 && exits==0,"overweight cabin has a specific refusal when the interior vetoes capture");
+            MPCompat_VehicleInteriorFramework.Payload.Overweight = false;
             Stubs.Foreign = true;
             check(Go()==-2,"a foreign driver cannot be moved through the Mule");
             Stubs.Foreign = false;
@@ -103,7 +107,7 @@ internal static class VehicleHostChecks
             check(Go()==-22,"unlisted passenger in cargo refuses exit");
             cargo.RemoveAt(cargo.Count-1);
             passable = false;
-            check(Go()==-22,"impassable vehicle route refused");
+            check(Go()==-27 && exits==0,"impassable terrain is distinct from a crew or cargo failure");
             passable = true;
             Stubs.OnRecheck = () => aboard.Remove(driver);
             check(Go()==-22,"changed crew at host recheck refuses exit");
@@ -150,6 +154,7 @@ internal static class VehicleHostChecks
     }
 
     private static bool Engine(ref bool __result){__result=engine;return false;}
+    private static bool AllowCapture(Pawn __0) => MPCompat_VehicleInteriorFramework.Payload.CanDepart(__0);
     private static bool NoFuelComp()=>false;
     private static bool Passable(ref bool __result){__result=passable;return false;}
     private static bool OnWorld(ref bool __result){__result=destroyed==0;return false;}

@@ -1,5 +1,6 @@
 using System;
 using HarmonyLib;
+using RimWorld;
 using RimworldMultiplayer.Api;
 using Verse;
 
@@ -24,6 +25,9 @@ public static class Startup
                 throw new NotSupportedException("Unreviewed Multiplayer, Vehicle Framework or Vehicle Interior Framework build.");
             Retrofit.Install(harmony);
             CargoBox.Install(harmony);
+            CargoUnload.Install();
+            harmony.Patch(AccessTools.DeclaredMethod(Bridge.Vif("RVwithPD.RemoteBox.RemoteBox_Building"),
+                "Notify_SettingsChanged", Type.EmptyTypes), prefix: new HarmonyMethod(typeof(Startup), nameof(IsHaulSource)));
             CargoPlacement.Install(harmony);
             Payload.Install(harmony);
             CargoRoutes.Install(harmony);
@@ -40,4 +44,8 @@ public static class Startup
             Log.Error("[MPCompat_VehicleInteriorFramework] Multiplayer protection unavailable. Do not load a campaign. " + error);
         }
     }
+
+    // CT refreshes storage settings on the cab seat. The pinned VIF callback only
+    // notifies the haulables lister and unconditionally casts the seat to IHaulSource.
+    private static bool IsHaulSource(Thing __instance) => __instance is IHaulSource;
 }

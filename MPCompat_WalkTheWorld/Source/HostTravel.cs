@@ -193,12 +193,12 @@ internal static class HostTravel
             PlanetTile tile = expected;
             var vehicle = driving ? VehicleTravel.Capture(pawns[0]) : null;
             var party = driving ? null : MountedParty.Capture(pawns, origin);
-            if (driving && vehicle == null) return -22;
+            if (driving && vehicle == null) return VehicleTravel.DepartureFailure(pawns[0]);
             if (!driving && party == null) return -17;
             var members = vehicle?.Members ?? party.Members;
             if (members.Length != pawns.Length &&
                 (!CanMove(slot, members, rules, out int expandedGroup) || expandedGroup != group)) return -2;
-            if (driving && !vehicle.Passable(origin.Tile, tile)) return -22;
+            if (driving && !vehicle.Passable(origin.Tile, tile)) return -27;
             if (!driving && members.Length != pawns.Length && HasPassengerOrHaul(members)) return -15;
             int Recheck()
             {
@@ -207,7 +207,11 @@ internal static class HostTravel
                 if (!driving && HasPassengerOrHaul(members)) return -15;
                 if (!OriginAllowed(origin, faction, rules, group, intent)) return -13;
                 if (!Route.TryTarget(origin, pawns, out int current) || current != targetTileId) return -3;
-                if (driving) return vehicle.StillTogether() && vehicle.Passable(origin.Tile, tile) ? 0 : -22;
+                if (driving)
+                {
+                    if (!vehicle.StillTogether()) return VehicleTravel.DepartureFailure(pawns[0]);
+                    return vehicle.Passable(origin.Tile, tile) ? 0 : -27;
+                }
                 return party.StillTogether(origin) ? 0 : -17;
             }
             if (SiteTravel.IsSite(intent))

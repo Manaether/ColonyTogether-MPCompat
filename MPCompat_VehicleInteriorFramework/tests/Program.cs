@@ -74,6 +74,8 @@ if (args.Contains("--startup"))
     foreach (var target in CargoRoutes.Targets())
         Check(Harmony.GetPatchInfo(target)?.Owners.Contains(Startup.Id) == true, target.Name + " payload check installed");
     CargoBoxChecks.Integration(sandbox, Check);
+    SeatChecks.Run(sandbox, Check);
+    UnloadChecks.Run(sandbox, Check);
     Check(CaravanBridge.Apply(null, null, null, null) < 0, "offline caravan request refused");
     PowerChecks.Run(sandbox, Check);
 }

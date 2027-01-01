@@ -6,12 +6,12 @@ using Verse;
 
 namespace MPCompat_VehicleInteriorFramework;
 
-// Both tabs edit the actual shelf. No second filter, item list or virtual stockpile.
+// Both exterior tabs resolve the same shelf. No second filter or virtual stockpile.
 public sealed class CargoStorageTab : ITab_Storage
 {
     protected override IStoreSettingsParent SelStoreSettingsParent => Shelf(SelObject as Thing);
 
-    private static CargoBox Shelf(Thing selected)
+    internal static CargoBox Shelf(Thing selected)
     {
         if (selected is not Pawn { Spawned: true } vehicle || !Vehicle.IsInstanceOfType(vehicle) ||
             !Bridge.Active ||
@@ -35,7 +35,8 @@ public sealed class CargoStorageTab : ITab_Storage
     {
         if (!Vehicle.IsInstanceOfType(__instance) || Shelf(__instance) == null) return;
         __result = (__result ?? Enumerable.Empty<InspectTabBase>())
-            .Append(InspectTabManager.GetSharedInstance(typeof(CargoStorageTab)));
+            .Append(InspectTabManager.GetSharedInstance(typeof(CargoStorageTab)))
+            .Append(InspectTabManager.GetSharedInstance(typeof(CargoContentsTab)));
     }
 
     private static void StorageOwner(Thing __0, ref IStoreSettingsParent __result)

@@ -2,6 +2,10 @@
 
 Experimental for RimWorld 1.7, ColonyTogether 0.64 (host API v12, client library v11) and the installed Walk the World 1.6 fallback (Workshop 3546716725). The original mod declares 1.6. Test on a new disposable world before considering campaign use.
 
+## Vehicle departure messages in 0.6.2
+
+An overloaded VIF cabin now reports excess cargo separately from driver, passenger and fuel problems. The weight check includes loose items on the cabin floor. Move items outside to reduce the load. With Vehicle Interior Framework compatibility 0.5.0, use the parked vehicle's **Contents** tab to unload. A separate refusal identifies impassable world terrain. These messages do not relax any host checks.
+
 ## Vehicle landings in 0.6.1
 
 A vehicle walking into a camp or returning home tries the original 14-cell search first. When that fails, the host considers additional positions along the arrival edge, nearest first. On a 60×60 camp it can search the whole approach up to the middle of the map. On larger maps the fallback is limited to 60 cells sideways and 30 rows inwards. It checks the original and rotated footprints, vehicle claims, terrain, occupants, fire, items, spawn damage and the route inland before departure. A clear but isolated pocket still fails.

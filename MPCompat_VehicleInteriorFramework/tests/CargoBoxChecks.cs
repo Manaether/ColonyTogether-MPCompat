@@ -77,6 +77,49 @@ internal static class CargoBoxChecks
         }
     }
 
+    private static int printed, drawn, initialized;
+    private static bool BasePrint() { printed++; return false; }
+    private static bool BaseDrawAt() { drawn++; return false; }
+    private static bool BaseDynamicDrawPhaseAt() { initialized++; return false; }
+    private static bool SkipUnityGraphics() => false;
+
+    private static void Rendering(Harmony sandbox, Action<bool, string> check)
+    {
+        var box = (CargoBox)RuntimeHelpers.GetUninitializedObject(typeof(CargoBox));
+        box.def = DefDatabase<ThingDef>.GetNamed("AE_VIF_CargoBox");
+        var renderer = (AdaptiveStorage.StorageRenderer)RuntimeHelpers.GetUninitializedObject(typeof(AdaptiveStorage.StorageRenderer));
+        AccessTools.Field(typeof(AdaptiveStorage.StorageRenderer), "<Parent>k__BackingField").SetValue(renderer, box);
+        AccessTools.Field(typeof(AdaptiveStorage.ThingClass), "<Renderer>k__BackingField").SetValue(box, renderer);
+        var layer = (SectionLayer)RuntimeHelpers.GetUninitializedObject(typeof(SectionLayer_ThingsGeneral));
+        var methods = new[] {
+            AccessTools.PropertyGetter(typeof(Thing), nameof(Thing.Graphic)),
+            AccessTools.Method(typeof(AdaptiveStorage.StorageRenderer), "EnsureDataAtIndexMatches"),
+            AccessTools.Method(typeof(AdaptiveStorage.ThingClass), "BasePrint"),
+            AccessTools.Method(typeof(AdaptiveStorage.ThingClass), "BaseDrawAt"),
+            AccessTools.Method(typeof(AdaptiveStorage.ThingClass), "BaseDynamicDrawPhaseAt")
+        };
+        var prefixes = new[] { nameof(SkipUnityGraphics), nameof(SkipUnityGraphics), nameof(BasePrint), nameof(BaseDrawAt), nameof(BaseDynamicDrawPhaseAt) };
+        for (int i = 0; i < methods.Length; i++)
+            sandbox.Patch(methods[i], prefix: new HarmonyMethod(typeof(CargoBoxChecks), prefixes[i]));
+
+        try
+        {
+            renderer.BuildingGraphicsDirty = true;
+            renderer.PrintAt(layer, default(ITransformable.TransformData));
+            check(printed == 1, "Dirty cargo box without ASF graphics prints via the base building graphic");
+            renderer.BuildingGraphicsDirty = true;
+            renderer.DynamicDrawPhaseAt(DrawPhase.EnsureInitialized, default);
+            check(initialized == 1, "Dirty cargo box initializes rendering via the base building graphic");
+            renderer.BuildingGraphicsDirty = true;
+            renderer.DrawAt(default);
+            check(drawn == 1, "Dirty cargo box draws via the base building graphic");
+        }
+        finally
+        {
+            foreach (var method in methods)
+                sandbox.Unpatch(method, HarmonyPatchType.Prefix, sandbox.Id);
+        }
+    }
     internal static void Integration(Harmony sandbox, Action<bool, string> check)
     {
         foreach (var target in new[] {
@@ -91,6 +134,8 @@ internal static class CargoBoxChecks
         }.Concat(AccessTools.GetDeclaredMethods(typeof(Pawn_CarryTracker))
             .Where(m => m.Name == nameof(Pawn_CarryTracker.TryDropCarriedThing))))
             check(Harmony.GetPatchInfo(target)?.Owners.Contains(Startup.Id) == true, "shelf hook installed: " + target.Name);
+
+        Rendering(sandbox, check);
 
         // Call the actual VIF gizmo filter. Stub only the presence of the
         // vehicle's open interior and the linked shelf, without starting a game.

@@ -145,6 +145,17 @@ internal sealed class VehicleTravel
 
     internal bool StillTogether() => Ready(vehicle) && SameSeats();
 
+    // VIF can veto Capture or StillTogether before VF checks the crew. Ask the same
+    // optional host-side weight policy only on refusal, never to authorize travel.
+    internal static int DepartureFailure(Pawn pawn)
+    {
+        var payload = AppDomain.CurrentDomain.GetAssemblies()
+            .Select(a => a.GetType("MPCompat_VehicleInteriorFramework.Payload", false)).FirstOrDefault(t => t != null);
+        var gate = payload == null ? null : AccessTools.DeclaredMethod(payload, "CanDepart", new[] { typeof(Pawn) });
+        return gate?.IsStatic == true && gate.ReturnType == typeof(bool) &&
+            gate.Invoke(null, new object[] { pawn }) is false ? -26 : -22;
+    }
+
     // Let VF's native caravan entry patches place the vehicle on an objective map.
     internal Caravan ExitForSite(PlanetTile tile, Faction faction) =>
         (Caravan)api.exit.Invoke(null, new object[] { new[] { vehicle }, faction, tile, tile, PlanetTile.Invalid, false });
@@ -256,7 +267,7 @@ internal sealed class VehicleTravel
             return hasRoutes ? -23 : -25;
         }
         var expected = SpawnPosition(vehicle, cell, rot);
-        if (!StillTogether()) return -22;
+        if (!StillTogether()) return DepartureFailure(vehicle);
         // Never schedule a path, pop a world menu or invoke a second transfer after a failed exit.
         Caravan caravan = (Caravan)api.exit.Invoke(null, new object[] {
             new[] { vehicle }, faction, from.Tile, from.Tile, PlanetTile.Invalid, false });
