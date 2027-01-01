@@ -3,9 +3,9 @@
   <name>[AE-MPCompat] - Spirits</name>
   <author>Manaether</author>
   <packageId>mpcompat.spirits</packageId>
-  <modVersion>0.2.0</modVersion>
+  <modVersion>0.3.0</modVersion>
   <supportedVersions><li>1.7</li></supportedVersions>
-  <description>Host-side death handling and colony-specific returns for Spirits on the reviewed RimWorld Multiplayer 0.64 build. After the shared interval expires, the host waits for night and a reachable entrance at the Spirit's own colony. Preserves new Spirit death references. Optional recovery of one verified historical loss requires an explicit private server request.</description>
+  <description>Host-side death handling and colony-specific returns for Spirits on the reviewed RimWorld Multiplayer 0.64 build. After the shared interval expires, the host waits for night and a reachable entrance at the Spirit's own colony. Beyond the Veil shows each colony its queued Spirits, the next moon and the reason for any delay in the Quests tab. Preserves new Spirit death references. Optional recovery of one verified historical loss requires an explicit private server request.</description>
   <modDependencies>
     <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName></li>
     <li><packageId>Rimworld.Multiplayer</packageId><displayName>RimWorld Multiplayer</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/3825809806</steamWorkshopUrl></li>

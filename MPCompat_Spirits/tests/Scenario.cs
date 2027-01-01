@@ -86,7 +86,7 @@ static class Scenario
     static bool Resolve(Faction __0,ref int __1,ref Map __2,ref bool __result)
     {
         __result=active && (__0==owner || (other!=null && __0==other));
-        __1=__result ? site : 0;
+        __1=__result ? (__0==owner ? site : site+1) : 0;
         __2=__result ? (__0==owner ? home : otherHome) : null;
         return false;
     }
@@ -196,6 +196,10 @@ static class Scenario
         check(pawns.AllPawnsDead.SetEquals(new[]{retired,old}) && pending.Count==2 && pending.All(p=>p==null),
             "old faction, unrelated dead colonist and anonymous slots unchanged");
         check((int)counter.GetValue(component)==2 && (int)interval.GetValue(component)==1800000,"original timer advances without a forced moon");
+        List<SpiritRow> Read(int colony)=>Bridge.Rows(component,colony);
+        check(Read(site).Single().Left==1799999 && Read(site+1).Count==0 && calls==1,
+            "a previously stored pawn appears only for its colony with the native strict deadline");
+        TrackerChecks.Run(component,pawn,site,core,h,check);
         new Journal().Pump(queue,pending);
         check(calls==1 && queue.Count==1,"reloaded request cannot duplicate recovery");
         object Call(string name,params object[] args)=>AccessTools.Method(typeof(Bridge),name).Invoke(null,args);
@@ -260,6 +264,8 @@ static class Scenario
         check(queue.Count==3 && (int)counter.GetValue(component)==1800001 && (int)interval.GetValue(component)==1800000,
             "daylight leaves the original interval overdue instead of rerolling another 30 to 60 days");
         check(lightChecks>0 && entryChecks==0 && acting==null,"daylight checks the sky before searching for an entry cell");
+        check(Read(site).Count==3 && Read(site).All(r=>r.State==Phase.Daylight) && entryChecks==0,
+            "daylight status uses observed checks without searching for another cell");
         MoonEffects.Install(red,h);
         var storedIds=queue.Select(t=>t.thingIDNumber).Order().ToArray();
         string moonSave=Path.Combine(root,"overdue.xml");
@@ -283,6 +289,9 @@ static class Scenario
             Set(restored.health,"healthState",PawnHealthState.Mobile);
             restored.ForceSetStateToUnspawned();
         }
+        check(Read(site).Count==3 && Read(site).All(r=>r.Left==0),
+            "all stored identities reappear after reload with no new death event");
+        check(Bridge.Read(site).Count==3,"server polling follows the reloaded native component");
         int checks=lightChecks;
         for(int i=1;i<250;i++) component.GameComponentTick();
         check(lightChecks==checks,"a waiting return does not search for a colony every game tick");
@@ -297,6 +306,7 @@ static class Scenario
         Retry();
         check(entryChecks>0 && queue.Count==3 && (int)counter.GetValue(component)==1800501 &&
               acting==null && Find.TickManager.TicksGame==3000,"a blocked night keeps the return due and restores both scopes");
+        check(Read(site).All(r=>r.State==Phase.Blocked),"blocked entrance is visible while the moon stays due");
         hasEntry=true;
         hosting=false;
         component.GameComponentTick();
@@ -319,12 +329,16 @@ static class Scenario
               (int)counter.GetValue(component)==0 &&
               (int)interval.GetValue(component) is >=1800000 and <=3600000 && acting==null &&
               Find.TickManager.TicksGame==3000,"native moon and next interval resume after the return");
+        check(Read(site).Single(r=>r.State==Phase.Returned).Id==MoonEffects.Returned.thingIDNumber &&
+              Read(site).Count(r=>r.Left>0)==2,"only the actual return completes and the rest follow the new interval");
         other=new Faction{def=owner.def,loadID=k.FactionId+9};
         var neighbour=Make(k with { PawnId=k.PawnId+5 },other);
         pending.Add(neighbour);
         journal.Observe(neighbour);
         journal.Pump(queue,pending);
         check(queue.Contains(neighbour),"the second colony has its own waiting spirit");
+        check(Read(site+1).Single().Id==neighbour.thingIDNumber && Read(site).All(r=>r.Id!=neighbour.thingIDNumber),
+            "a neighbouring colony has its own queue and cannot see the first colony's history");
         light=0.9f;
         Set(component,"tickCounterEvent",1800000);
         counter.SetValue(component,interval.GetValue(component));
@@ -335,6 +349,17 @@ static class Scenario
             "night in the second colony allows only its own return while the first colony is in daylight");
         Retry();
         check(MoonEffects.Spawns==2 && (int)counter.GetValue(component)==250,"a successful moon cannot immediately release another spirit");
+        var results=Path.Combine(root,"returns.xml");
+        Scribe.saver.InitSaving(results,"root");
+        Scribe_Deep.Look(ref component,"spirits",game);
+        Scribe.saver.FinalizeSaving();
+        GameComponent copy=null;
+        Scribe.loader.InitLoading(results);
+        Scribe_Deep.Look(ref copy,"spirits",game);
+        Scribe.loader.FinalizeLoading();
+        check(Bridge.Rows(copy,site).Single(r=>r.State==Phase.Returned).Id!=neighbour.thingIDNumber &&
+              Bridge.Rows(copy,site+1).Single(r=>r.State==Phase.Returned).Id==neighbour.thingIDNumber,
+              "successful return receipts reload per colony independently of the active queue");
         session=false;
         counter.SetValue(component,interval.GetValue(component));
         component.GameComponentTick();

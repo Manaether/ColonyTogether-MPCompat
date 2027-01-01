@@ -47,6 +47,18 @@ internal static class ColonyHomes
         }
     }
 
+    // A site may exist while its map is unloaded. Never infer ownership from a pawn name.
+    internal static bool HasSite(Faction faction,int site)
+    {
+        if(bindings==null || faction?.def?.isPlayer!=true || !Multiplayer.InSession || !Multiplayer.IsHost)
+            return false;
+        try
+        {
+            return TryFindSite(bindings.Data.Invoke(null,null),faction.loadID,out var id,out _) && site==id;
+        }
+        catch(Exception) { return false; }
+    }
+
     internal static bool TryFindSite(object data, int factionId, out int siteId, out int mapId)
     {
         siteId = 0;

@@ -13,7 +13,7 @@ namespace MPCompat_Spirits;
 
 // Keep the native moon, interval, effects, spawn and letter. Only the authoritative
 // game may handle deaths or choose who goes to which home.
-internal static class Bridge
+internal static partial class Bridge
 {
     private static readonly ConditionalWeakTable<GameComponent,Journal> journals = new();
     private static FieldInfo holder, pending, instance;
@@ -29,6 +29,7 @@ internal static class Bridge
         internal IDisposable scope, clock;
         internal Map home;
         internal Pawn selected;
+        internal int site;
         internal IntVec3 cell;
 
         internal void LeaveHome()
@@ -127,6 +128,7 @@ internal static class Bridge
     private static int NextInterval(ref IntRange range)
     {
         frame.LeaveHome();
+        if(frame.selected!=null) RecordReturn();
         return range.RandomInRange;
     }
 
@@ -174,10 +176,12 @@ internal static class Bridge
         if(frame.component == null) return Find.AnyPlayerHomeMap;
         if(frame.home!=null) return frame.home;
         var queue = Queue(frame.component);
-        var choices = new List<(Pawn pawn, Map map)>();
+        var journal=journals.GetOrCreateValue(frame.component);
+        journal.Waiting.Clear();
+        var choices = new List<(Pawn pawn, Map map, int site)>();
         for(int i=0;i<queue.Count;i++)
             if(queue[i] is Pawn p && !p.Dead && !p.Destroyed && !p.Spawned && p.Faction?.deactivated == false &&
-                ColonyHomes.TryResolve(p.Faction,out _,out var home)) choices.Add((p,home));
+                ColonyHomes.TryResolve(p.Faction,out var site,out var home)) choices.Add((p,home,site));
         // A daylight or blocked home must not consume another colony's night.
         // Random order preserves one random return among eligible spirits.
         choices.Shuffle();
@@ -188,10 +192,19 @@ internal static class Bridge
             {
                 if(Faction.OfPlayerSilentFail!=choice.pawn.Faction) continue;
                 frame.clock=EnterClock(choice.map);
-                if(GenCelestial.CurCelestialSunGlow(choice.map) is not <= 0.4f) continue;
+                if(GenCelestial.CurCelestialSunGlow(choice.map) is not <= 0.4f)
+                {
+                    journal.Waiting[choice.pawn.thingIDNumber]=Phase.Daylight;
+                    continue;
+                }
                 object[] args={choice.map,IntVec3.Invalid};
                 if(entry.Invoke(frame.component,args) is not true || args[1] is not IntVec3 cell ||
-                    !cell.IsValid || !cell.InBounds(choice.map)) continue;
+                    !cell.IsValid || !cell.InBounds(choice.map))
+                {
+                    journal.Waiting[choice.pawn.thingIDNumber]=Phase.Blocked;
+                    continue;
+                }
+                frame.site=choice.site;
                 frame.cell=cell;
                 frame.selected=choice.pawn;
                 frame.home=choice.map;

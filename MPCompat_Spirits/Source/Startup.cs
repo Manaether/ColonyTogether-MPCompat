@@ -35,6 +35,12 @@ public static class Startup
         {
             h.UnpatchAll(h.Id);
             Log.Error("[MPCompat_Spirits] Incompatible Spirits hooks. Recovery disabled. " + ex);
+            return;
+        }
+        try { Tracker.Install(ct); }
+        catch(Exception ex)
+        {
+            Log.Error("[MPCompat_Spirits] Quest tracking unavailable. " + ex);
         }
     }
 }

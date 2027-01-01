@@ -16,8 +16,16 @@ internal sealed class Journal
     private int retry;
     private bool warned;
 
+    internal readonly Dictionary<int,Phase> Waiting = new();
+    internal List<ReturnRecord> Returns = new();
+
     internal void Expose()
     {
+        if(Scribe.mode!=LoadSaveMode.Saving || Returns.Count>0)
+        {
+            Scribe_Collections.Look(ref Returns,"aeSpiritReturns",LookMode.Deep);
+            Returns ??= new();
+        }
         // REDSpirit writes destroyed references as null. Preserve only actual
         // notifications witnessed after installation, including the save gap
         // between a kill and the next component tick.

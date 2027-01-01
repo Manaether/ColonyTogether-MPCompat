@@ -44,5 +44,6 @@ finally { foreach(var patched in hooks.GetPatchedMethods()) Console.WriteLine("I
 Check(Harmony.GetPatchInfo(tick)?.Owners.Contains(hooks.Id)==true,"real REDSpirit tick patched");
 Check(Harmony.GetPatchInfo(AccessTools.Method(red.GetType("REDSpirit.Hediff_Spirit"),"Notify_PawnDied"))?.Owners.Contains(hooks.Id)==true,
     "native death notification hook installed");
+Bridge.BindTimer();
 Scenario.Run(red,core,hooks,Check);
 Console.WriteLine($"PASS {count} isolated Spirit checks");
