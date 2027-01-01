@@ -10,6 +10,7 @@ namespace MPCompat_VehicleInteriorFramework;
 internal static class OwnershipClock
 {
     private static PropertyInfo ctHost;
+    private static Func<Map, int> mapTick;
     private static MethodInfo clockOf;
     private static MethodInfo shiftThings;
     private static MethodInfo shiftRecords;
@@ -30,6 +31,8 @@ internal static class OwnershipClock
         Type clocks = Bridge.Ct("ColonyClocks");
         clockType = Bridge.Ct("MapClock");
         ctHost = AccessTools.Property(clocks, "Host");
+        mapTick = (AccessTools.Method(clocks, "MapTick", new[] { typeof(Map) })
+            ?? throw new MissingMethodException(clocks.FullName, "MapTick")).CreateDelegate<Func<Map, int>>();
         clockOf = AccessTools.Method(clocks, "Of", new[] { typeof(Map) });
         shiftThings = AccessTools.Method(clocks, "ShiftThings", new[] { typeof(Map), typeof(int) });
         shiftRecords = AccessTools.Method(Bridge.Ct("ColonyClockMapRecords"), "Shift", new[] { typeof(Map), typeof(int) });
@@ -46,6 +49,13 @@ internal static class OwnershipClock
                 normal, rare, longTicks, clockMap }.Any(member => member == null))
             throw new MissingMemberException("ColonyTogether clock bindings");
 
+        Type utilities = Bridge.Vif("VehicleInteriorFramework.InteriorUtilities");
+        var refresh = AccessTools.DeclaredMethod(utilities, "RefreshMembers", new[] { typeof(bool) });
+        if (refresh == null || AccessTools.Field(utilities, "membersTick")?.FieldType != typeof(int))
+            throw new MissingMemberException("VIF interior power refresh");
+        harmony.Patch(refresh, new HarmonyMethod(typeof(OwnershipClock), nameof(BeforePowerScan)),
+            new HarmonyMethod(typeof(OwnershipClock), nameof(AfterPowerScan)));
+
         foreach (string name in new[] { "UpdateWealthSourceMap", "PostDeSpawn" })
         {
             MethodInfo target = AccessTools.Method(vehicleComponent, name)
@@ -59,6 +69,30 @@ internal static class OwnershipClock
     }
 
     private static bool IsClockHost() => Bridge.Active && Bridge.Host && ctHost?.GetValue(null) is true;
+
+    // VIF scans every interior from other maps' power ticks as well as from its own.
+    // Measure the native 60-tick cache on the cabin's clock, including after a source change.
+    private static bool BeforePowerScan(MapComponent __instance, int ___membersTick, ref bool __0, out int? __state)
+    {
+        __state = null;
+        if (Current.ProgramState != ProgramState.Playing || Scribe.mode != LoadSaveMode.Inactive || !IsClockHost())
+            return true;
+
+        int now = mapTick(__instance.map);
+        if (!__0 && ___membersTick != -999 && (long)now - ___membersTick is >= 0 and < 60)
+            return false;
+
+        // Keep VIF's first-scan mesh invalidation and all native connection logic.
+        __state = now;
+        __0 = true;
+        return true;
+    }
+
+    private static void AfterPowerScan(int? __state, ref int ___membersTick)
+    {
+        if (__state.HasValue)
+            ___membersTick = __state.Value;
+    }
 
     private static void BeforeSourceChange(ThingComp __instance, out (Map Interior, Map Source) __state)
     {

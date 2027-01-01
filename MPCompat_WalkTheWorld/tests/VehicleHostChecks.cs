@@ -12,10 +12,10 @@ internal static class VehicleHostChecks
 {
     private static Pawn mule, driver, passenger;
     private static Caravan caravan;
-    private static bool transit, passable, blocked, engine;
+    private static bool transit, passable, blocked, engine, noRoutes;
     private static int exits, entries, destroyed;
     private static readonly List<Thing> cargo = new();
-    private static readonly IntVec3 originSize = new(100,1,100), targetSize = new(30,1,30);
+    private static readonly IntVec3 originSize = new(100,1,100), targetSize = new(60,1,60);
     private static IntVec3 start = new(96,0,50);
     private static Rot4 heading;
     private static Type VF(string name) => AccessTools.TypeByName("Vehicles." + name);
@@ -108,6 +108,9 @@ internal static class VehicleHostChecks
             Stubs.OnRecheck = () => aboard.Remove(driver);
             check(Go()==-22,"changed crew at host recheck refuses exit");
             aboard.Add(driver);
+            noRoutes = true;
+            check(Go()==-25 && exits==0 && Stubs.Here==origin,"missing destination routes keep the Mule at origin");
+            noRoutes = false;
             blocked = true;
             check(Go()==-23 && exits==0 && Stubs.Here==origin,"blocked footprint leaves crew at origin");
             blocked = false;
@@ -150,11 +153,14 @@ internal static class VehicleHostChecks
     private static bool NoFuelComp()=>false;
     private static bool Passable(ref bool __result){__result=passable;return false;}
     private static bool OnWorld(ref bool __result){__result=destroyed==0;return false;}
-    private static bool Landing(ref Rot4 __2, ref IntVec3 __result)
+    private static bool Landing(ref Rot4 __2, ref bool __3, ref IntVec3 __result)
     {
         var border = Route.Arrival(start,originSize,targetSize,out __2);
-        var candidates = Enumerable.Range(0,14).Select(i=>border + heading.FacingCell * i);
-        __result = VehicleTravel.FindLanding(mule,targetSize,__2,candidates,_=>blocked,_=>true);
+        __3 = !noRoutes;
+        // Leave the projected entry obstructed during every successful host test.
+        __result = noRoutes ? IntVec3.Invalid :
+            VehicleTravel.SearchLanding(mule,targetSize,border,__2,
+                c=>blocked || c.DistanceToSquared(border)<=14*14,_=>true,false);
         return false;
     }
     private static bool Exit(IEnumerable<Pawn> __0,Faction __1,PlanetTile __2,PlanetTile __3,PlanetTile __4,

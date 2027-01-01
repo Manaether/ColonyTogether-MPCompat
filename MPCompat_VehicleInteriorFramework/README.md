@@ -1,10 +1,12 @@
 # [AE-MPCompat] - Vehicle Interior Framework
 
-Experimental 0.4.1 for RimWorld 1.7 and the recorded Multiplayer 0.64, Vehicle Framework and [Vehicle Interior Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3184281714) builds. Use a disposable copy of the campaign. Live multiplayer testing is pending.
+Experimental 0.4.2 for RimWorld 1.7 and the recorded Multiplayer 0.64, Vehicle Framework and [Vehicle Interior Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3184281714) builds. Use a disposable copy of the campaign. Live multiplayer testing is pending.
+
+In 0.4.2 the host checks for new and removed electrical devices every 60 ticks on the cabin's effective clock. A scan triggered from a different colony can no longer postpone those checks, and moving to an earlier clock triggers a fresh scan. VIF connects interior lamps to the cabin battery without an internal conduit. **Charge** replenishes the battery from fuel. RimWorld still controls startup delays, outages and energy use.
 
 In 0.4.1 the host looks up the requesting player's colony before checking the Mule or another vehicle, crew, carried items and selected supplies. A player can form a caravan even when their multiplayer slot differs from their colony ID. The same check applies when packing jobs find replacement stacks and when moving cargo through the interior box.
 
-Version 0.4.1 requires [Adaptive Storage Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3854181992) on every peer. Existing cargo boxes keep their identity and become one-cell shelves. One physical stack is either in vehicle inventory or on the cabin map. Keep a backup before saving with this version.
+Version 0.4.2 requires [Adaptive Storage Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3854181992) on every peer. Existing cargo boxes keep their identity and become one-cell shelves. One physical stack is either in vehicle inventory or on the cabin map. Keep a backup before saving with this version.
 
 New interiors have a single open floor. The front wall on the right holds **Vehicle cab access**, the door to the driving cab. The separate exit on the left or bottom leads outside. The Mule now has 24 floor tiles instead of 21. The Goliath keeps its 9 × 9 deck with a clear center. Previously generated cabins keep their layout until you choose **Update interior**.
 
@@ -88,6 +90,8 @@ Dirtbike, Charley, Dinghy, Frog and Warbird remain excluded. Base values are fro
 - During closure the host tries to move pawns to their colony and loose items to the vehicle's colony. Unresolved destinations can leave a closing map pending. Spawned shelf items use the loose-item recovery path. Built fixtures and hidden contents in other containers are outside it. Unload before scrapping a vehicle.
 
 ## Live test checklist
+
+With two colonies at different speeds, park a charged Mule away from exterior conduits. Build a floor lamp inside, let 300 cabin ticks pass, and check light and battery use on the host and a guest. Rebuild the lamp after crossing to a slower map, then try a depleted battery and reconnect.
 
 Compare a previously generated cabin with a new Mule and Goliath. Submit the same upgrade from two players in the owning colony. Check one change and one refusal. Try a foreign request, a blocked door and a wall light on a partition. Confirm no change on refusal, then repeat as a guest on a clear layout. Walk from the exterior exit to the cab door without crossing the box. Have a guest enter the cab, drive, disembark inside and confirm that the other colony cannot control the vehicle. Check the same doors and cargo totals after reconnecting. On an armed vehicle, confirm that a turret can reload after its ammunition moves to the shelf.
 

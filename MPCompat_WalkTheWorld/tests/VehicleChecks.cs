@@ -32,6 +32,7 @@ internal static class VehicleChecks
         var mule = (Pawn)RuntimeHelpers.GetUninitializedObject(AccessTools.TypeByName("Vehicles.VehiclePawn"));
         mule.def = def;
         check(VehicleTravel.Is(mule) && !VehicleTravel.Is(Stubs.NewPawn(4)), "a VF vehicle is not a colonist or ordinary mount");
+        SmallMapLandings(mule,check);
         var size = new IntVec3(100, 1, 100);
         foreach (Rot4 rot in new[] {Rot4.North,Rot4.East,Rot4.South,Rot4.West})
         {
@@ -65,5 +66,33 @@ internal static class VehicleChecks
         check(VehicleTravel.Allowed(1,TravelIntent.Walk) && !VehicleTravel.Allowed(2,TravelIntent.Walk)
             && !VehicleTravel.Allowed(1,TravelIntent.Attack) && !VehicleTravel.Allowed(1,TravelIntent.Trade),
             "vehicle travel never uses the ordinary mixed, raid or trade transfer");
+    }
+    private static void SmallMapLandings(Pawn mule, Action<bool,string> check)
+    {
+        var camp=new IntVec3(60,1,60);
+        foreach (var size in new[]{camp,new IntVec3(250,1,250)})
+        foreach (var start in new[]{new IntVec3(2,0,9),new IntVec3(57,0,45),
+                                    new IntVec3(18,0,2),new IntVec3(35,0,57)})
+        {
+            var border=Route.Arrival(start,camp,size,out var rot);
+            var forward=rot.FacingCell;
+            var across=rot.IsHorizontal ? IntVec3.North : IntVec3.East;
+            int along=rot.IsHorizontal ? border.z : border.x;
+            if(along>size.x/2) across *= -1;
+            var opening=border+forward*9+across*24;
+            IntVec3 Search(Func<IntVec3,bool> blocked,Func<IntVec3,bool> connected,bool native=false) =>
+                VehicleTravel.SearchLanding(mule,size,border,rot,blocked,connected,native);
+            bool Lane(IntVec3 c)=>Math.Abs(c.x-opening.x)<=4 && Math.Abs(c.z-opening.z)<=4;
+            var direct=Search(_=>false,_=>true);
+            check(direct.IsValid && direct==Search(_=>false,_=>true,true),"keep original nearby landing when clear");
+            var result=Search(c=>!Lane(c),Lane);
+            check(result.IsValid && Lane(VehicleTravel.SpawnPosition(mule,result,rot)),
+                $"60x60 departure to {size.x} finds a safe opening along the same edge beyond 14 cells, heading {rot.AsInt}");
+            check(!Search(c=>!Lane(c),Lane,true).IsValid,"ordinary caravan arrivals keep their 14-cell search");
+            check(!Search(c=>!Lane(c),_=>false).IsValid,"a clear disconnected pocket never authorizes departure");
+            check(!Search(_=>true,_=>true).IsValid,"fully blocked arrival side keeps the party at origin");
+            var far=border+forward*(size.x-9);
+            check(!Search(_=>false,c=>c==far).IsValid,"never relocate to the opposite side");
+        }
     }
 }

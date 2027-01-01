@@ -462,6 +462,8 @@ namespace MPCompat_WalkTheWorld
                 "Sélectionnez un véhicule terrestre avec équipage. Utilisez une caravane pour les visites, raids ou groupes mixtes."),
             -22 => Text("Check the driver, fuel, passengers and terrain. Everyone aboard must belong to your colony.",
                 "Vérifiez le pilote, le carburant, les passagers et le terrain. Tous les occupants doivent appartenir à votre colonie."),
+            -25 => Text("No usable vehicle routes on the destination map. Try again shortly or choose another tile.",
+                "Aucun itinéraire praticable à destination. Réessayez dans un instant ou choisissez une autre tuile."),
             -23 => Text("No clear landing with a vehicle route inland. The vehicle has not departed.",
                 "Aucune zone d’arrivée avec un passage vers l’intérieur de la carte. Le véhicule n’est pas parti."),
             -20 => Text("The caravan moved or its members changed. Select it again on the world map.",

@@ -25,6 +25,7 @@ internal static class VehicleRoutes
 
     private static readonly ConditionalWeakTable<object,RefreshWindow> windows = new();
     private static readonly ConditionalWeakTable<object,RefreshWindow> failedMoves = new();
+    private static readonly Func<IntVec3,bool> noRoute = _ => false;
     private static readonly Type system = AccessTools.TypeByName("Vehicles.VehiclePathingSystem");
 
     private static object Read(object obj, string name) =>
@@ -80,15 +81,16 @@ internal static class VehicleRoutes
             if (owner != vehicle.def) VehicleTravel.Initialize(owner,map);
             if (Read(updater,"Enabled") is not true || Read(updater,"UpdatingRegion") is true) return false;
             var reachability = Read(data,"VehicleReachability");
-            if (!arrival)
+            void RefreshCosts()
             {
-                // Only a rejected move warrants rescanning terrain. The region owner
-                // and this vehicle can have separate cost grids but share one updater.
+                // The region owner and this vehicle can use separate cost grids.
                 const string recalculate = "RecalculateAllPerceivedPathCosts";
                 if (owner != vehicle.def) Invoke(Read(Data(owner),"VehiclePathGrid"),recalculate);
                 Invoke(Read(data,"VehiclePathGrid"),recalculate);
             }
-            if (!arrival || window.Claim(now))
+            if (!arrival) RefreshCosts();
+            bool canRebuild = !arrival || window.Claim(now);
+            if (canRebuild)
             {
                 Invoke(reachability,"ClearCache");
                 if (enabled || !arrival) Invoke(updater,"RebuildAllVehicleRegions");
@@ -98,15 +100,28 @@ internal static class VehicleRoutes
             var manager = Read(data,"VehicleRegionGridManager");
             var item = AccessTools.Property(manager.GetType(),"Item");
             var normal = Enum.Parse(item.GetIndexParameters()[0].ParameterType,"Normal");
-            var grid = item.GetValue(manager, new[]{normal});
-            var cells = (object[])Read(grid,"DirectGrid");
             var home = map.areaManager?.Home;
-            result = Connected(map.Size,cells, region =>
-                AccessTools.Field(region.GetType(),"valid").GetValue(region) is true ? Read(region,"Room") : null,
-                home == null ? null : c => home[c]);
-            return true;
+            Func<IntVec3,bool> Snapshot()
+            {
+                var grid = item.GetValue(manager, new[]{normal});
+                var cells = (object[])Read(grid,"DirectGrid");
+                return Connected(map.Size,cells, region =>
+                    AccessTools.Field(region.GetType(),"valid").GetValue(region) is true ? Read(region,"Room") : null,
+                    home == null ? null : c => home[c]);
+            }
+            result = Snapshot();
+            // A just-generated or stale grid may have no live inland room. Refresh
+            // once within the existing suspension and cooldown, before any exit.
+            if (result == noRoute && canRebuild)
+            {
+                RefreshCosts();
+                Invoke(reachability,"ClearCache");
+                Invoke(updater,"RebuildAllVehicleRegions");
+                result = Snapshot();
+            }
+            return result != noRoute;
         });
-        connected = result;
+        connected = success ? result : null;
         return success;
     }
 
@@ -115,7 +130,7 @@ internal static class VehicleRoutes
     internal static Func<IntVec3,bool> Connected(IntVec3 size, object[] cells, Func<object,object> roomOf,
         Func<IntVec3,bool> home = null)
     {
-        if (cells == null || cells.Length != size.x * size.z || size.x <= 0 || size.z <= 0) return _ => false;
+        if (cells == null || cells.Length != size.x * size.z || size.x <= 0 || size.z <= 0) return noRoute;
         var regions = new Dictionary<object,object>(ReferenceEqualityComparer.Instance);
         var counts = new Dictionary<object,int>(ReferenceEqualityComparer.Instance);
         var homeRooms = new HashSet<object>(ReferenceEqualityComparer.Instance);
@@ -134,11 +149,11 @@ internal static class VehicleRoutes
             if (count > best) { best = count; largest = room; }
         }
         // Never consult pooled VF regions again after releasing the worker.
+        if (largest == null) return noRoute;
         var allowed = new bool[cells.Length];
-        if (largest != null)
-            for (int i=0;i<cells.Length;i++)
-                allowed[i] = cells[i] != null && (homeRooms.Count == 0 ?
-                    ReferenceEquals(regions[cells[i]],largest) : homeRooms.Contains(regions[cells[i]]));
+        for (int i=0;i<cells.Length;i++)
+            allowed[i] = cells[i] != null && (homeRooms.Count == 0 ?
+                ReferenceEquals(regions[cells[i]],largest) : homeRooms.Contains(regions[cells[i]]));
         return c => (uint)c.x<(uint)size.x && (uint)c.z<(uint)size.z && allowed[c.z*size.x+c.x];
     }
 }

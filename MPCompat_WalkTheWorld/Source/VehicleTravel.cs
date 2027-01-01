@@ -172,10 +172,11 @@ internal sealed class VehicleTravel
     }
 
     // VF ignores vanilla's spawn callback for a vehicle caravan.
-    private IntVec3 Landing(Map from, Map to, out Rot4 inward)
+    private IntVec3 Landing(Map from, Map to, out Rot4 inward, out bool hasRoutes)
     {
         var border = Route.Arrival(vehicle.Position, from.Size, to.Size, out inward);
-        if (!VehicleRoutes.Prepare(vehicle,to,true,out var connected)) return IntVec3.Invalid;
+        hasRoutes = VehicleRoutes.Prepare(vehicle,to,true,out var connected);
+        if (!hasRoutes) return IntVec3.Invalid;
         return ClearLanding(vehicle,to,border,inward,connected,false);
     }
 
@@ -195,8 +196,35 @@ internal sealed class VehicleTravel
                 c.ContainsStaticFire(to) || c.GetThingList(to).Any(t => t is Pawn or Building ||
                     t.def.category == ThingCategory.Item || GenSpawn.SpawningWipes(vehicle.def, t.def));
         }
-        return FindLanding(vehicle, to.Size, inward, GenRadial.RadialCellsAround(border, 14f, true),
-            Blocked, connected);
+        return SearchLanding(vehicle, to.Size, border, inward, Blocked, connected, normalArrival);
+    }
+
+    internal static IntVec3 SearchLanding(Pawn vehicle, IntVec3 size, IntVec3 border, Rot4 inward,
+        Func<IntVec3,bool> blocked, Func<IntVec3,bool> connected, bool normalArrival)
+    {
+        const int radius = 14;
+        var local = FindLanding(vehicle, size, inward, GenRadial.RadialCellsAround(border, radius, true),
+            blocked, connected);
+        if (local.IsValid || normalArrival) return local;
+
+        // Walk arrivals have a known entry edge. A radial search at a corner spends
+        // most of its budget outside the map. Sweep the approach on this side only.
+        // On a 60x60 camp this covers the full edge. Bound work on large colonies.
+        int depth = Math.Min(30, (inward.IsHorizontal ? size.x : size.z) / 2);
+        var forward = inward.FacingCell;
+        var along = inward.IsHorizontal ? IntVec3.North : IntVec3.East;
+        IEnumerable<IntVec3> Approach()
+        {
+            for (int d = 0; d < depth; d++)
+                for (int offset = -60; offset <= 60; offset++)
+                {
+                    if (d*d + offset*offset <= radius*radius) continue;
+                    var c = border + forward*d + along*offset;
+                    if ((uint)c.x < (uint)size.x && (uint)c.z < (uint)size.z) yield return c;
+                }
+        }
+        return FindLanding(vehicle, size, inward, Approach().OrderBy(c => c.DistanceToSquared(border)),
+            blocked, connected);
     }
 
     internal static IntVec3 FindLanding(Pawn vehicle, IntVec3 size, Rot4 inward,
@@ -207,20 +235,26 @@ internal sealed class VehicleTravel
             // Validate the requested location (VF can relocate a blocked spawn), the final
             // VF footprint and the rectangle GenSpawn would clear at the adjusted location.
             var actual = SpawnPosition(vehicle, c, inward);
+            if (!reachable(actual)) continue;
             var body = Rect(vehicle, actual, inward);
             if (Route.TouchesStrip(body, size) || !Fits(body, size, blocked) ||
                 !Fits(GenAdj.OccupiedRect(actual, inward, vehicle.def.size), size, blocked)) continue;
             if (actual != c && (!Fits(Rect(vehicle, c, inward), size, blocked) ||
                 !Fits(GenAdj.OccupiedRect(c, inward, vehicle.def.size), size, blocked))) continue;
-            if (reachable(actual)) return c;
+            return c;
         }
         return IntVec3.Invalid;
     }
 
     internal int Transfer(Map from, Map to, Faction faction)
     {
-        var cell = Landing(from, to, out var rot);
-        if (!cell.IsValid) return -23;
+        var cell = Landing(from, to, out var rot, out var hasRoutes);
+        if (!cell.IsValid)
+        {
+            Log.Message($"[MPCompat_WalkTheWorld] {vehicle.def.defName} landing refused on {to.Size.x}x{to.Size.z}, " +
+                $"heading {rot.AsInt}, inland routes available: {hasRoutes}.");
+            return hasRoutes ? -23 : -25;
+        }
         var expected = SpawnPosition(vehicle, cell, rot);
         if (!StillTogether()) return -22;
         // Never schedule a path, pop a world menu or invoke a second transfer after a failed exit.

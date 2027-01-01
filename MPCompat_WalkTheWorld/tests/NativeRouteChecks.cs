@@ -14,12 +14,20 @@ internal static class NativeRouteChecks
         AccessTools.Field(obj.GetType(),field).SetValue(obj,value);
     private static void Prop(object obj,string name,object value) => Set(obj,"<"+name+">k__BackingField",value);
     private static int builds, clears, queries, spawns, recalculations;
+    private static Array emptyCells;
+    private static object restoredRegion;
     private static bool Recalculate(){recalculations++;return false;}
     private static bool open;
     private static IntVec3 placed, requested;
     private static readonly IntVec3 inland=new(10,0,12), pocket=new(4,0,12);
     private static bool Clear(){clears++;return false;}
-    private static bool Build(){builds++;return false;}
+    private static bool Build()
+    {
+        builds++;
+        if (emptyCells!=null && restoredRegion!=null && recalculations>0)
+            emptyCells.SetValue(restoredRegion,inland.z*30+inland.x);
+        return false;
+    }
     private static bool Skip()=>false;
     private static bool Query(IntVec3 __1, ref IntVec3 __2, ref bool __result)
     {
@@ -44,7 +52,7 @@ internal static class NativeRouteChecks
         return false;
     }
 
-    private static Map Fixture(Pawn pawn)
+    private static Map Fixture(Pawn pawn,bool empty=false)
     {
         var map=(Map)RuntimeHelpers.GetUninitializedObject(typeof(Map));
         map.info=new MapInfo();
@@ -75,6 +83,12 @@ internal static class NativeRouteChecks
         Set(region,"valid",true);
         Prop(region,"Room",Blank("VehicleRoom"));
         for(int z=6;z<24;z++)for(int x=9;x<21;x++) cells.SetValue(region,z*30+x);
+        if(empty)
+        {
+            emptyCells=cells;
+            Array.Clear(cells);
+            restoredRegion=region;
+        }
         return map;
     }
 
@@ -156,6 +170,16 @@ internal static class NativeRouteChecks
             Prop(sys,"PathGridDebouncer",Blank("GridDebouncer"));
             check(!VehicleRoutes.Prepare(pawn,stale,true,out _) && builds==4,
                 "grid capture in progress prevents a conflicting refresh");
+            builds=recalculations=0;
+            var fresh=Fixture(pawn,true);
+            check(VehicleRoutes.Prepare(pawn,fresh,true,out var retry) && retry(inland) &&
+                recalculations==1 && builds==2,"an empty route grid gets one cost refresh before departure");
+            var closed=Fixture(pawn,true);
+            restoredRegion=null;
+            builds=recalculations=0;
+            check(!VehicleRoutes.Prepare(pawn,closed,true,out _) && recalculations==1 && builds==2,
+                "a still empty grid cannot authorize an exit");
+            emptyCells=null;
         }
         finally
         {
