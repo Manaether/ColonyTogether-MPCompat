@@ -11,6 +11,7 @@ var ws = Environment.GetEnvironmentVariable("RW_WS") ?? throw new Exception("Set
 var repo = Environment.GetEnvironmentVariable("RW_COMPAT") ?? Path.GetFullPath("../../../../..", AppContext.BaseDirectory);
 var vehicles = Path.Combine(ws, "3014915404/1.7/Assemblies");
 var vif = Path.Combine(ws, "3184281714/1.6 Vehicle Framework Integration/Assemblies");
+var gap = Path.Combine(ws, "3071298014/1.7/Assemblies");
 var dirs = new[] { game, vehicles, vif, Path.Combine(ws, "3854181992/1.7/Assemblies"), Path.Combine(ws, "3825809806/Assemblies") };
 AssemblyLoadContext.Default.Resolving += (ctx, n) =>
 {
@@ -25,6 +26,12 @@ var core = Assembly.LoadFrom(Path.Combine(ws, "3825809806/Assemblies/ColonyToget
 Assembly.LoadFrom(Path.Combine(ws, "3825809806/Compat/Api/Assemblies/RimworldMultiplayer.Api.v12.dll"));
 Assembly.LoadFrom(Path.Combine(vehicles, "Vehicles.dll"));
 Assembly.LoadFrom(Path.Combine(vif, "VehicleInteriorFramework.dll"));
+if (args.Contains("--stack-gap"))
+{
+    if (!AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetName().Name == "0MultiplayerAPI"))
+        Assembly.LoadFrom(Path.Combine(gap, "0MultiplayerAPI.dll"));
+    Assembly.LoadFrom(Path.Combine(gap, "StackGap.dll"));
+}
 if (!args.Contains("--standalone"))
 {
     Assembly.LoadFrom(Path.Combine(repo, "MPCompat_WalkTheWorld/Assemblies/MPCompat_WalkTheWorld.dll"));
@@ -77,6 +84,8 @@ if (args.Contains("--startup"))
     SeatChecks.Run(sandbox, Check);
     UnloadChecks.Run(sandbox, Check);
     Check(CaravanBridge.Apply(null, null, null, null) < 0, "offline caravan request refused");
+    AccessChecks.Run(sandbox, Check);
+    if (args.Contains("--stack-gap")) StackGapChecks.Run(sandbox, Check);
     PowerChecks.Run(sandbox, Check);
 }
 else

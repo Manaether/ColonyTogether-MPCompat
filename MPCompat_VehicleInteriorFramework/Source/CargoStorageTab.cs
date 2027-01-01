@@ -7,10 +7,8 @@ using Verse;
 namespace MPCompat_VehicleInteriorFramework;
 
 // Both exterior tabs resolve the same shelf. No second filter or virtual stockpile.
-public sealed class CargoStorageTab : ITab_Storage
+internal static class CargoStorageTab
 {
-    protected override IStoreSettingsParent SelStoreSettingsParent => Shelf(SelObject as Thing);
-
     internal static CargoBox Shelf(Thing selected)
     {
         if (selected is not Pawn { Spawned: true } vehicle || !Vehicle.IsInstanceOfType(vehicle) ||
@@ -25,6 +23,12 @@ public sealed class CargoStorageTab : ITab_Storage
     {
         h.Patch(AccessTools.DeclaredMethod(typeof(Thing), nameof(Thing.GetInspectTabs)),
             postfix: new HarmonyMethod(typeof(CargoStorageTab), nameof(Tabs)));
+        // Use the shelf's real ITab_Storage. Stack gap deliberately ignores subclasses
+        // from mod assemblies. Resolve the linked box only when vanilla found no store.
+        h.Patch(AccessTools.DeclaredMethod(typeof(ITab_Storage), "GetThingOrThingCompStoreSettingsParent"),
+            postfix: new HarmonyMethod(typeof(CargoStorageTab), nameof(StorageOwner)));
+        VehicleContents.Install(h);
+        StackGap.Install(h);
         // CT uses TabStore for both the selected thing's snapshot and the
         // host edit after OwnedThing validation. Preserve any native provider.
         h.Patch(AccessTools.Method(Bridge.Ct("AllyStorageSettings"), "TabStore"),
@@ -34,9 +38,12 @@ public sealed class CargoStorageTab : ITab_Storage
     private static void Tabs(Thing __instance, ref IEnumerable<InspectTabBase> __result)
     {
         if (!Vehicle.IsInstanceOfType(__instance) || Shelf(__instance) == null) return;
-        __result = (__result ?? Enumerable.Empty<InspectTabBase>())
-            .Append(InspectTabManager.GetSharedInstance(typeof(CargoStorageTab)))
-            .Append(InspectTabManager.GetSharedInstance(typeof(CargoContentsTab)));
+        var tabs = (__result ?? Enumerable.Empty<InspectTabBase>()).ToList();
+        if (!tabs.Any(t => t is ITab_Storage))
+            tabs.Add(InspectTabManager.GetSharedInstance(typeof(ITab_Storage)));
+        if (!tabs.Any(t => t is AdaptiveStorage.ContentsITab))
+            tabs.Add(VehicleContents.Tab);
+        __result = tabs;
     }
 
     private static void StorageOwner(Thing __0, ref IStoreSettingsParent __result)

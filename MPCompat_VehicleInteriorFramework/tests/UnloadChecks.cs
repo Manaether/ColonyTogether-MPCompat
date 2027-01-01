@@ -34,6 +34,53 @@ internal static class UnloadChecks
         return false;
     }
 
+    private static Pawn selectedVehicle;
+    private static int[] request;
+    private static bool SelectVehicle(ref Pawn __result) { __result = selectedVehicle; return false; }
+    private static bool SimulateMap(ref Map __result)
+    {
+        __result = (Map)RuntimeHelpers.GetUninitializedObject(typeof(Map));
+        return false;
+    }
+    private static bool Capture(int[] __0) { request = __0; return false; }
+
+    private static void DelayedDrop(Harmony sandbox, Pawn mule, Action<bool,string> check)
+    {
+        var select = AccessTools.PropertyGetter(typeof(VehicleContents), "SelectedVehicle");
+        var map = AccessTools.PropertyGetter(typeof(Thing), nameof(Thing.Map));
+        var send = AccessTools.Method(typeof(CargoUnload), nameof(CargoUnload.Send));
+        selectedVehicle = mule;
+        sandbox.Patch(select, prefix: new HarmonyMethod(typeof(UnloadChecks), nameof(SelectVehicle)));
+        sandbox.Patch(map, prefix: new HarmonyMethod(typeof(UnloadChecks), nameof(SimulateMap)));
+        sandbox.Patch(send, prefix: new HarmonyMethod(typeof(UnloadChecks), nameof(Capture)));
+        try
+        {
+            var row = AccessTools.Method(typeof(VehicleContents), "Row");
+            var end = AccessTools.Method(typeof(VehicleContents), "EndRow");
+            var cargo = new Stack { thingIDNumber = 42, stackCount = 75 };
+            Action<int> original = _ => throw new Exception("native local eject");
+            object[] args = { VehicleContents.Tab, cargo, original, false };
+            row.Invoke(null, args);
+            end.Invoke(null, new[] { args[3] });
+            selectedVehicle = null;
+            cargo.stackCount = 60;
+            ((Action<int>)args[2])(25);
+            check(request.SequenceEqual(new[] { 42, 75, 25 }),
+                "ASF quantity callback preserves the original stack snapshot across a delayed selection");
+            args = new object[] { new AdaptiveStorage.ContentsITab(), cargo, original, false };
+            row.Invoke(null, args);
+            end.Invoke(null, new[] { args[3] });
+            check(ReferenceEquals(args[2], original), "ordinary ASF row keeps its own drop callback");
+        }
+        finally
+        {
+            foreach (var method in new[] { select, map, send })
+                sandbox.Unpatch(method, HarmonyPatchType.Prefix, sandbox.Id);
+            selectedVehicle = null;
+            request = null;
+        }
+    }
+
     internal static void Run(Harmony sandbox, Action<bool,string> check)
     {
         var resolve = AccessTools.Method(typeof(CargoStorageTab), nameof(CargoStorageTab.Shelf));
@@ -43,8 +90,25 @@ internal static class UnloadChecks
             var mule = (Pawn)RuntimeHelpers.GetUninitializedObject(Bridge.Vf("Vehicles.VehiclePawn"));
             mule.def = (ThingDef)RuntimeHelpers.GetUninitializedObject(typeof(ThingDef));
             var tabs = mule.GetInspectTabs().ToArray();
-            check(tabs.OfType<CargoContentsTab>().Count()==1 && tabs.OfType<CargoStorageTab>().Count()==1,
-                "vehicle has a Contents tab alongside Storage");
+            check(tabs.Count(tab => tab.GetType() == typeof(AdaptiveStorage.ContentsITab) && ReferenceEquals(tab, VehicleContents.Tab))==1 && tabs.Count(tab => ReferenceEquals(tab, InspectTabManager.GetSharedInstance(typeof(ITab_Storage)))) == 1,
+                "vehicle has the original Adaptive Storage Contents tab alongside Storage");
+            var tab = VehicleContents.Tab;
+            var asf = typeof(AdaptiveStorage.ContentsITab);
+            check(AccessTools.PropertyGetter(asf, "SlotLimit").Invoke(tab, null) is int.MaxValue &&
+                AccessTools.PropertyGetter(asf, "DisplaySlider").Invoke(tab, null) is false,
+                "ASF vehicle contents use weight capacity without a stack slider");
+            var ordinary = new AdaptiveStorage.ContentsITab();
+            check(!VehicleContents.IsExterior(ordinary),
+                "ordinary Adaptive Storage keeps its native control paths");
+            var eject = AccessTools.DeclaredMethod(asf, "OnDropThing");
+            eject.Invoke(tab, new object[] { null, 0 });
+            check(Harmony.GetPatchInfo(eject)?.Owners.Contains(Startup.Id) == true &&
+                Harmony.GetPatchInfo(AccessTools.DeclaredMethod(asf, "DrawForbidToggle"))?.Owners.Contains(Startup.Id) == true,
+                "native eject and forbid mutations have exterior guards");
+            tab.SelectLater(new Stack { def = new ThingDef { category = ThingCategory.Item } });
+            var selected = (System.Collections.IList)AccessTools.Field(typeof(ITab_ContentsBase), "thingsToSelect").GetValue(tab);
+            check(selected.Count == 0, "inventory row clicks keep the vehicle selected");
+            DelayedDrop(sandbox, mule, check);
         }
         finally { sandbox.Unpatch(resolve, HarmonyPatchType.Prefix, sandbox.Id); }
         bool Valid(params int[] wire) => CargoUnload.ValidRequest(wire);

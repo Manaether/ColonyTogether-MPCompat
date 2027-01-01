@@ -26,6 +26,8 @@ public static class Startup
             Retrofit.Install(harmony);
             CargoBox.Install(harmony);
             CargoUnload.Install();
+            CabinEntry.Install(harmony);
+            TransitPaths.Install(harmony);
             harmony.Patch(AccessTools.DeclaredMethod(Bridge.Vif("RVwithPD.RemoteBox.RemoteBox_Building"),
                 "Notify_SettingsChanged", Type.EmptyTypes), prefix: new HarmonyMethod(typeof(Startup), nameof(IsHaulSource)));
             CargoPlacement.Install(harmony);

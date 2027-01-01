@@ -148,6 +148,8 @@ internal sealed class Retrofit
         }
         else
         {
+            if (CabinEntry.For(pawn, interior) is { } access)
+                yield return new CabinEntry(pawn, access).Command();
             if (CargoStorageTab.Shelf(pawn) is { } shelf)
                 yield return new CargoUnload(pawn, shelf).Command();
             if (pawn.Map.Parent is not Settlement || pawn.Map.ParentFaction != pawn.Faction ||

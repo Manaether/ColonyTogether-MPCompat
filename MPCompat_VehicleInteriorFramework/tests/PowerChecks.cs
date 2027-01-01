@@ -100,5 +100,11 @@ internal static class PowerChecks
         global.SetValue(Find.TickManager, 13023820);
         ((MapComponent)utilities).MapComponentTick();
         check(!lamp.PowerOn, "empty cabin battery shuts the lamp off");
+        TransitChecks.Run(sandbox, source, cabin, check);
+        new CabinAccess(cabin).MapComponentTick();
+        var sample = new CabinConstruction();
+        check(!sample.Stalled(1, 240, 1) && !sample.Stalled(1, 480, 2) && sample.Stalled(1, 720, 2) &&
+            !sample.Stalled(1, 960, 2) && !sample.Stalled(2, 1200, 2) && !sample.Stalled(2, 240, 2),
+            "a stalled frame logs once and resets on progress, a new job or a clock rollback");
     }
 }

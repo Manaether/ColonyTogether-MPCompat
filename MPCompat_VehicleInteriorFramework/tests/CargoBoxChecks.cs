@@ -213,6 +213,13 @@ internal static class CargoBoxChecks
         check(defs.Length == 1 && defs[0] == steel &&
             !CargoBox.SelectedTypes(new[] { (steel, 0) }).Any(), "Load Cargo enables selected types once and leaves unselected and cancelled rows alone");
         var fixture = Definition();
+        var haul = (Verse.AI.Job)RuntimeHelpers.GetUninitializedObject(typeof(Verse.AI.Job));
+        haul.count = 8;
+        haul.haulOpportunisticDuplicates = true;
+        check(CargoBox.WithRoom(haul, 0) == null && CargoBox.WithRoom(haul, -1) == null &&
+            CargoBox.WithRoom(haul, 3) == haul && haul.count == 3 && !haul.haulOpportunisticDuplicates &&
+            CargoBox.WithRoom(haul, 20).count == 3,
+            "cargo hauling refuses zero room, caps a partial request and never increases the count");
         const BindingFlags fields = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         var type = typeof(ThingDef);
         check(fixture.Elements().All(node => type.GetField(node.Name.LocalName, fields) != null) &&
@@ -221,7 +228,7 @@ internal static class CargoBoxChecks
             "Cargo box XML uses fields present in the installed RimWorld assembly");
         check(fixture.Element("tickerType")?.Value == "Rare" &&
             Enum.TryParse<StoragePriority>(fixture.Element("building")?.Element("defaultStorageSettings")?.Element("priority")?.Value, out var priority) &&
-            priority == StoragePriority.Normal && typeof(ITab_Storage).IsAssignableFrom(typeof(CargoStorageTab)),
+            priority == StoragePriority.Normal && fixture.Element("inspectorTabs")?.Element("li")?.Value == nameof(ITab_Storage),
             "Existing cargo can move on a host tick and outside controls use the normal storage tab");
         check(fixture.Attribute("ParentName")?.Value == "BuildingBase" &&
             fixture.Element("size")?.Value == "(1,1)" &&

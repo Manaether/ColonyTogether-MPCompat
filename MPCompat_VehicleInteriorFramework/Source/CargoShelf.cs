@@ -45,16 +45,16 @@ public sealed partial class CargoBox
     // overflow that sum. Show the actual stack count without a denominator.
     private static bool ShowWeightCapacity(AdaptiveStorage.ContentsITab __instance, ref int __result)
     {
-        if (!__instance.SelectedStorages.Any(s => s is CargoBox)) return true;
+        if (!VehicleContents.IsExterior(__instance) && !__instance.SelectedStorages.Any(s => s is CargoBox)) return true;
         __result = int.MaxValue;
         return false;
     }
 
-    // ASF's eject button is a local mutation. Use the existing authenticated
-    // Cargo box action for manual withdrawals in a multiplayer campaign.
+    // The exterior tab routes drops to the host. On the interior shelf keep
+    // using the authenticated Cargo box command instead of ASF's local eject.
     private static void UseHostTransfers(AdaptiveStorage.ContentsITab __instance, ref bool __result)
     {
-        if (__result && __instance.SelectedStorages.Any(s => s is CargoBox) && Bridge.Active) __result = false;
+        if (__result && !VehicleContents.IsExterior(__instance) && __instance.SelectedStorages.Any(s => s is CargoBox) && Bridge.Active) __result = false;
     }
 
     private static void HideStackSlider(AdaptiveStorage.ContentsITab __instance, ref bool __result)
@@ -87,11 +87,20 @@ public sealed partial class CargoBox
             __result = box.Room(__0, 1) > 0;
     }
 
-    private static void LimitHaul(Pawn __0, Thing __1, IntVec3 __2, Job __result)
+    private static void LimitHaul(Pawn __0, Thing __1, IntVec3 __2, ref Job __result)
     {
         if (__result == null || At(__0.Map, __2) is not { } box || !Bridge.Active) return;
-        __result.count = box.Room(__1, __result.count);
-        __result.haulOpportunisticDuplicates = false;
+        __result = WithRoom(__result, box.Room(__1, __result.count));
+    }
+
+    // Capacity or ownership may have changed since the destination scan.
+    // StartCarryThing silently changes a zero-count job into a one-item haul.
+    internal static Job WithRoom(Job job, int room)
+    {
+        if (room <= 0 || job.count <= 0) return null;
+        job.count = Math.Min(job.count, room);
+        job.haulOpportunisticDuplicates = false;
+        return job;
     }
 
     private static bool DropStack(Pawn_CarryTracker __instance, IntVec3 dropLoc, ThingPlaceMode mode) =>
@@ -202,8 +211,12 @@ public sealed partial class CargoBox
                 stack.Faction != null && stack.Faction != vehicle.Faction ||
                 !AllowedOwner(Multiplayer.ThingColony(stack), colony, itemsShared.GetValue(null) is true) ||
                 !SettingsAllow(stack)) continue;
-            if (inventory.TryDrop(stack, Position, Map, ThingPlaceMode.Direct, out var item, playDropSound: false))
-                MarkDirty(vehicle, this, item);
+            int amount = StackGap.Fits(this, stack);
+            if (amount <= 0) continue;
+            bool moved = amount == stack.stackCount
+                ? inventory.TryDrop(stack, Position, Map, ThingPlaceMode.Direct, out var item, playDropSound: false)
+                : inventory.TryDrop(stack, Position, Map, ThingPlaceMode.Direct, amount, out item);
+            if (moved) MarkDirty(vehicle, this, item);
         }
     }
 }

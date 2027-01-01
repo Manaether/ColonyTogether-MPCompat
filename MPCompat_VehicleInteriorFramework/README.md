@@ -1,14 +1,14 @@
 # [AE-MPCompat] - Vehicle Interior Framework
 
-Experimental 0.5.0 for RimWorld 1.7 and the recorded Multiplayer 0.64, Vehicle Framework and [Vehicle Interior Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3184281714) builds. Use a disposable copy of the campaign. Live multiplayer testing is pending.
+Experimental 0.6.0 for RimWorld 1.7 and the recorded Multiplayer 0.64, Vehicle Framework and [Vehicle Interior Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3184281714) builds. Use a disposable copy of the campaign. Live multiplayer testing is pending.
 
-In 0.5.0 a linked vehicle has a **Contents** tab and an **Unload all** command. The cargo box uses its base building graphic when Adaptive Storage has no custom layers. Cab seat storage refreshes skip the unsupported haul source notification.
+In 0.6.0 a linked vehicle uses the shelf’s standard **Storage** tab and Adaptive Storage Framework’s own **Contents** tab. Both legs of cross-map hauling now request paths on the pawn’s colony clock, including when world time has advanced much farther. **Unload all** stays on the vehicle. **Cabin access** lets the owning colony decide who can enter each interior. The cargo box uses its base building graphic when Adaptive Storage has no custom layers. Cab seat storage refreshes skip the unsupported haul source notification.
 
 In 0.4.2 the host checks for new and removed electrical devices every 60 ticks on the cabin's effective clock. A scan triggered from a different colony can no longer postpone those checks, and moving to an earlier clock triggers a fresh scan. VIF connects interior lamps to the cabin battery without an internal conduit. **Charge** replenishes the battery from fuel. RimWorld still controls startup delays, outages and energy use.
 
 In 0.4.1 the host looks up the requesting player's colony before checking the Mule or another vehicle, crew, carried items and selected supplies. A player can form a caravan even when their multiplayer slot differs from their colony ID. The same check applies when packing jobs find replacement stacks and when moving cargo through the interior box.
 
-Version 0.5.0 requires [Adaptive Storage Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3854181992) on every peer. Existing cargo boxes keep their identity and become one-cell shelves. One physical stack is either in vehicle inventory or on the cabin map. Keep a backup before saving with this version.
+Version 0.6.0 requires [Adaptive Storage Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3854181992) on every peer. Existing cargo boxes keep their identity and become one-cell shelves. One physical stack is either in vehicle inventory or on the cabin map. Keep a backup before saving with this version.
 
 New interiors have a single open floor. The front wall on the right holds **Vehicle cab access**, the door to the driving cab. The separate exit on the left or bottom leads outside. The Mule now has 24 floor tiles instead of 21. The Goliath keeps its 9 × 9 deck with a clear center. Previously generated cabins keep their layout until you choose **Update interior**.
 
@@ -32,13 +32,27 @@ The command recognizes 32 shaped plans from 0.2.0, ten divided plans from 0.2.1 
 
 The command disappears after a successful update. It also stays hidden for unrecognized dimensions, changed factory walls or mismatched doors. The original vehicle area expands over the opened tiles only if its name and coverage still match the generated area. Check your own allowed areas if restricted pawns cannot use the new space.
 
+## Cabin access
+
+Select a vehicle with an interior and choose **Cabin access** (**Accès à la cabine**). Check the pawns who may enter and choose **Apply**. Use **Clear list** and **Apply** to restore normal access. Existing vehicles start with an empty list. No Personal Doors dependency or retrofit is needed for an existing cabin.
+
+- The owning colony shares one list per interior. Choose from its pawns on the exterior map, in the cabin or in vehicle seats. Entries for absent pawns remain until removed. If another player changes the list first, reopen it to see their changes.
+- The list covers direct orders, work and hauling into the cabin, carried pawns and stepping from a seat onto the cabin floor. A seat swap that would put an unassigned occupant inside is refused. Assign workers before requesting work inside. Delivering goods from outside without entering does not require access.
+- Pawns already inside may stay or leave. Normal driver and passenger boarding, disembarking outdoors and emergency evacuation remain available. The list applies in multiplayer.
+
+## Optional Stack gap support
+
+Load [Stack gap](https://steamcommunity.com/sharedfiles/filedetails/?id=3071298014) on all peers before this patch. Open **Storage** on either the vehicle or its shelf. Both views edit the same limits and filter. Use matching Stack gap settings on every peer and keep soft ejection enabled. In multiplayer, guests cannot eject physical stacks locally by lowering limits or pasting settings. The host applies storage edits through the standard ColonyTogether XML sync.
+
+A limit applies to the shelf. **Load Cargo** can still put extra goods into vehicle inventory up to the vehicle weight limit. On each transfer, only the amount accepted by Stack gap moves to the shelf. The remainder stays in inventory, counts toward weight and can be dropped from **Contents**. A manual deposit of a whole stack requires room for the entire stack.
+
 ## Cab door and cargo
 
 - In a parked, undrafted vehicle outside caravan packing, select **Vehicle cab access** on the front wall inside the vehicle. Choose **Place cargo box** for a legacy cabin or **Move cargo box** to relocate its existing access point. Pick an empty floor tile with a free adjacent square. The host checks ownership, vehicle, cab door, old position and destination. Concurrent requests from the same starting point cannot create two boxes. The outside **Add cargo box** action can also find a free position automatically at home with empty seats.
 - To drive, select an eligible pawn inside, right-click **Vehicle cab access** and choose **Enter cab**. VIF controls the boarding job, driver eligibility and seat swaps.
 - Select a vehicle with a linked box outside and choose **Load Cargo**. Confirm the quantities in the normal Vehicle Framework dialog. The host enables the selected item types on that shelf. Cancelling before confirmation leaves the filter untouched. Cancelling an accepted hauling order keeps those filter changes. Existing quality, hit point and special filters still apply.
 - Select **Storage** on the parked vehicle or its box to edit the same filter and priority. The default priority is Normal. New shelves start with the vehicle's eligible cargo types. Set a higher priority for automatic restocking or a lower one if haulers should prefer colony storage. A filter allows future hauling and does not reserve a fixed amount. With a usable entrance, VIF's connected map jobs can haul items and use them for work on either side.
-- Select the vehicle outside and open **Contents** to see load and excess weight. Stop and undraft the vehicle, then finish or cancel loading and caravan packing. Select a stack quantity to edit it and press **Drop**, or confirm **Unload all** from the tab or vehicle controls. The host checks stack counts, ownership and reservations again. It places eligible stacks on clear ground within eight steps of the vehicle. Dropped stacks are forbidden to prevent immediate reloading. Allow them when ready.
+- Select the vehicle outside and open **Contents** to search the stacks using Adaptive Storage. Stop and undraft the vehicle, then finish or cancel loading and caravan packing. Use the row controls to drop a specific quantity or a whole stack. To empty the vehicle, confirm **Unload all** on the vehicle itself. The exterior forbid checkbox is read-only. The host checks stack counts, ownership and reservations again. It places eligible stacks on clear ground within eight steps of the vehicle. Dropped stacks are forbidden to prevent immediate reloading. Allow them when ready.
 - Unloading includes ordinary shelf and floor stacks and vehicle inventory. Pawns, their personal items, fixtures and nested containers stay aboard. A partial result reports how many stacks moved. Clear more space or move the vehicle and retry for the rest. A confirmation covers up to 2,048 stacks.
 - The host moves eligible inventory stacks onto the shelf on a rare tick after delivery, outside active caravan packing. Items that fail the filter and special containers stay in vehicle inventory. The shelf has no fixed stack-count limit. Ordinary per-stack sizes still apply. Watch total kilograms on the shelf or vehicle cargo tab.
 - The **Cargo box** command still supports manual transfers between the box and adjacent empty floor tiles while parked outside packing. It checks stack identity, ownership and reservations on the host. Moving the box using the cab door moves its stored items and keeps the filter. Finish conflicting jobs first.
@@ -101,11 +115,17 @@ Compare a previously generated cabin with a new Mule and Goliath. Submit the sam
 
 Use a guest, another player in the same colony and a separate colony. Try simultaneous retrofit, a foreign request and an occupied vehicle. Verify one map after reconnect. Pack with a seated driver, a pawn on the interior floor and a partial item stack. Change tabs, cancel and retry, travel normally and reform. Check edge and quest travel separately with different colony speeds. Verify pawn count, needs, cargo, exit links and control after return, save and reconnect. Test a destroyed vehicle only on a disposable copy. Check ordinary caravans and the five excluded models too.
 
+Assign one worker in **Cabin access**. Verify that only this worker enters by order and for hauling, that both can still board ordinary seats and exit, and that a second vehicle stays open. Check the list on another client, after travel and after a save and reload. Clear it and repeat entry with the other worker.
+
 Test **Contents** and **Storage** on a parked vehicle in a camp. Drop part of one stack and confirm its total across both maps. Confirm **Unload all** from a guest while a second player changes one stack. Verify no duplicates, no dropped personal gear and matching load after rejoining. Check the existing shelf is visible after restyling and entering the cabin.
 
 Select a parked Mule with a legacy cargo box. Cancel an unconfirmed Load Cargo selection, then accept only steel. Check the same filter on both maps. Confirm the right quantity is delivered once, with the same total mass before and after the host moves it to the shelf. Try more than three stacks, a partial load, simultaneous haulers, a denied item type, an exterior construction job and an interior cooking job. Save, rejoin and verify totals and filter settings on both clients.
 
 In a legacy cabin, have two players place or move the box concurrently. Check one box remains after reconnect. Test a blocked square, a foreign colony, deposit and withdrawal at capacity, upgraded capacity and a one-unit overload. Confirm the same cargo totals after moving the box and travelling.
+
+In a test vehicle, carry building supplies through the portal in both directions while colony time lags behind world time. Try a partially full shelf with Stack gap and change the limit from another client. Verify the amount, empty space and filter after reconnecting.
+
+The host logs **Cabin construction stalled** once per uninterrupted stall if the same frame and construction job show no progress in consecutive samples 240 cabin ticks apart. The warning records the exact work values and path state. It leaves the construction job and materials untouched.
 
 ## Offline probes
 
@@ -117,6 +137,9 @@ dotnet tests/bin/Release/net10.0/Probe.dll
 dotnet tests/bin/Release/net10.0/Probe.dll --startup
 dotnet tests/bin/Release/net10.0/Probe.dll --startup --standalone
 dotnet tests/bin/Release/net10.0/Probe.dll --standalone
+# With the optional Stack gap 1.7 files installed
+dotnet tests/bin/Release/net10.0/Probe.dll --startup --stack-gap
+dotnet tests/bin/Release/net10.0/Probe.dll --startup --standalone --stack-gap
 ```
 
 These checks use installed assemblies and XML, simulated data and an isolated startup harness. They do not generate a real map or open a network session.

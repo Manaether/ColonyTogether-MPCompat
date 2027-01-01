@@ -238,6 +238,7 @@ public sealed partial class CargoBox : AdaptiveStorage.ThingClass
             if (stack == null || !CurrentStackCount(count, stack.stackCount) || !CanMove(sender, colony, stack) ||
                 !box.GetParentStoreSettings().AllowedToAccept(stack) ||
                 !CanDeposit(Payload.Used(vehicle), Payload.Capacity(vehicle))) return false;
+            if (StackGap.Fits(box, stack) < count) return false;
             box.Enable(stack.def);
             return box.SettingsAllow(stack) && MoveStack(stack, box.Position, vehicle, box);
         }
