@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
 using HarmonyLib;
 using RimWorld;
+using RimworldMultiplayer.Api;
 using Verse;
 internal static partial class Behavior
 {
@@ -100,6 +101,7 @@ internal static partial class Behavior
         var clear = AccessTools.Method(plants, "ClearOptimistic").MakeGenericMethod(typeof(Zone));
         clear.Invoke(null, [new List<Zone> { first, second }, old]);
         Check(selection.Count == 2 && selection[first] == current && selection[third] == old, "crop rollback keeps newer request and separate batch");
+        PreviewOwnership(plants, pending, selection, first);
         var dataType = ct.GetType("ColonyTogether.SettlementData", true);
         var data = Activator.CreateInstance(dataType);
         var siteType = ct.GetType("ColonyTogether.SettlementRecord", true);
@@ -123,6 +125,102 @@ internal static partial class Behavior
         Set("colonyFactionsActiveGetter", (Func<bool>)(() => throw new InvalidOperationException("test failure")));
         Check(!Dismiss(), "quest throwing permission bridge");
 
+    }
+
+    private static void PreviewOwnership(Type plants, Type cropType, System.Collections.IDictionary selection, Zone_Growing zone)
+    {
+        var harmony = new Harmony("isolated.preview-scope");
+        harmony.Patch(AccessTools.PropertyGetter(typeof(Multiplayer), nameof(Multiplayer.LocalPlayer)), prefix: new HarmonyMethod(typeof(PreviewFixture), nameof(PreviewFixture.Slot)));
+        harmony.Patch(AccessTools.Method(typeof(Multiplayer), nameof(Multiplayer.Player)), prefix: new HarmonyMethod(typeof(PreviewFixture), nameof(PreviewFixture.Player)));
+        var previousGame = Current.Game;
+        TestStub.Session = true;
+        try
+        {
+            var wildlife = Mod("LfsWildlife", "Startup");
+            var work = Mod("LfsWork", "Startup");
+            var markType = Mod("LfsWildlife", "Startup+OptimisticMark");
+            var dayType = Mod("LfsWork", "Startup+PendingDay");
+            var marks = (System.Collections.IDictionary)AccessTools.Field(wildlife, "optimistic").GetValue(null);
+            var days = AccessTools.Field(work, "previews").GetValue(null);
+            var pawn = (Pawn)Dummy(typeof(Pawn));
+            pawn.thingIDNumber = 16;
+            var workType = new WorkTypeDef();
+            var designation = new DesignationDef();
+            var markKey = (pawn.thingIDNumber, designation);
+            var jobs = (System.Collections.IDictionary)AccessTools.Method(days.GetType(), "GetOrCreateValue").Invoke(days, [pawn]);
+            var crop = new ThingDef();
+            var home = (Game)Dummy(typeof(Game));
+            void Seed(Type entryType, System.Collections.IDictionary entries, object key, string field, object value)
+            {
+                var entry = Activator.CreateInstance(entryType);
+                AccessTools.Field(entryType, field).SetValue(entry, value);
+                AccessTools.Field(entryType, "ExpiresAtMs").SetValue(entry, long.MaxValue);
+                var scopeField = AccessTools.Field(entryType, "Scope");
+                var scope = AccessTools.Method(scopeField.FieldType, "Capture").Invoke(null, []);
+                scopeField.SetValue(entry, scope);
+                entries[key] = entry;
+            }
+            void Reset()
+            {
+                Current.Game = home;
+                PreviewFixture.SetRoster(2);
+                Seed(cropType, selection, zone, "Plant", crop);
+                Seed(markType, marks, markKey, "Active", true);
+                Seed(dayType, jobs, workType, "Day", new int[24]);
+            }
+            bool ShowsCrop()
+            {
+                object[] args = [zone, null];
+                AccessTools.Method(plants, "GetPlantDefToGrow_Postfix").Invoke(null, args);
+                return args[1] == crop;
+            }
+            bool ShowsMark() => (bool)AccessTools.Method(wildlife, "TryGetOptimistic").Invoke(null, [pawn, designation, false]);
+            bool ShowsWork() => AccessTools.Method(work, "Preview").Invoke(null, [pawn, workType]) != null;
+            Reset();
+            var otherZone = (Zone_Growing)Dummy(typeof(Zone_Growing));
+            var otherPawn = (Pawn)Dummy(typeof(Pawn));
+            otherPawn.thingIDNumber = 17;
+            int rosterReads = PreviewFixture.RosterReads;
+            AccessTools.Method(plants, "GetPlantDefToGrow_Postfix").Invoke(null, [otherZone, null]);
+            AccessTools.Method(wildlife, "TryGetOptimistic").Invoke(null, [otherPawn, designation, false]);
+            AccessTools.Method(work, "Preview").Invoke(null, [otherPawn, workType]);
+            Check(PreviewFixture.RosterReads == rosterReads, "ordinary rows skip roster lookups while other rows have previews");
+            Check(ShowsCrop() && ShowsMark() && ShowsWork(), "pending crop, wildlife and work edits are visible in their originating colony");
+            var stale = new List<string>();
+            foreach (var (change, label) in new (Action, string)[]
+            {
+                (() => PreviewFixture.SetRoster(3), "same-slot colony change"),
+                (() => PreviewFixture.SetRoster(2, spectator: true), "spectator transition"),
+                (() => Current.Game = (Game)Dummy(typeof(Game)), "game change")
+            })
+            {
+                Reset();
+                change();
+                if (ShowsCrop()) stale.Add("crop after " + label);
+                if (ShowsMark()) stale.Add("wildlife after " + label);
+                if (ShowsWork()) stale.Add("work after " + label);
+            }
+            if (stale.Count != 0)
+                throw new Exception("Stale predictions: " + string.Join(", ", stale));
+            Check(true, "crop, wildlife and work predictions clear on colony, spectator and game transitions");
+        }
+        finally
+        {
+            harmony.UnpatchAll(harmony.Id);
+            TestStub.Session = false;
+            Current.Game = previousGame;
+        }
+    }
+
+    private static class PreviewFixture
+    {
+        private static MpPlayer current;
+        internal static int RosterReads;
+        internal static void SetRoster(int colony, bool spectator = false) =>
+            current = (MpPlayer)Activator.CreateInstance(typeof(MpPlayer), BindingFlags.Instance | BindingFlags.NonPublic,
+                null, [4, "Fixture", 0, false, spectator, true, colony], null);
+        public static bool Slot(ref int __result) { __result = 4; return false; }
+        public static bool Player(ref MpPlayer __result) { RosterReads++; __result = current; return false; }
     }
     public static void Work()
     {

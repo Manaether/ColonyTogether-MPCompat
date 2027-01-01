@@ -1,5 +1,7 @@
 # [AE-MPCompat] - [LFS] UI Rethemed - Architect
 
+In 1.3.1 the guest checks the current colony assignment again before applying a Gizmo reply. A reply received after a colony change, disconnect or switch to spectator cannot overwrite the visible layout. Personal favorites and private templates keep their existing storage.
+
 **Targets** include [LFS] UI Rethemed - Architect, Schedule, Work and Gizmos.
 **Package:** `mpcompat.lfs.playerpreferences`
 **Platform:** RimWorld 1.7, Harmony, ColonyTogether (`Rimworld.Multiplayer`), API v11.

@@ -6,12 +6,12 @@
   "missing": "Requires live host/client verification. Search and Destroy uses ColonyTogether's built-in native toggle echo; Run and Hide has no toggle.",
   "packageId": "mpcompat.runandgun.feedback",
   "testedAgainst": {
-    "patchVersion": "1.1.0",
+    "patchVersion": "1.1.1",
     "patchFiles": [
       {
         "path": "Assemblies/MPCompat_RunAndGunFeedback.dll",
-        "sha256": "4a83d1b1abf60918a91647ea544af33a6557270583d7b80687047deadbc70c66",
-        "assemblyMvid": "b49be306-1615-4ae8-9608-cc6848062c24"
+        "sha256": "05cf9baf382e37f990b87ce859c727125d8df5adde8b9ee8e2c94ffe4227a4b1",
+        "assemblyMvid": "2d776a9b-9f94-473e-aea5-f5713a4c2005"
       }
     ],
     "rimworld": "1.7.5041 rev1065",
@@ -48,9 +48,54 @@
     ],
     "offline": "passed",
     "live": "pending",
-    "note": "Verified native toggle RPC with the v12 host and bundled v11 facade. Simulated transport sent once. Checked invalid payloads, unrelated assemblies, rollback, timeout and independent pawn state."
+    "note": "Offline patched request probes passed, including repeated toggles, late rejection, same-slot colony changes and spectator transitions. Live UI and network timing pending."
   },
   "compatibilityHistory": [
+    {
+      "patchVersion": "1.1.0",
+      "patchFiles": [
+        {
+          "path": "Assemblies/MPCompat_RunAndGunFeedback.dll",
+          "sha256": "4a83d1b1abf60918a91647ea544af33a6557270583d7b80687047deadbc70c66",
+          "assemblyMvid": "b49be306-1615-4ae8-9608-cc6848062c24"
+        }
+      ],
+      "rimworld": "1.7.5041 rev1065",
+      "colonyTogether": {
+        "packageId": "Rimworld.Multiplayer",
+        "workshop": "3825809806",
+        "version": "0.64",
+        "files": [
+          {
+            "path": "Assemblies/ColonyTogether.Prototype.dll",
+            "sha256": "0bfecca47dacfd41d7c1840cd866c63be99b570330b709580b59c4eb7df95ebc",
+            "assemblyMvid": "756c567e-e714-4b13-820a-276642c1c53f"
+          },
+          {
+            "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v12.dll",
+            "sha256": "1c2e4a092329c51b8a0e8cb87a8684aee3bd8de5fe65e6f2461d9c8106f11ec8",
+            "assemblyMvid": "67777728-c9ce-437e-958a-817bda76b98a"
+          }
+        ]
+      },
+      "multiplayerApi": 12,
+      "targets": [
+        {
+          "packageId": "MemeGoddess.RunAndGun",
+          "workshop": "3562365100",
+          "files": [
+            {
+              "path": "1.7/Assemblies/RunAndGun.dll",
+              "sha256": "2f9b2c5177b71aebcadbafc05c94073266ed0d1f1b28c1642206db5138889d18",
+              "assemblyMvid": "5dad6bb5-c146-4d8b-99ca-ffdc34605119"
+            }
+          ]
+        }
+      ],
+      "offline": "passed",
+      "live": "pending",
+      "note": "Verified native toggle RPC with the v12 host and bundled v11 facade. Simulated transport sent once. Checked invalid payloads, unrelated assemblies, rollback, timeout and independent pawn state."
+    },
     {
       "patchVersion": "1.0.0",
       "patchFiles": [

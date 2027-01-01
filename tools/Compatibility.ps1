@@ -12,6 +12,14 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $utf8 = [Text.UTF8Encoding]::new($false)
 $modules = @(Get-ChildItem -LiteralPath $root -Directory -Filter 'MPCompat_*' | Sort-Object Name)
+# Require a problem, ownership decision and regression for every shipped module.
+$review = [IO.File]::ReadAllText((Join-Path $root 'MULTIPLAYER-CONTEXTS.md'))
+$row = '(?m)^\| *\[(\w+)\]\(MPCompat_\1/README\.md\) *\|(?: *\S[^|\r\n]*\|){3} *\r?$'
+$reviewed = @([regex]::Matches($review,$row) | ForEach-Object { 'MPCompat_' + $_.Groups[1].Value })
+$diff = @(Compare-Object -CaseSensitive -ReferenceObject $modules.Name -DifferenceObject $reviewed)
+if ($diff.Count) {
+    throw "Multiplayer review in MULTIPLAYER-CONTEXTS.md has missing, duplicated or unknown modules. Check $($diff.InputObject -join ', ')."
+}
 if ($HostApi -and !$Record) { throw 'Use -HostApi with -Record.' }
 if ($Record -and ($Check -or $Record -cnotin $modules.Name -or !$Note -or $Note.Length -gt 360)) {
     throw 'Select one exact module with -Record and give a short -Note. Use -Check separately.'

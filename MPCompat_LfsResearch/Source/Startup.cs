@@ -57,6 +57,7 @@ namespace MPCompat_LfsResearch
         private static MethodInfo qaMoveTo, qaMove, qaReorder, qaClear;
         private static MethodInfo qaStart, qaStop, qaDevFinish, qaDevResearch, qaDevApplyTechprint;
 
+        private const int QueueActionVersion = 2;
         private static string queueActionId;
 
         [ThreadStatic]
@@ -132,7 +133,7 @@ namespace MPCompat_LfsResearch
             queueActionId = Multiplayer.RegisterAction(
                 typeof(Startup),
                 nameof(ResearchQueueAction),
-                version: 1,
+                version: QueueActionVersion,
                 policy: ActionPolicy.None);
 
             if (string.IsNullOrEmpty(queueActionId) || queueActionId.StartsWith("refused|", StringComparison.OrdinalIgnoreCase))
@@ -172,7 +173,7 @@ namespace MPCompat_LfsResearch
             PatchIfFound(harmony, qaDevResearch, prefix: First(nameof(Prefix_DevResearch)), postfix: hostActionPostfix);
             PatchIfFound(harmony, qaDevApplyTechprint, prefix: First(nameof(Prefix_DevApplyTechprint)), postfix: hostActionPostfix);
 
-            Log.Message("[MPCompat_LfsResearch] Per-colony queues enabled with ColonyTogether research ownership (1.0.1).");
+            Log.Message("[MPCompat_LfsResearch] Per-colony queues enabled with ColonyTogether research ownership (1.1.0).");
         }
 
         private static HarmonyMethod First(string methodName)
@@ -336,7 +337,7 @@ namespace MPCompat_LfsResearch
             return false;
         }
 
-        private static void ResearchQueueAction(int opInt, string defOrKey, int arg)
+        private static void ResearchQueueAction(int opInt, string defOrKey, int arg, int expectedGroup, int expectedFaction)
         {
             if (!Enum.IsDefined(typeof(QueueOp), opInt))
                 throw new InvalidOperationException("Invalid research queue operation.");
@@ -347,19 +348,20 @@ namespace MPCompat_LfsResearch
             if (!Multiplayer.InSession || !Multiplayer.IsHost || caller == null || !caller.Connected || caller.IsSpectator)
                 throw new InvalidOperationException("A participating player is required to modify research queues.");
 
+            // ColonyTogether enters the caller's faction before invoking the action.
+            // The assignment may have changed since the guest clicked.
+            Faction colony = Faction.OfPlayerSilentFail;
+            if (caller.Colony != expectedGroup || colony == null || colony.loadID != expectedFaction)
+                throw new InvalidOperationException("Your colony assignment changed before this research request arrived.");
+            if (!ResearchOwnership.Assigned(caller, colony))
+                throw new InvalidOperationException("Research requires an active assignment to this colony.");
+
             if (op == QueueOp.DevFinish || op == QueueOp.DevResearch || op == QueueOp.DevApplyTechprint)
             {
                 if (!Prefs.DevMode || !CanUseDevResearch(playerSlot))
                     throw new InvalidOperationException("Developer research requires Dev Mode and cheat permission for this colony.");
             }
 
-            // ColonyTogether enters the caller's faction before invoking the action.
-            // MpPlayer.Colony identifies a settlement group, not a faction load ID.
-            Faction colony = Faction.OfPlayerSilentFail
-                ?? throw new InvalidOperationException("No colony for the research queue.");
-
-            if (!ResearchOwnership.Assigned(caller, colony))
-                throw new InvalidOperationException("Research requires an active assignment to this colony.");
             var store = LfsResearchColonyQueues.CurrentStore;
             if (store == null || store.EnsurePrimaryFactionId() < 0)
                 throw new InvalidOperationException("The primary research faction is unavailable. Check the colony assignments.");
@@ -429,10 +431,15 @@ namespace MPCompat_LfsResearch
 
         private static void SendAction(QueueOp op, string defOrKey, int arg)
         {
+            MpPlayer caller = Multiplayer.Player(Multiplayer.LocalPlayer);
+            Faction colony = Faction.OfPlayerSilentFail;
+            if (caller == null || !caller.Connected || caller.IsSpectator || caller.Colony < 0 || colony == null)
+                return;
+
             Multiplayer.RequestAction(
                 queueActionId,
-                1,
-                new object[] { (int)op, defOrKey ?? "", arg },
+                QueueActionVersion,
+                new object[] { (int)op, defOrKey ?? "", arg, caller.Colony, colony.loadID },
                 (status, _, reason) =>
                 {
                     if (status == ActionStatus.Rejected || status == ActionStatus.Faulted)

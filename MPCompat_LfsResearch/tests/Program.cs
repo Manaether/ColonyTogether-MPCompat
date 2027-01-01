@@ -44,9 +44,11 @@ void Stub(MethodBase method, string prefix) =>
 Stub(AccessTools.PropertyGetter(typeof(Multiplayer), nameof(Multiplayer.Available)), nameof(Stubs.Yes));
 Stub(AccessTools.PropertyGetter(typeof(Multiplayer), nameof(Multiplayer.HostApiVersion)), nameof(Stubs.Version));
 Stub(AccessTools.PropertyGetter(typeof(Multiplayer), nameof(Multiplayer.InSession)), nameof(Stubs.Yes));
-Stub(AccessTools.PropertyGetter(typeof(Multiplayer), nameof(Multiplayer.IsHost)), nameof(Stubs.Yes));
+Stub(AccessTools.PropertyGetter(typeof(Multiplayer), nameof(Multiplayer.IsHost)), nameof(Stubs.Host));
 Stub(AccessTools.PropertyGetter(typeof(Multiplayer), nameof(Multiplayer.CurrentPlayer)), nameof(Stubs.CurrentPlayer));
+Stub(AccessTools.PropertyGetter(typeof(Multiplayer), nameof(Multiplayer.LocalPlayer)), nameof(Stubs.CurrentPlayer));
 Stub(AccessTools.Method(typeof(Multiplayer), nameof(Multiplayer.Player)), nameof(Stubs.Player));
+Stub(AccessTools.Method(typeof(Multiplayer), nameof(Multiplayer.RequestAction)), nameof(Stubs.Request));
 Stub(AccessTools.Method(typeof(Multiplayer), nameof(Multiplayer.Supports), new[] { typeof(string) }), nameof(Stubs.Yes));
 Stub(AccessTools.Method(typeof(Multiplayer), nameof(Multiplayer.RegisterAction),
     new[] { typeof(Type), typeof(string), typeof(int), typeof(ActionPolicy) }), nameof(Stubs.Installed));
@@ -143,7 +145,20 @@ ResearchProjectDef Project(string name)
 var homeProject = Project("Probe_Home");
 var guestProject = Project("Probe_Guest");
 var failedProject = Project("Probe_Failed");
-void Add(ResearchProjectDef def) => addAction.Invoke(null, new object[] { 1, def.defName, 0 });
+void InvokeAction(int operation, ResearchProjectDef def, int? group = null, int? factionId = null) =>
+    addAction.Invoke(null, new object[] { operation, def.defName, 0,
+        group ?? Stubs.Players.GetValueOrDefault(Stubs.Slot)?.Colony ?? -1,
+        factionId ?? Stubs.CurrentFaction.loadID });
+void Add(ResearchProjectDef def) => InvokeAction(1, def);
+bool RejectFormerAssignment(int group, int factionId)
+{
+    try
+    {
+        InvokeAction(1, failedProject, group, factionId);
+    }
+    catch (TargetInvocationException e) when (e.InnerException is InvalidOperationException) { return true; }
+    return false;
+}
 bool Rejected()
 {
     try { Add(failedProject); }
@@ -179,16 +194,33 @@ Enter(secondarySlot, secondary, secondaryManager);
 var secondProject = Project("Probe_Prerequisite");
 var dependent = Project("Probe_Dependent");
 dependent.prerequisites = new List<ResearchProjectDef> { secondProject };
+Stubs.IsHost = false;
+var nativeAdd = AccessTools.DeclaredMethod(lfs.GetType("UIRethemed.Research.QueueActions", true), "Add", new[] { typeof(ResearchProjectDef) });
+nativeAdd.Invoke(null, new object[] { dependent });
+Check(Stubs.WireVersion == 2 && Stubs.WireArguments.SequenceEqual(new object[] { 1, dependent.defName, 0, secondaryGroup, secondaryId }),
+    "guest sends the expected group and faction in the versioned request");
+Check(Projects(secondaryQueue).SequenceEqual(new[] { guestProject }), "guest click waits for the host to apply the request");
+Stubs.IsHost = true;
 Add(dependent);
 Check(Projects(secondaryQueue).SequenceEqual(new[] { guestProject, secondProject, dependent }),
     "adding a project queues prerequisites only for the acting guest");
-addAction.Invoke(null, new object[] { 4, secondProject.defName, 0 });
+InvokeAction(4, secondProject);
 Check(Projects(secondaryQueue).SequenceEqual(new[] { guestProject }) &&
     Projects(primaryQueue).SequenceEqual(new[] { homeProject }), "removing a prerequisite leaves the other colony alone");
 var live = (IDictionary)AccessTools.Field(typeof(LfsResearchColonyQueues), "liveQueues").GetValue(store);
 live.Clear();
 secondaryQueue = queueOf.Invoke(null, null);
 Check(Projects(secondaryQueue).SequenceEqual(new[] { guestProject }), "guest queue rebuilds from the captured record");
+members[secondarySlot] = primaryGroup;
+Stubs.Players[secondarySlot] = Player(secondarySlot, false, true, primaryGroup);
+Enter(secondarySlot, primary, primaryManager);
+Check(RejectFormerAssignment(secondaryGroup, secondaryId) && Projects(primaryQueue).SequenceEqual(new[] { homeProject }),
+    "queued research from before a reassignment cannot modify the new colony");
+Check(RejectFormerAssignment(primaryGroup, secondaryId), "the same group cannot reuse a request addressed to a former faction");
+Check(RejectFormerAssignment(secondaryGroup, primaryId), "the same faction cannot reuse a request addressed to a former group");
+members[secondarySlot] = secondaryGroup;
+Stubs.Players[secondarySlot] = Player(secondarySlot, false, true, secondaryGroup);
+Enter(secondarySlot, secondary, secondaryManager);
 managers.Remove(secondaryId);
 Check(Rejected(), "missing guest manager cannot fall through to shared research");
 managers.Add(secondaryId, secondaryManager);
@@ -211,6 +243,13 @@ Enter(secondarySlot, secondary, secondaryManager);
 Check(Rejected(), "spectator cannot change a colony queue");
 Check(Projects(primaryQueue).SequenceEqual(new[] { homeProject })
     && Projects(secondaryQueue).SequenceEqual(new[] { guestProject }), "rejected requests leave both queues untouched");
+sites.Clear();
+Stubs.Players[secondarySlot] = Player(secondarySlot, false, true, 0);
+Enter(secondarySlot, primary, primaryManager);
+var coopProject = Project("Probe_Coop");
+Add(coopProject);
+Check(Projects(primaryQueue).SequenceEqual(new[] { homeProject, coopProject }),
+    "cooperative group zero still edits the primary faction queue");
 Console.WriteLine($"{passed} LFS research ownership checks passed.");
 
 static Assembly UnityFacade(AssemblyLoadContext context, AssemblyName identity)
@@ -244,15 +283,25 @@ internal static class Stubs
     internal static FieldInfo ProjectsField;
     internal static object Settlement, ResearchBank;
     internal static int Slot;
+    internal static int WireVersion;
+    internal static object[] WireArguments;
+    internal static bool IsHost = true;
     internal static Faction CurrentFaction;
     internal static FactionManager Factions;
 
     public static bool Yes(ref bool __result) { __result = true; return false; }
+    public static bool Host(ref bool __result) { __result = IsHost; return false; }
     public static bool Version(ref int __result) { __result = 11; return false; }
     public static bool CurrentPlayer(ref int __result) { __result = Slot; return false; }
     public static bool Player(int __0, ref MpPlayer __result)
     {
         __result = Players.GetValueOrDefault(__0);
+        return false;
+    }
+    public static bool Request(int __1, object[] __2)
+    {
+        WireVersion = __1;
+        WireArguments = __2;
         return false;
     }
     public static bool Installed(ref string __result) { __result = "installed|lfs-queue-probe"; return false; }

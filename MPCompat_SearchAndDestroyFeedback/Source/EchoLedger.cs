@@ -14,14 +14,14 @@ namespace MPCompat_SearchAndDestroyFeedback
             internal long ExpiresAt;
         }
         private object game;
-        private int player;
+        private int player, colony;
         private readonly Dictionary<int,Echo> values = new();
         internal int Count => values.Count;
 
-        internal void Scope(object current,int actor,bool client,long now)
+        internal void Scope(object current,int actor,bool client,long now, int currentColony)
         {
-            if (!client || current==null || !ReferenceEquals(game,current) || actor!=player)
-            {values.Clear(); game=client?current:null;player=actor;}
+            if (!client || current==null || !ReferenceEquals(game,current) || actor!=player || colony!=currentColony)
+            {values.Clear(); game=client?current:null;player=actor;colony=currentColony;}
             foreach (var id in values.Where(p=>now>=p.Value.ExpiresAt).Select(p=>p.Key).ToArray())
                 values.Remove(id);
         }

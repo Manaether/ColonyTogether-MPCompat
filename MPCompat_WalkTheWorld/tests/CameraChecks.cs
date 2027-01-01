@@ -4,6 +4,7 @@ using MPCompat_WalkTheWorld;
 using RimWorld;
 using RimWorld.Planet;
 using RimworldMultiplayer.Api;
+using UnityEngine;
 using Verse;
 
 // Drive the real local request poll with simulated RimWorld views and camera calls.
@@ -14,6 +15,8 @@ internal static class CameraChecks
     private static Map current;
     private static bool drawing, busy, ignoreJump;
     private static int previews, selections;
+    private static Game session;
+    private static int colony = 2;
 
     internal static void Run(Action<bool, string> check, Map origin)
     {
@@ -121,14 +124,46 @@ internal static class CameraChecks
             world.SelectedObjects.Add(Stubs.Town);
             poll(3f);
             check(!reselect.FollowView, "clearing and reselecting a stale world object counts as a new choice");
+
+            InstallLocalContext(harmony);
+            Getter(typeof(Application), "isBatchMode", nameof(NotBatch));
+            Getter(typeof(Time), "realtimeSinceStartup", nameof(Clock));
+            current = null;
+            var nextPoll = AccessTools.Field(typeof(EdgeUI), "nextPoll");
+            void Frame()
+            {
+                nextPoll.SetValue(null, 0f);
+                EdgeUI.Frame();
+            }
+            Frame();
+            world.SelectedObjects.Clear();
+            var stale = new EdgeUI.TravelRequest(origin, ids, TravelIntent.Walk, 48, 0f);
+            stale.Receive(ActionStatus.Completed, 77, "", 2f);
+            request.SetValue(null, stale);
+            colony = 3;
+            Frame();
+            check(request.GetValue(null) == null && selections == 3 && !drawing,
+                "changing colony in the same slot cancels a stale travel reply before it moves the camera");
         }
         finally
         {
             request.SetValue(null, null);
+            colony = 2;
             Stubs.Battle = originalMap;
             Stubs.Here = originalHere;
             harmony.UnpatchAll(harmony.Id);
         }
+    }
+
+    internal static void InstallLocalContext(Harmony harmony)
+    {
+        session = (Game)RuntimeHelpers.GetUninitializedObject(typeof(Game));
+        void Patch(System.Reflection.MethodInfo method, string prefix) =>
+            harmony.Patch(method, prefix: new HarmonyMethod(typeof(CameraChecks), prefix));
+        Patch(AccessTools.PropertyGetter(typeof(Current), "Game"), nameof(GameInstance));
+        Patch(AccessTools.PropertyGetter(typeof(Multiplayer), "LocalPlayer"), nameof(LocalSlot));
+        Patch(AccessTools.Method(typeof(Multiplayer), "Player"), nameof(LocalPlayer));
+        Patch(AccessTools.Method(typeof(Multiplayer), "PlayerKey"), nameof(PlayerKey));
     }
 
     private static bool CurrentMap(ref Map __result) { __result = current; return false; }
@@ -137,6 +172,18 @@ internal static class CameraChecks
     private static bool DrawingMap(ref bool __result) { __result = drawing; return false; }
     private static bool Busy(ref bool __result) { __result = busy; return false; }
     private static bool Playing(ref ProgramState __result) { __result = ProgramState.Playing; return false; }
+    private static bool GameInstance(ref Game __result) { __result = session; return false; }
+    private static bool LocalSlot(ref int __result) { __result = 7; return false; }
+    private static bool NotBatch(ref bool __result) { __result = false; return false; }
+    private static bool Clock(ref float __result) { __result = 3f; return false; }
+    private static bool PlayerKey(ref string __result) { __result = "probe-seat"; return false; }
+    private static bool LocalPlayer(ref MpPlayer __result)
+    {
+        __result = (MpPlayer)Activator.CreateInstance(typeof(MpPlayer),
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
+            null, new object[] { 7, "probe", 0, false, false, true, colony }, null);
+        return false;
+    }
 
     private static bool Preview(Map __1)
     {

@@ -1,5 +1,7 @@
 # [AE-MPCompat] - RunAndGun - Continued
 
+Pending toggle feedback belongs to the current guest and colony. Switching colonies in the same slot, disconnecting or becoming a spectator clears the temporary display. The authoritative pawn setting stays with the pawn.
+
 **Target:** [RunAndGun - Continued](https://steamcommunity.com/sharedfiles/filedetails/?id=3562365100).
 **Package:** `mpcompat.runandgun.feedback`
 **Platform:** RimWorld 1.7, Harmony, ColonyTogether (`Rimworld.Multiplayer`) 0.63 and 0.64. This module uses the bundled API v11 bridge.

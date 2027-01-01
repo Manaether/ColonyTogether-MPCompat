@@ -30,6 +30,7 @@ h.Patch(AccessTools.PropertyGetter(typeof(Multiplayer),"Available"),prefix:new H
 h.Patch(AccessTools.PropertyGetter(typeof(Multiplayer),"InSession"),prefix:new HarmonyMethod(typeof(Stubs),"InSession"));
 h.Patch(AccessTools.PropertyGetter(typeof(Multiplayer),"IsHost"),prefix:new HarmonyMethod(typeof(Stubs),"IsHost"));
 h.Patch(AccessTools.PropertyGetter(typeof(Multiplayer),"LocalPlayer"),prefix:new HarmonyMethod(typeof(Stubs),"LocalPlayer"));
+h.Patch(AccessTools.Method(typeof(Multiplayer),"Player"),prefix:new HarmonyMethod(typeof(Stubs),"Player"));
 h.Patch(M(typeof(Multiplayer),"CanControl"),prefix:new HarmonyMethod(typeof(Stubs),"CanControl"));
 h.Patch(M(typeof(Multiplayer),"SendNow"),prefix:new HarmonyMethod(typeof(Stubs),"SendNow"));
 h.Patch(AccessTools.PropertyGetter(typeof(Current),"Game"),prefix:new HarmonyMethod(typeof(Stubs),"Game"));
@@ -113,7 +114,7 @@ var reset=AccessTools.Method(echo,"Reset",Type.EmptyTypes);
 Check(shown.ReturnType==typeof(bool?)&&toggled.ReturnType==typeof(void)&&answered.ReturnType==typeof(void)&&reset.ReturnType==typeof(void),"installed CT native echo contract");
 F(startup,"nativeShown").SetValue(null,M(typeof(Stubs),"Shown"));
 var ledger=F(startup,"Ledger").GetValue(null); var lt=ledger.GetType();
-void Scope(object game,int player,bool client,long time)=>M(lt,"Scope").Invoke(ledger,new object[]{game,player,client,time});
+void Scope(object game,int player,bool client,long time)=>M(lt,"Scope").Invoke(ledger,new object[]{game,player,client,time,2});
 void Sent(int p,string id,bool val,long time)=>M(lt,"Sent").Invoke(ledger,new object[]{p,id,val,time});
 void Answer(string id,bool accepted,long seq)=>M(lt,"Answer").Invoke(ledger,new object[]{id,accepted,seq});
 bool? Shown(int p,bool state)=>(bool?)M(lt,"Shown").Invoke(ledger,new object[]{p,state});
@@ -166,6 +167,23 @@ h.Patch(reset,postfix:new HarmonyMethod(startup,"EchoResetPostfix"));
 var update=AccessTools.Method(typeof(Game),"UpdatePlay",Type.EmptyTypes);
 h.Patch(update,postfix:new HarmonyMethod(startup,"UpdatePostfix"));
 Check(new[]{shown,toggled,answered,reset,update}.All(m=>Harmony.GetPatchInfo(m).Owners.Contains(h.Id)),"Harmony accepted native CT echo and host update hooks");
+void SimulatePending(string token)
+{
+    object[] args={token,cmd,null};
+    M(startup,"EchoSentPrefix").Invoke(null,args);
+    M(startup,"EchoSentPostfix").Invoke(null,new[]{args[2]});
+}
+SimulatePending("before-swap");
+Check(Shown(41,true)==false,"the controller sees the pending echo");
+Stubs.Colony=3;
+M(startup,"UpdatePostfix").Invoke(null,null);
+Check(Shown(41,true)==null,"same-slot colony switch discards the old pawn echo");
+SimulatePending("after-swap");
+M(startup,"EchoAnsweredPostfix").Invoke(null,new object[]{"before-swap",false,-1L});
+Check(Shown(41,true)==false,"a delayed refusal cannot erase the new colony echo");
+Stubs.Spectator=true;
+M(startup,"UpdatePostfix").Invoke(null,null);
+Check(Shown(41,true)==null,"spectator transition clears pending feedback");
 h.UnpatchAll(h.Id);
 Console.WriteLine("All Search and Destroy Feedback tests passed.");
 
@@ -180,6 +198,14 @@ static class Stubs
     public static bool Unavailable(ref bool __result){__result=false;return false;}
     public static bool InSession(ref bool __result){__result=Session;return false;}
     public static bool IsHost(ref bool __result){__result=Host;return false;}
+    internal static int Colony=2;
+    internal static bool Spectator;
+    public static bool Player(int __0,ref MpPlayer __result)
+    {
+        __result=(MpPlayer)Activator.CreateInstance(typeof(MpPlayer),BindingFlags.Instance|BindingFlags.NonPublic,
+            null,new object[]{__0,"Guest",0,false,Spectator,true,Colony},null);
+        return false;
+    }
     public static bool LocalPlayer(ref int __result){__result=7;return false;}
     public static bool CanControl(ref bool __result){__result=Control;return false;}
     public static bool Game(ref Game __result){__result=GameObject;return false;}

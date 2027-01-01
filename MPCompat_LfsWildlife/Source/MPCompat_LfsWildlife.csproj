@@ -17,6 +17,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\lib\LfsPreviewScope.cs" Link="LfsPreviewScope.cs" />
     <Reference Include="Assembly-CSharp">
       <HintPath>$(RimWorldDir)\Assembly-CSharp.dll</HintPath>
       <Private>False</Private>

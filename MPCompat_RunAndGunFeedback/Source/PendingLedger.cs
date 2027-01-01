@@ -25,18 +25,19 @@ namespace MPCompat_RunAndGunFeedback
         private readonly object gate = new object();
         private readonly Dictionary<int, Entry> pending = new Dictionary<int, Entry>();
         private object game;
-        private int player;
+        private int player, colony;
         internal int Count { get { lock (gate) return pending.Count; } }
 
-        internal void Scope(object currentGame, int currentPlayer, bool client, long now)
+        internal void Scope(object currentGame, int currentPlayer, bool client, long now, int currentColony)
         {
             lock (gate)
             {
-                if (!client || currentGame == null || !ReferenceEquals(game, currentGame) || player != currentPlayer)
+                if (!client || currentGame == null || !ReferenceEquals(game, currentGame) || player != currentPlayer || colony != currentColony)
                 {
                     pending.Clear();
                     game = client ? currentGame : null;
                     player = currentPlayer;
+                    colony = currentColony;
                 }
                 foreach (var id in pending.Where(kv => now >= kv.Value.ExpiresAt).Select(kv => kv.Key).ToArray())
                     pending.Remove(id);

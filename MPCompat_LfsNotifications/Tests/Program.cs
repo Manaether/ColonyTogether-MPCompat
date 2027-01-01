@@ -127,6 +127,16 @@ ProbeSession.GuestStack.LettersListForReading.Add(join);
 ProbeSession.HostStack.LettersListForReading.Add(join);
 open(dialog, join);
 Check(keep(42, dialog) && ProbeSession.Count == 0, "an open listed guest dialog needs no query");
+ProbeSession.Colony = 3;
+Check(!keep(42, dialog), "a listed choice cannot follow a controller to a different colony in the same slot");
+ProbeSession.Colony = 2;
+Check(!keep(42, dialog), "switching back during the native close delay cannot revive a stale choice");
+open(dialog, join);
+ProbeSession.Spectator = true;
+Check(!keep(42, dialog), "spectator transition closes a stale choice even when the local copy remains");
+ProbeSession.Spectator = false;
+open(dialog, join);
+Check(keep(42, dialog) && ProbeSession.Count == 0, "an authorized fresh opening restores the choice without polling");
 ProbeSession.GuestStack.LettersListForReading.Clear();
 Check(keep(42, dialog) && ProbeSession.Count == 1 && ProbeSession.CheckedSender == 7,
     "guest loss sends exact letter and quest IDs and checks the actual sender on the host");
@@ -150,6 +160,7 @@ internal static class ProbeSession
 {
     public static bool Host, Spectator, VisitorAvailable = true;
     public static int Count, CheckedSender;
+    public static int Colony = 2;
     public static readonly LetterStack HostStack = new(), GuestStack = new();
     public static bool CanShow(ref bool __result) { __result = VisitorAvailable; return false; }
     public static bool Clock(ref TickManager __result)
@@ -164,7 +175,7 @@ internal static class ProbeSession
     public static bool Player(int __0, ref MpPlayer __result)
     {
         __result = (MpPlayer)Activator.CreateInstance(typeof(MpPlayer), BindingFlags.Instance | BindingFlags.NonPublic,
-            null, new object[] { __0, "Guest", 0, false, Spectator, true, 2 }, null);
+            null, new object[] { __0, "Guest", 0, false, Spectator, true, Colony }, null);
         return false;
     }
     public static bool Roster<T>(ref T __result) { __result = (T)RuntimeHelpers.GetUninitializedObject(typeof(T)); return false; }

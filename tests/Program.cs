@@ -1,4 +1,6 @@
 using System.Reflection;
+using System.Xml.Linq;
+using System.Xml.XPath;
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
@@ -23,6 +25,24 @@ foreach (var key in new[] { "Available", "InSession", "IsHost" })
 if (args.Contains("--policies")) { PolicyMenus.Run(); return; }
 if (args.Contains("--three-colonies")) { Behavior.ThreeColonies(); return; }
 if (args.Contains("--achtung")) { Behavior.Achtung(); return; }
+// Exercise the shipped XPath against both pack configurations. Actual def
+// loading and cross-references still need a clean game startup.
+var fallback = XDocument.Load("MPCompat_ProgressionRobotics/Patches/FernySpacerStart.xml")
+    .Root.Elements("Operation").Single();
+var addTag = fallback.Element("nomatch");
+var added = addTag.Element("value").Elements().Single();
+Check((string)fallback.Attribute("Class")=="PatchOperationConditional" && fallback.Element("match")==null &&
+    (string)addTag.Attribute("Class")=="PatchOperationAdd" &&
+    XNode.DeepEquals(added,XElement.Parse("<ResearchProjectTagDef><defName>FernySpacerStart</defName></ResearchProjectTagDef>")),
+    "Robotics adds only a research tag with no research grants");
+foreach(bool exists in new[]{false,true})
+{
+    var defs = XDocument.Parse("<Defs><ResearchProjectTagDef><defName>Unrelated</defName></ResearchProjectTagDef></Defs>");
+    if(exists) defs.Root.Add(new XElement(added));
+    var match = defs.XPathSelectElement(fallback.Element("xpath").Value);
+    Check((match!=null)==exists && defs.XPathSelectElement(addTag.Element("xpath").Value)==defs.Root,
+        "Robotics fallback respects existing tag="+exists);
+}
 var shim = Assembly.LoadFrom("MPCompat_RealisticWater/Assemblies/MPCompat_RealisticWater.dll").GetType("MPCompat_RealisticWater.Startup", true);
 var river = Assembly.LoadFrom(Path.Combine(ws, "3836456822/1.7/Assemblies/RealisticRivers.dll")).GetType("RealisticRivers.MapComponent_Rivers", true);
 var check = AccessTools.Method(shim, "IsCoreTextureMissing");
@@ -99,6 +119,17 @@ void CheckBridge(string mod, string type, string property, params string[] membe
 }
 var core = Lfs("Core", "HoverCard");
 Check(AccessTools.GetDeclaredMethods(core).Any(m => m.Name == "Request" && m.GetParameters().Length == 2 && m.GetParameters()[0].ParameterType == typeof(object)), "Core hover key contract");
+var hover = AccessTools.DeclaredMethod(Mod("LfsCore","Startup"), "StabilizeHoverKey").CreateDelegate<Func<object,object>>();
+object HoverFor(int pawnId)
+{
+    var owner = (Pawn)Dummy(typeof(Pawn));
+    owner.thingIDNumber = pawnId;
+    var health = (Pawn_HealthTracker)Dummy(typeof(Pawn_HealthTracker));
+    AccessTools.Field(typeof(Pawn_HealthTracker), "pawn").SetValue(health,owner);
+    return hover(("card", health));
+}
+Check(HoverFor(41).Equals(HoverFor(41)) && !HoverFor(41).Equals(HoverFor(42)),
+    "Core hover survives replica replacement and resets on another pawn");
 foreach (var mod in new[] { "LfsAnimals", "LfsAssign", "LfsColonistCard", "LfsInspectorTabs" })
 {
     CheckBridge(mod, "PolicyBridge", "HasBridge", "ownerFunc", "currentDefaultFunc");
@@ -130,6 +161,22 @@ CheckBridge("ManaOdysseyOwnClocks", "ClockBridge", "HasClocksBridge");
 CheckBridge("LfsMainBar", "ClockSpeedBridge", "HasBridge");
 CheckBridge("LfsNotifications", "NotificationBridge", "HasInternalBridge", "alertVisibilityBegin", "alertVisibilityRestore", "messageShown", "ownAlertTarget", "questVisible");
 Check(AccessTools.Method(Lfs("MainBar", "DateCard"), "Set", new[] { typeof(long), typeof(UnityEngine.Vector2) }) != null && AccessTools.Method(Lfs("MainBar", "BarControls"), "DateTip", Type.EmptyTypes) != null, "Date and tooltip signatures");
+var bar = Mod("LfsMainBar","Startup");
+var days = AccessTools.PropertyGetter(typeof(GenDate), nameof(GenDate.DaysPassed));
+var ownDays = AccessTools.DeclaredMethod(bar,"ColonyDaysPassed");
+var translate = AccessTools.DeclaredMethod(bar,"DaysPassed_Transpiler");
+foreach (var draw in new[]{AccessTools.Method(Lfs("MainBar","DateCard"),"Set",new[]{typeof(long),typeof(UnityEngine.Vector2)}),
+    AccessTools.Method(Lfs("MainBar","BarControls"),"DateTip",Type.EmptyTypes)})
+{
+    var code = PatchProcessor.GetOriginalInstructions(draw);
+    int calls = code.Count(i=>i.Calls(days));
+    Check(calls>0,draw.Name+" still reads DaysPassed");
+    var after = ((IEnumerable<CodeInstruction>)translate.Invoke(null,new object[]{code,draw})).ToList();
+    Check(!after.Any(i=>i.Calls(days)) && after.Count(i=>i.Calls(ownDays))==calls,
+        draw.Name+" uses the colony day for each date read");
+}
+Check(AccessTools.PropertyGetter(Lfs("MainBar","BarControls"),"CurrentSpeed").ReturnType == typeof(TimeSpeed),
+    "current speed hook preserves the native time speed type");
 var maps = AccessTools.PropertyGetter(typeof(Find), "Maps");
 var sites = AccessTools.GetDeclaredMethods(Lfs("Ideology", "IdeoData")).Where(m => m.GetMethodBody() != null).Sum(m => PatchProcessor.GetOriginalInstructions(m).Count(i => i.Calls(maps)));
 Check(sites == 4, "Ideology map enumeration sites");

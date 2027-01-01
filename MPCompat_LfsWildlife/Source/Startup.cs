@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
+using MPCompat.Shared;
 using RimWorld;
 using RimworldMultiplayer.Api;
 using Verse;
@@ -14,10 +15,11 @@ namespace MPCompat_LfsWildlife
     {
         private const long OptimisticTtlMs = 5000L;
 
-        private struct OptimisticMark
+        private sealed class OptimisticMark
         {
             public bool Active;
             public long ExpiresAtMs;
+            public LfsPreviewScope Scope;
         }
 
         private static readonly Dictionary<(int PawnId, DesignationDef Def), OptimisticMark> optimistic =
@@ -232,10 +234,15 @@ namespace MPCompat_LfsWildlife
             var key = (thing.thingIDNumber, def);
             if (!optimistic.TryGetValue(key, out OptimisticMark entry))
                 return false;
+            if (Environment.TickCount64 > entry.ExpiresAtMs || !entry.Scope.IsCurrent())
+            {
+                optimistic.Remove(key);
+                return false;
+            }
 
             DesignationManager mgr = thing.MapHeld?.designationManager;
             bool real = mgr != null && mgr.DesignationOn(thing, def) != null;
-            if (real == entry.Active || Environment.TickCount64 > entry.ExpiresAtMs)
+            if (real == entry.Active)
             {
                 optimistic.Remove(key);
                 return false;
@@ -275,11 +282,15 @@ namespace MPCompat_LfsWildlife
 
             if (thing != null && (def == DesignationDefOf.Hunt || def == DesignationDefOf.Tame))
             {
+                var scope = LfsPreviewScope.Capture();
+                if (!scope.HasValue)
+                    return;
                 var key = (thing.thingIDNumber, def);
                 optimistic[key] = new OptimisticMark
                 {
                     Active = false,
-                    ExpiresAtMs = Environment.TickCount64 + OptimisticTtlMs
+                    ExpiresAtMs = Environment.TickCount64 + OptimisticTtlMs,
+                    Scope = scope.Value
                 };
             }
         }
@@ -288,15 +299,22 @@ namespace MPCompat_LfsWildlife
         {
             if (pawn == null || (def != DesignationDefOf.Hunt && def != DesignationDefOf.Tame))
                 return;
+            var scope = LfsPreviewScope.Capture();
+            if (!scope.HasValue)
+                return;
 
             long expiresAt = Environment.TickCount64 + OptimisticTtlMs;
             var key = (pawn.thingIDNumber, def);
-            optimistic[key] = new OptimisticMark { Active = on, ExpiresAtMs = expiresAt };
+            var pending = new OptimisticMark { Active = on, ExpiresAtMs = expiresAt, Scope = scope.Value };
+            optimistic[key] = pending;
 
+            DesignationDef opposite = def == DesignationDefOf.Hunt ? DesignationDefOf.Tame : DesignationDefOf.Hunt;
+            var oppositeKey = (pawn.thingIDNumber, opposite);
+            OptimisticMark oppositePending = null;
             if (on)
             {
-                DesignationDef opposite = def == DesignationDefOf.Hunt ? DesignationDefOf.Tame : DesignationDefOf.Hunt;
-                optimistic[(pawn.thingIDNumber, opposite)] = new OptimisticMark { Active = false, ExpiresAtMs = expiresAt };
+                oppositePending = new OptimisticMark { Active = false, ExpiresAtMs = expiresAt, Scope = scope.Value };
+                optimistic[oppositeKey] = oppositePending;
             }
 
             Multiplayer.RequestAction(
@@ -307,21 +325,11 @@ namespace MPCompat_LfsWildlife
                 {
                     if (status == ActionStatus.Rejected || status == ActionStatus.Faulted)
                     {
-                        if (optimistic.TryGetValue(key, out OptimisticMark cur)
-                            && cur.Active == on && cur.ExpiresAtMs == expiresAt)
-                        {
+                        if (optimistic.TryGetValue(key, out OptimisticMark cur) && cur == pending)
                             optimistic.Remove(key);
-                        }
-                        if (on)
-                        {
-                            DesignationDef opposite = def == DesignationDefOf.Hunt ? DesignationDefOf.Tame : DesignationDefOf.Hunt;
-                            var oppKey = (pawn.thingIDNumber, opposite);
-                            if (optimistic.TryGetValue(oppKey, out OptimisticMark oppCur)
-                                && !oppCur.Active && oppCur.ExpiresAtMs == expiresAt)
-                            {
-                                optimistic.Remove(oppKey);
-                            }
-                        }
+                        if (oppositePending != null && optimistic.TryGetValue(oppositeKey, out var oppositeCurrent)
+                            && oppositeCurrent == oppositePending)
+                            optimistic.Remove(oppositeKey);
                         wildlifeSetDirty?.Invoke();
                         Log.Warning("[MPCompat_LfsWildlife] Wildlife designation refused: " + reason);
                     }

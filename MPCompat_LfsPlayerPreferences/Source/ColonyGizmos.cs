@@ -148,10 +148,13 @@ internal static partial class ColonyGizmos
 
     private static int Authorize(MpPlayer player,int expectedColony)
     {
-        if(player==null||!player.Connected||player.IsSpectator||player.Colony<0||player.Colony!=expectedColony)
+        if(!CanAccess(player,expectedColony))
             throw new InvalidOperationException("No access to this settlement.");
         return player.Colony;
     }
+
+    private static bool CanAccess(MpPlayer player,int colony) =>
+        player!=null && player.Connected && !player.IsSpectator && colony>=0 && player.Colony==colony;
 
     private sealed class Page
     {
@@ -536,6 +539,13 @@ internal static partial class ColonyGizmos
         void Complete(ActionStatus status,object result,string reason)
         {
             if(session!=s||p.Request!=request||s.Game!=Current.Game||status==ActionStatus.Pending)return;
+            // The assignment may change before Tick replaces this replica.
+            if(!Multiplayer.InSession || Multiplayer.LocalPlayer!=s.Slot ||
+                !CanAccess(Multiplayer.Player(s.Slot),s.Colony))
+            {
+                checkPlayer=0;
+                return;
+            }
             p.Busy=false;
             p.InFlight=null;
             try

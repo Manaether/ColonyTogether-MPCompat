@@ -1,5 +1,7 @@
 # [AE-MPCompat] - Walk the World
 
+In 0.6.4 travel prompts and pending camera follow belong to the game, player and settlement group that issued the request. Switching colonies cancels local follow. It leaves an accepted host transfer alone. Test by switching while another controller watches the arrival.
+
 Experimental for RimWorld 1.7, ColonyTogether 0.64 (host API v12, client library v11) and the installed Walk the World 1.6 fallback (Workshop 3546716725). The original mod declares 1.6. Test on a new disposable world before considering campaign use.
 
 ## Vehicle routes in 0.6.3

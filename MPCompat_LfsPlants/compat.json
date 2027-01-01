@@ -6,12 +6,12 @@
   "missing": "Uses internal ColonyTogether ownership checks for zone editing. Not yet qualified on a 3-seat (host + guest + observer) live run with save/reload and late join.",
   "packageId": "mpcompat.lfs.plants",
   "testedAgainst": {
-    "patchVersion": "1.0.0",
+    "patchVersion": "1.0.1",
     "patchFiles": [
       {
         "path": "Assemblies/MPCompat_LfsPlants.dll",
-        "sha256": "5273d6867a297f079eaa3e186945a1cb1ae54d374b19ef3fc86d45b95b75f1ca",
-        "assemblyMvid": "1da89384-75b8-416d-8f2c-3afcfdb49fa1"
+        "sha256": "5d73a928b1f86595e0d7b1e796b64ee4c0a1437029cb9f4e81203ce46f159739",
+        "assemblyMvid": "7c4f7d85-7868-4a9f-a8e2-d6733fa7602d"
       }
     ],
     "rimworld": "1.7.5041 rev1065",
@@ -47,11 +47,57 @@
         ]
       }
     ],
-    "offline": "pending",
+    "offline": "passed",
     "live": "pending",
-    "note": "Shared probe verified ownership and sharing rules including foreign and unassigned seats. Actual plant designation hooks remain unverified."
+    "note": "Shared installed-assembly probes passed. Crop predictions remain with the originating game, seat and colony. Checked switching colony, spectator and game, and no roster lookups for ordinary rows. Live permission changes and reconnect pending."
   },
   "compatibilityHistory": [
+    {
+      "patchVersion": "1.0.0",
+      "patchFiles": [
+        {
+          "path": "Assemblies/MPCompat_LfsPlants.dll",
+          "sha256": "5273d6867a297f079eaa3e186945a1cb1ae54d374b19ef3fc86d45b95b75f1ca",
+          "assemblyMvid": "1da89384-75b8-416d-8f2c-3afcfdb49fa1"
+        }
+      ],
+      "rimworld": "1.7.5041 rev1065",
+      "colonyTogether": {
+        "packageId": "Rimworld.Multiplayer",
+        "workshop": "3825809806",
+        "version": "0.64",
+        "files": [
+          {
+            "path": "Assemblies/ColonyTogether.Prototype.dll",
+            "sha256": "0bfecca47dacfd41d7c1840cd866c63be99b570330b709580b59c4eb7df95ebc",
+            "assemblyMvid": "756c567e-e714-4b13-820a-276642c1c53f"
+          },
+          {
+            "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v12.dll",
+            "sha256": "1c2e4a092329c51b8a0e8cb87a8684aee3bd8de5fe65e6f2461d9c8106f11ec8",
+            "assemblyMvid": "67777728-c9ce-437e-958a-817bda76b98a"
+          }
+        ]
+      },
+      "multiplayerApi": 12,
+      "targets": [
+        {
+          "packageId": "LazyFridayStudio.UIRethemed.Plants",
+          "workshop": "3854696459",
+          "version": "1.6.0",
+          "files": [
+            {
+              "path": "Versions/1.7/Assemblies/UIRethemedPlants.dll",
+              "sha256": "5efdc526dc0d3cece8a7098a477525fa2b6287d21994451e00127249567ee725",
+              "assemblyMvid": "2bb60135-0fe5-4f14-a4c9-9c8d4f123cbc"
+            }
+          ]
+        }
+      ],
+      "offline": "pending",
+      "live": "pending",
+      "note": "Shared probe verified ownership and sharing rules including foreign and unassigned seats. Actual plant designation hooks remain unverified."
+    },
     {
       "patchVersion": "1.0.0",
       "patchFiles": [

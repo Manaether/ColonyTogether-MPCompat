@@ -1,5 +1,21 @@
 # Recording a compatibility check
 
+## Run multiplayer regressions
+
+First read [the context checklist](../MULTIPLAYER-CONTEXTS.md) and identify the visible outcome for each affected player. From the repository root, set `RW_GAME` to the RimWorld installation and `RW_WS` to the Workshop content directory for app 294100. Use PowerShell 7.2 or newer and the .NET 10 SDK.
+
+```powershell
+./tools/Run-Regression.ps1 -Module Shared,LfsResearch
+./tools/Run-Regression.ps1
+./tools/Compatibility.ps1 -Check
+```
+
+The first command selects focused projects by folder suffix. Shared runs the common checks. The second runs the shared test project, all discovered module test projects and selected extra modes. It collects failures and prints a temporary log directory. Review skips, especially features that require a live Unity loader. The runner copies the current workspace to a disposable directory. Some projects exercise packaged DLLs while others rebuild from source there. Build and verify changed release DLLs separately. Pawn Motion's unfamiliar-build check uses a scratch copy of the framework. The runner never starts RimWorld or the server.
+
+The third command checks local package evidence and the module review table. It cannot certify multiplayer behavior. Repeat the relevant live cases on a backup before marking them confirmed. The detailed guides list extra combinations outside the baseline runner.
+
+## Record the build
+
 Each module’s `compat.json` describes the latest recorded build in `testedAgainst`. `compatibilityHistory` keeps up to 24 older records, newest first. The ordinary `status` describes the scope of the fix. Test evidence is specific to one combination of files.
 
 Copy the name from the primary Workshop mod’s `About/About.xml` into the `mod` field of `compat.json`. Use the same name with the `[AE-MPCompat] - ` prefix in the compatibility mod’s `About/About.xml` and README heading. When multiple fixes target the same mod, give each a distinct `feature` field in `compat.json` and append ` - Feature` to both titles. For example, `"feature": "Pawn Motion"` produces `[AE-MPCompat] - RimWorld Multiplayer - Pawn Motion`. Keep `mod` unchanged. Describe the fix and any additional targets in `covers`. The offline check verifies the About title and rejects duplicate titles. Recording a build also checks the primary Workshop name.

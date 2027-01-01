@@ -11,10 +11,15 @@
 - Keep queues in `LfsResearchColonyQueues` by colony and scope host queue ticks to their owners. Route all 13 queue actions through a validated `ColonyScope` host action with immediate `SendNow` replication.
 - A dedicated server can have no colony assigned to player slot zero. Version 1.0.1 uses ColonyTogether's saved primary research faction when the queue owner is missing. Existing saved queue owners are preserved. A single player faction is sufficient when there is no primary ID. Ambiguous assignments remain blocked.
 - Check the requesting player’s settlement and the active research manager before changing a queue. Skip ticks for secondary factions whose manager is still loading. Developer actions still require Dev Mode and the server's cheat permission.
+- Guest queue requests include the expected settlement group and faction. A reassignment while a request is in transit causes the host to reject it. The queue stays shared across maps of the same faction.
 
 ## Installation
 
+Version 1.1.0 uses queue action version 2. Update the server and every client together before testing. The new fields identify the original settlement group and faction. Saved queues keep their existing format.
+
 Copy `MPCompat_LfsResearch` to RimWorld\Mods on the host and every client, using matching builds. Enable after Harmony, RimWorld, ColonyTogether and these target/related modules where installed: `LazyFridayStudio.UIRethemed.Core`, `LazyFridayStudio.UIRethemed.Research`.
+
+The research queue action now uses wire version 2. Update the host and all clients together. Existing queue saves remain compatible.
 
 ## Validation and limitations
 

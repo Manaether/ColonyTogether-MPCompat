@@ -198,6 +198,7 @@ MpPlayer Peer(int slot,int group=3,bool spectator=false,bool connected=true)=>
     (MpPlayer)roster.Invoke(new object[]{slot,"Peer",0,false,spectator,connected,group});
 Stub.Roster=new[]{Controller(),Peer(8),Peer(9,4),Peer(10,3,true),Peer(11,connected:false),Peer(12),Peer(-1)};
 h.Patch(AccessTools.PropertyGetter(typeof(Multiplayer),"Players"),prefix:new HarmonyMethod(typeof(Stub),"Players"));
+h.Patch(AccessTools.Method(typeof(Multiplayer),"Player"),prefix:new HarmonyMethod(typeof(Stub),"Player"));
 h.Patch(AccessTools.Method(typeof(Multiplayer),"SendToPlayer"),prefix:new HarmonyMethod(typeof(Stub),"Send"));
 var packed=(string)CallG("Encode",nativeSettings,pawnBars)!;
 var wire=PreferenceCodec.Unpack(RoundTrip(PreferenceCodec.Pack(packed)));
@@ -291,6 +292,7 @@ lazyStore.Store("colony:3","gizmos.v1","7:"+CallG("Encode",nativeSettings,pawnBa
 var lazySettings=Activator.CreateInstance(nativeSettings.GetType())!;
 var lazySession=Activator.CreateInstance(sessionType,BindingFlags.NonPublic|BindingFlags.Instance,null,new object?[]{null,3,7,lazySettings},null)!;
 sessionField.SetValue(null,lazySession);
+Stub.Connected=true;
 var replicaBars=Field(lazySession,"Saved");
 var requested=new List<string>();
 Stub.Lookup=args=>{
@@ -342,6 +344,23 @@ Check((bool)Field(lazyPage,"Dirty") && (int)Field(lazyPage,"Revision")==8,"late 
 Pulse();
 Check(lazyStore.Read("colony:3","gizmos.v2.default").StartsWith("9:") &&
     (string)Field(((System.Collections.IList)Field(defaultBar,"folders"))[0]!,"name")=="Later","retry commits latest edit at current revision");
+// The roster can change before the throttled UI tick disposes its old replica.
+Stub.DeferGizmos=true;
+AccessTools.Field(lazyPage.GetType(),"NextPoll").SetValue(lazyPage,0L);
+Stub.Lookup=_=>PreferenceCodec.Pack("10:"+answer.Split(':',2)[1]);
+CallG("StepPage",lazySession,lazyPage,Environment.TickCount64);
+var oldReply=Stub.Reply!;
+Stub.Roster=new[]{Peer(7,4)};
+oldReply();
+Check((int)Field(lazyPage,"Revision")==9,"late layout reply is discarded after reassignment before the UI tick");
+Stub.Roster=new[]{Controller(spectator:true)};
+oldReply();
+Check((int)Field(lazyPage,"Revision")==9,"late layout reply is discarded after becoming a spectator");
+Stub.Connected=false;
+Stub.Roster=new[]{Controller()};
+oldReply();
+Check((int)Field(lazyPage,"Revision")==9,"late layout reply is discarded after leaving the session");
+Stub.DeferGizmos=false;
 CallG("Leave");
 Stub.Lookup=null;
 var portraitDll=Assembly.LoadFrom(Path.Combine(repo,"MPCompat_LfsColonistPortrait/Assemblies/MPCompat_LfsColonistPortrait.dll"));
@@ -399,12 +418,15 @@ public static class Stub
     public static bool GetHost(ref PlayerPreferenceStore __result){__result=Host;return false;}
     public static bool GetKey(ref string __result){__result=Key;return false;}
     public static Func<object[],string[]>? Lookup;
+    public static bool DeferGizmos;
     public static bool Request(object[] __2,Action<ActionStatus,object?,string> __3)
     {
         if(__2.Length==4 && Lookup!=null)
         {
             __3(ActionStatus.Pending,null,"");
-            __3(ActionStatus.Completed,Lookup(__2),"");
+            var response=Lookup(__2);
+            if(DeferGizmos)Reply=()=>__3(ActionStatus.Completed,response,"");
+            else __3(ActionStatus.Completed,response,"");
             return false;
         }
         if(__2.Length==1){
@@ -423,6 +445,7 @@ public static class Stub
     public static MpPlayer[] Roster=Array.Empty<MpPlayer>();
     public static readonly List<(int slot,string text)> Messages=new();
     public static bool Players(ref IReadOnlyList<MpPlayer> __result){__result=Roster;return false;}
+    public static bool Player(int __0,ref MpPlayer __result){__result=Roster.FirstOrDefault(peer=>peer.Slot==__0)!;return false;}
     public static bool Send(int __0,string __1,string __2,ref bool __result)
     {
         if(__0<0||__2.Length>16384)throw new Exception("invalid CT notification");

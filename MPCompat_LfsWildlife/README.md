@@ -1,5 +1,7 @@
 # [AE-MPCompat] - [LFS] UI Rethemed - Wildlife
 
+In 1.0.1 pending hunt and tame marks are visible only in the originating game, player slot and colony. Switching colonies or becoming an observer restores the authoritative display. Ordinary rows without a pending preview skip the roster lookup.
+
 **Target:** [[LFS] UI Rethemed - Wildlife](https://steamcommunity.com/sharedfiles/filedetails/?id=3828731834).
 **Package:** `mpcompat.lfs.wildlife`
 **Platform:** RimWorld 1.7, Harmony, ColonyTogether (`Rimworld.Multiplayer`), API v11.

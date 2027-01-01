@@ -19,6 +19,8 @@ While the notification is missing, a positive answer is rechecked every four sec
 
 ## Verification and limitations
 
+In 1.1.1 a guest who changes colony, disconnects or becomes a spectator while a quest choice is open loses that opening even if its letter is still listed locally. Switching back during the game's close delay requires a fresh opening. Other controllers keep their own valid dialogs. This does not answer or dismiss the shared quest.
+
 With the build environment configured, run `dotnet run --project MPCompat_LfsNotifications/Tests/Probe.csproj -c Release` from the repository root. The probe loads the installed CT and LFS assemblies, verifies the hooks, and simulates separate host and guest letter lists. The network, visitor eligibility and player visibility are simulated.
 
 For a live check, sync the same build and LFS Notifications on the server and each client. Open an eligible visitor's letter as a guest and leave it open across several updates. Verify that only authorized players see the offer, that one response resolves it, and that a real departure or timeout still closes it.

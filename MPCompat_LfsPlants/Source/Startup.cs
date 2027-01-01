@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
+using MPCompat.Shared;
 using RimWorld;
 using RimworldMultiplayer.Api;
 using UnityEngine;
@@ -19,6 +20,7 @@ namespace MPCompat_LfsPlants
         {
             public ThingDef Plant;
             public long ExpiresAtMs;
+            public LfsPreviewScope Scope;
         }
 
         private static readonly Dictionary<IPlantToGrowSettable, OptimisticPlant> optimisticPlants =
@@ -398,6 +400,9 @@ namespace MPCompat_LfsPlants
         {
             if (settables == null || settables.Count == 0 || plantDef == null)
                 return;
+            var scope = LfsPreviewScope.Capture();
+            if (!scope.HasValue)
+                return;
 
             string eventKey = string.IsNullOrEmpty(tutorTag) ? null : tutorTag + "-" + plantDef.defName;
             if (eventKey != null && !TutorSystem.AllowAction(eventKey))
@@ -420,7 +425,7 @@ namespace MPCompat_LfsPlants
                     optimisticPlants.Remove(expired[i]);
             }
 
-            var pending = new OptimisticPlant { Plant = plantDef, ExpiresAtMs = expiresAt };
+            var pending = new OptimisticPlant { Plant = plantDef, ExpiresAtMs = expiresAt, Scope = scope.Value };
             foreach (IPlantToGrowSettable settable in settables)
             {
                 if (settable is Zone z)
@@ -496,7 +501,8 @@ namespace MPCompat_LfsPlants
 
             if (__instance is IPlantToGrowSettable settable && optimisticPlants.TryGetValue(settable, out OptimisticPlant entry))
             {
-                if (__result == entry.Plant || Environment.TickCount64 > entry.ExpiresAtMs)
+                if (__result == entry.Plant || Environment.TickCount64 > entry.ExpiresAtMs ||
+                    !entry.Scope.IsCurrent())
                 {
                     optimisticPlants.Remove(settable);
                     return;

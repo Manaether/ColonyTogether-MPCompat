@@ -179,8 +179,12 @@ namespace MPCompat_SearchAndDestroyFeedback
         private static bool ClientScope()
         {
             bool client=Multiplayer.InSession&&!Multiplayer.IsHost&&Current.Game!=null&&Scribe.mode==LoadSaveMode.Inactive;
-            Ledger.Scope(Current.Game,client?Multiplayer.LocalPlayer:-1,client,Environment.TickCount64);
-            return client;
+            int slot = client ? Multiplayer.LocalPlayer : -1;
+            var peer = slot >= 0 ? Multiplayer.Player(slot) : null;
+            // A local slot survives a colony or role change. Pending UI must not.
+            bool active = peer is { Connected: true, IsSpectator: false };
+            Ledger.Scope(Current.Game, slot, active, Environment.TickCount64, peer?.Colony ?? -1);
+            return active;
         }
 
         private static void UpdatePostfix()

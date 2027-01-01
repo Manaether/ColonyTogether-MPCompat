@@ -9,7 +9,7 @@ using RimworldMultiplayer.Api;
 using Verse;
 
 [assembly: InternalsVisibleTo("Probe")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.1.1.0")]
 
 namespace MPCompat_LfsNotifications;
 
@@ -61,18 +61,27 @@ internal static class QuestLetters
     {
         private readonly Game game = Current.Game;
         private readonly CheckState state = new();
+        private bool retired;
 
         internal bool Keep(int letter, bool present)
         {
+            // Listed only checks the numeric letter ID. A replicated copy can
+            // outlive the controller who opened it. CT allows a one-second
+            // grace period before closing, so invalidate the whole opening.
+            if (retired) return false;
+            if (id != letter || game != Current.Game || !Multiplayer.InSession || Multiplayer.IsHost ||
+                Multiplayer.LocalPlayer != slot || Multiplayer.Player(slot) is not { Connected: true, IsSpectator: false } peer ||
+                peer.Colony != colony)
+            {
+                retired = true;
+                state.Reset();
+                return false;
+            }
             if (present)
             {
                 state.Reset();
                 return true;
             }
-            if (id != letter || game != Current.Game || !Multiplayer.InSession || Multiplayer.IsHost ||
-                Multiplayer.LocalPlayer != slot || Multiplayer.Player(slot) is not { Connected: true, IsSpectator: false } peer ||
-                peer.Colony != colony)
-                return false;
             return state.Keep(Environment.TickCount64 / 1000d, Request);
         }
 

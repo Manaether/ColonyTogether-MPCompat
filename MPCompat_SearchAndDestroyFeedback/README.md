@@ -1,5 +1,7 @@
 # [AE-MPCompat] - Search and Destroy (Continued)
 
+Pending toggle feedback belongs to the current guest and colony. Switching colonies in the same slot, disconnecting or becoming a spectator clears the temporary display. The authoritative pawn setting stays with the pawn.
+
 **Target:** [Search and Destroy (Continued)](https://steamcommunity.com/sharedfiles/filedetails/?id=3232242247).
 **Package:** `mpcompat.searchanddestroy.feedback`
 **Platform:** RimWorld 1.7, Harmony, ColonyTogether (`Rimworld.Multiplayer`), API v11.

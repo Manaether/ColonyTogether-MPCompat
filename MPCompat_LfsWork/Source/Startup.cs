@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Reflection.Emit;
 using HarmonyLib;
+using MPCompat.Shared;
 using RimWorld;
 using RimworldMultiplayer.Api;
 using UnityEngine;
@@ -21,6 +22,7 @@ namespace MPCompat_LfsWork
             public int[] Day;
             public bool Uniform;
             public long ExpiresAtMs;
+            public LfsPreviewScope Scope;
         }
 
         // Per-pawn previews never write the client's serialized schedule. Pawn references
@@ -225,7 +227,8 @@ namespace MPCompat_LfsWork
 
         private static bool RequestDay(Pawn pawn, WorkTypeDef work, int[] desired, bool removeHours = false)
         {
-            if (!ValidDay(desired) || !worksCheck(pawn) || !Multiplayer.CanControl(Multiplayer.LocalPlayer, pawn))
+            var scope = LfsPreviewScope.Capture();
+            if (!scope.HasValue || !ValidDay(desired) || !worksCheck(pawn) || !Multiplayer.CanControl(scope.Value.Slot, pawn))
                 return false;
             int[] expected = dayOf(pawn, work);
             bool uniform = Array.TrueForAll(desired, value => value == desired[0]);
@@ -236,7 +239,8 @@ namespace MPCompat_LfsWork
             {
                 Day = (int[])desired.Clone(),
                 Uniform = uniform,
-                ExpiresAtMs = Environment.TickCount64 + OptimisticTtlMs
+                ExpiresAtMs = Environment.TickCount64 + OptimisticTtlMs,
+                Scope = scope.Value
             };
             var jobs = previews.GetOrCreateValue(pawn);
             jobs[work] = pending;
@@ -247,6 +251,8 @@ namespace MPCompat_LfsWork
                 new object[] { pawn, work, expected, pending.Day, removeHours },
                 (status, result, reason) =>
                 {
+                    if (status == ActionStatus.Pending || !pending.Scope.IsCurrent())
+                        return;
                     if (status == ActionStatus.Completed && removeHours && result is int retained
                         && retained != pending.Day[0] && jobs.TryGetValue(work, out var latest) && latest == pending)
                     {
@@ -350,7 +356,7 @@ namespace MPCompat_LfsWork
             if (pawn == null || work == null || !IsClient || !previews.TryGetValue(pawn, out var jobs)
                 || !jobs.TryGetValue(work, out var pending))
                 return null;
-            if (Environment.TickCount64 <= pending.ExpiresAtMs)
+            if (Environment.TickCount64 <= pending.ExpiresAtMs && pending.Scope.IsCurrent())
                 return pending;
             jobs.Remove(work);
             return null;

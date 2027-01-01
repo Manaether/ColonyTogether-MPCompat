@@ -17,9 +17,8 @@ namespace MPCompat_WalkTheWorld
         private const float ReplicaTimeout = 60f;
 
         private static readonly HashSet<Pawn> edgeLatch = new();
-        private static Game game;
-        private static int player;
-        private static string playerKey;
+        private readonly record struct LocalContext(Game Game, int Slot, string PlayerKey, int Colony);
+        private static LocalContext context;
         private static float nextPoll;
         private static EdgeWindow window;
         private static TravelRequest request;
@@ -125,21 +124,7 @@ namespace MPCompat_WalkTheWorld
                 return;
             nextPoll = now + PollInterval;
 
-            Game current = Current.Game;
-            if (current == null || !TryLocalPlayer(out int slot))
-            {
-                Reset();
-                return;
-            }
-
-            string key = Multiplayer.PlayerKey(slot);
-            if (game != current || player != slot || playerKey != key)
-            {
-                Reset();
-                game = current;
-                player = slot;
-                playerKey = key;
-            }
+            if (!RefreshContext()) return;
 
             edgeLatch.RemoveWhere(pawn => !OnEdge(pawn));
 
@@ -149,7 +134,7 @@ namespace MPCompat_WalkTheWorld
                 return;
             }
 
-            bool eligible = TrySelection(slot, out Map origin, out Pawn[] pawns, out int targetTileId);
+            bool eligible = TrySelection(context.Slot, out Map origin, out Pawn[] pawns, out int targetTileId);
             if (window != null)
             {
                 if (!eligible || !window.Matches(origin, targetTileId, pawns))
@@ -173,15 +158,26 @@ namespace MPCompat_WalkTheWorld
             Find.WindowStack.Add(window);
         }
 
-        private static bool TryLocalPlayer(out int slot)
+        private static bool TryLocalContext(out LocalContext current)
         {
-            slot = -1;
-            if (!Multiplayer.InSession)
+            current = default;
+            Game game = Current.Game;
+            if (game == null || !Multiplayer.InSession)
                 return false;
 
-            slot = Multiplayer.LocalPlayer;
+            int slot = Multiplayer.LocalPlayer;
             var local = Multiplayer.Player(slot);
-            return local != null && local.Connected && !local.IsSpectator;
+            if (local == null || !local.Connected || local.IsSpectator) return false;
+            current = new LocalContext(game, slot, Multiplayer.PlayerKey(slot), local.Colony);
+            return true;
+        }
+
+        private static bool RefreshContext()
+        {
+            bool valid = TryLocalContext(out var current);
+            if (!valid || context != current) Reset();
+            context = current;
+            return valid;
         }
 
         private static bool TrySelection(int slot, out Map origin, out Pawn[] pawns, out int targetTileId)
@@ -216,9 +212,8 @@ namespace MPCompat_WalkTheWorld
                 return;
 
             CloseWindow();
-            if (Current.Game != game || !TryLocalPlayer(out int slot) || slot != player ||
-                Multiplayer.PlayerKey(slot) != playerKey ||
-                !TrySelection(slot, out Map origin, out Pawn[] pawns, out int targetTileId) ||
+            if (!TryLocalContext(out var current) || current != context ||
+                !TrySelection(current.Slot, out Map origin, out Pawn[] pawns, out int targetTileId) ||
                 !source.Matches(origin, targetTileId, pawns))
             {
                 ShowFailure(Text("The edge or selection changed.", "Le bord ou la sélection a changé."));
@@ -262,7 +257,7 @@ namespace MPCompat_WalkTheWorld
 
         internal static void RequestCaravan(string action, int caravanId, int tileId, int[] ids)
         {
-            if (request != null) return;
+            if (!RefreshContext() || request != null) return;
             var submitted = new TravelRequest(null, ids, TravelIntent.Walk, tileId, Time.realtimeSinceStartup)
                 { CaravanId = caravanId };
             request = submitted;
@@ -502,8 +497,6 @@ namespace MPCompat_WalkTheWorld
             CloseWindow();
             request = null;
             edgeLatch.Clear();
-            game = null;
-            playerKey = null;
         }
 
         private static void CloseWindow()

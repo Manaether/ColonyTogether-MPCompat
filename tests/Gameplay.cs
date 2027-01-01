@@ -73,21 +73,7 @@ internal static partial class Behavior
         AccessTools.Method(gamePlay, "InstallOccultechRenounceSync").Invoke(null, new object[] { harmony });
         foreach (var key in new[] { "renounceAllMethod", "heldProjectsMethod", "fleet", "sanctionComponent", "permanentHostile", "harboredDeviant", "diaOptionTextField" }) Check(AccessTools.Field(gamePlay, key).GetValue(null) != null, key);
         foreach (var type in new[] { dms.GetType("DMS.RoyalTitlePermitWorker_RewardLifter", true), dms.GetType("DMS.RoyalTitlePermitWorker_RewardShuttle", true), fort.GetType("Fortified.RoyalTitlePermitWorker_CallShuttle_Custom", true) }) Check(AccessTools.Method(type, "ValidateTarget", new[] { typeof(LocalTargetInfo), typeof(bool) }).DeclaringType == type, "native validator " + type);
-        var b = Mod("DeadManSwitch", "SyncMethodBridge");
-        int supported = 0, skipped = 0;
-        foreach (var asm in new[] { ex, fort })
-        {
-            var types = (Type[])AccessTools.Method(b, "GetLoadableTypes").Invoke(null, new object[] { asm });
-            foreach (var t in types.Where(t => t != null && !t.ContainsGenericParameters))
-            {
-                foreach (var m in t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
-                {
-                    if (!(bool)AccessTools.Method(b, "HasRwmtSyncAttribute").Invoke(null, new object[] { m })) continue;
-                    if ((bool)AccessTools.Method(b, "CanBridgeMethod").Invoke(null, new object[] { m })) { supported++; continue; }
-                    skipped++;
-                }
-            }
-        }
+        DmsBridgeContract(ex, fort);
 
         var meta = pod.GetNestedType("PendingMeta", BindingFlags.NonPublic);
         var consume = AccessTools.Method(meta, "TryConsume");
@@ -104,12 +90,5 @@ internal static partial class Behavior
         Check(!Consume(second, "first", 1f), "WH stale reply cannot target next drop");
         Check(Consume(second, "second", 2f) && !Consume(second, "second", 3f), "WH ticket single-use");
         Check(Consume(first, "first", 100f, false), "WH no expiry when host targets locally");
-        // The December Exosuit/Fortified pair exposes one extra bridgeable sync method.
-        var current = ex.ManifestModule.ModuleVersionId == new Guid("b107cfe2-cbaa-4fcc-99f0-49759f186149") &&
-            fort.ManifestModule.ModuleVersionId == new Guid("15d1f3fe-1c2f-4bea-a4fd-ff61fc5a32b3");
-        Check(supported == (current ? 68 : 67) && skipped == 12,
-            $"RWMT bridge classification ({supported} supported, {skipped} skipped)");
-
-
     }
 }

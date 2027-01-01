@@ -1,5 +1,7 @@
 # [AE-MPCompat] - [LFS] UI Rethemed - Plants
 
+In 1.0.1 pending crop selections are visible only in the originating game, player slot and colony. Switching colonies or becoming an observer restores the authoritative display. Ordinary rows without a pending preview skip the roster lookup.
+
 **Target:** [[LFS] UI Rethemed - Plants](https://steamcommunity.com/sharedfiles/filedetails/?id=3854696459).
 **Package:** `mpcompat.lfs.plants`
 **Platform:** RimWorld 1.7, Harmony, ColonyTogether (`Rimworld.Multiplayer`), API v11.

@@ -47,6 +47,7 @@ h.Patch(AccessTools.PropertyGetter(typeof(Multiplayer),"Available"),prefix:new H
 h.Patch(AccessTools.PropertyGetter(typeof(Multiplayer),"InSession"),prefix:new HarmonyMethod(typeof(Stubs),"InSession"));
 h.Patch(AccessTools.PropertyGetter(typeof(Multiplayer),"IsHost"),prefix:new HarmonyMethod(typeof(Stubs),"IsHost"));
 h.Patch(AccessTools.PropertyGetter(typeof(Multiplayer),"LocalPlayer"),prefix:new HarmonyMethod(typeof(Stubs),"LocalPlayer"));
+h.Patch(AccessTools.Method(typeof(Multiplayer),"Player"),prefix:new HarmonyMethod(typeof(Stubs),"Player"));
 h.Patch(M(typeof(Multiplayer),"CanControl"),prefix:new HarmonyMethod(typeof(Stubs),"CanControl"));
 h.Patch(apiRequest,prefix:new HarmonyMethod(typeof(Stubs),"Rpc"));
 h.Patch(AccessTools.PropertyGetter(typeof(Current),"Game"),prefix:new HarmonyMethod(typeof(Stubs),"Game"));
@@ -101,7 +102,7 @@ static bool SetOpcode(CodeInstruction code, OpCode opcode)
 
 var ledger=F(startup,"Ledger").GetValue(null);
 var lt=ledger.GetType();
-void Scope(object game,int player,bool client,long time)=>M(lt,"Scope").Invoke(ledger,new object[]{game,player,client,time});
+void Scope(object game,int player,bool client,long time)=>M(lt,"Scope").Invoke(ledger,new object[]{game,player,client,time,2});
 object Begin(int id,bool desired,long now)=>M(lt,"Begin").Invoke(ledger,new object[]{id,desired,now});
 bool? Shown(int id,bool actual)=>(bool?)M(lt,"Shown").Invoke(ledger,new object[]{id,actual});
 void Finish(object entry,bool completed)=>M(lt,"Finish").Invoke(ledger,new object[]{entry,completed});
@@ -173,6 +174,17 @@ request.Invoke(null,new object[]{pawn});
 Check(Stubs.Sent.Count==3 && !(bool)Stubs.Sent[2].Args[1] && Stubs.States[41],"actual Harmony-patched native RequestToggle sends once without simulation mutation");
 Stubs.Sent[2].Callback(ActionStatus.Uncertain,null,"probe");
 Check(Shown(41,true)==null,"uncertain transport clears pending without replay");
+request.Invoke(null,new object[]{pawn});
+Check(Shown(41,true)==false,"the controller sees the pending toggle");
+Stubs.Colony=3;
+M(startup,"UpdatePostfix").Invoke(null,null);
+Check(Shown(41,true)==null,"same-slot colony switch discards the old pawn toggle");
+request.Invoke(null,new object[]{pawn});
+Stubs.Sent[3].Callback(ActionStatus.Rejected,null,"probe");
+Check(Stubs.Sent.Count==5 && Shown(41,true)==false,"a delayed refusal cannot erase the new colony toggle");
+Stubs.Spectator=true;
+M(startup,"UpdatePostfix").Invoke(null,null);
+Check(Shown(41,true)==null,"spectator transition clears pending feedback");
 h.UnpatchAll(h.Id);
 Console.WriteLine("All RunAndGun Feedback tests passed.");
 
@@ -185,6 +197,14 @@ static class Stubs
     public static bool Unavailable(ref bool __result){__result=false;return false;}
     public static bool InSession(ref bool __result){__result=Session;return false;}
     public static bool IsHost(ref bool __result){__result=Host;return false;}
+    internal static int Colony=2;
+    internal static bool Spectator;
+    public static bool Player(int __0,ref MpPlayer __result)
+    {
+        __result=(MpPlayer)Activator.CreateInstance(typeof(MpPlayer),BindingFlags.Instance|BindingFlags.NonPublic,
+            null,new object[]{__0,"Guest",0,false,Spectator,true,Colony},null);
+        return false;
+    }
     public static bool LocalPlayer(ref int __result){__result=7;return false;}
     public static bool CanControl(ref bool __result){__result=Control;return false;}
     public static bool Game(ref Game __result){__result=GameObject;return false;}

@@ -65,7 +65,10 @@ internal static class WorldChecks
         Stubs.Session=true;
         check(Wrapped().Take(2).Last()==original && original.action.Target is WorldCommands && unrelated.action==untouched,
             "real WTW callback replaced in MP without altering unrelated gizmos");
-        original.action();
+        var localContext = new Harmony("isolated.wtw.world.context");
+        CameraChecks.InstallLocalContext(localContext);
+        try { original.action(); }
+        finally { localContext.UnpatchAll(localContext.Id); }
         check(Stubs.Payload is [163,47,int[] members] && ids.SequenceEqual(members),"caravan client binds tile, caravan and current party");
         check(Click()<0,"guest cannot execute world entry");
         Stubs.Host=true;

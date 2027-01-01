@@ -29,7 +29,33 @@
     ],
     "offline": "pending",
     "live": "pending",
-    "note": "Biotech Factions.xml references FernySpacerStart. Patch application is unverified."
+    "note": "Shared probe checked actual patch XML, fallback XPath with and without an existing definition, and no grant in the added tag. Live RimWorld definition loading pending."
   },
-  "compatibilityHistory": []
+  "compatibilityHistory": [
+    {
+      "patchVersion": "1.0.0",
+      "patchFiles": [
+        {
+          "path": "Patches/FernySpacerStart.xml",
+          "sha256": "de93e8343415eef2eec5d55fb9618b5543fb953a052dda81ed02c794637da836"
+        }
+      ],
+      "rimworld": "1.7.5041 rev1065",
+      "targets": [
+        {
+          "packageId": "ferny.progressionrobotics2",
+          "workshop": "3736402055",
+          "files": [
+            {
+              "path": "Mods and Shit/Biotech/Defs/Factions.xml",
+              "sha256": "36ed42e4803fe094af4dce6327c398570c83455de4d70fc580a3899d7028cb04"
+            }
+          ]
+        }
+      ],
+      "offline": "pending",
+      "live": "pending",
+      "note": "Biotech Factions.xml references FernySpacerStart. Patch application is unverified."
+    }
+  ]
 }
