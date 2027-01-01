@@ -58,6 +58,8 @@ if (args.Contains("--startup"))
     RuntimeHelpers.RunClassConstructor(startup.TypeHandle);
     Check(Startup.Ready && Harmony.HasAnyPatches(Startup.Id), "CT accepts actions and Harmony hooks");
     Check(Retrofit.Create(1, 2, 3, 7, 5) == 0, "offline retrofit refused");
+    Check(Retrofit.Upgrade(1, 2, 3, 4, new[] { 5, 6, 7 }) == 0 && Retrofit.Upgrade(1, 2, 3, 4, null) == 0,
+        "offline or missing upgrade preview refused");
     Check(Retrofit.Equip(1, 2, 3, 4) == 0 && !CargoBox.Transfer(1, 2, 3, 4, true), "offline retrofit and box access refused");
     Check(!CargoPlacement.PositionCargoBox(1, 2, 3, 0, -1, -1, 2, 2) &&
         !CargoPlacement.PositionCargoBox(1, 2, 3, 4, 2, 2, 3, 3), "offline cargo placement and movement refused");
@@ -78,6 +80,7 @@ else
 {
     Stub(AccessTools.PropertyGetter(typeof(Prefs), "LogVerbose"), nameof(ProbeSession.Off));
     LayoutChecks.Run(ws, Check);
+    UpgradeChecks.Run(Check);
     PayloadChecks.Run(Check);
     CargoBoxChecks.Run(Check);
     RetrofitChecks.Run(Check);

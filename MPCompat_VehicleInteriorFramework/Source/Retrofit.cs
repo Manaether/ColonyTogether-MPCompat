@@ -24,11 +24,13 @@ internal sealed class Retrofit
     private static readonly MethodInfo enabled = AccessTools.Method(Bridge.Vif("VehicleManager"), "InteriorEnabled", new[] { typeof(string) });
     private static readonly MethodInfo init = AccessTools.Method(Bridge.Vif("RVwithPD.CompRVwithPD"), "initPD", Type.EmptyTypes);
     private static readonly MethodInfo dirty = AccessTools.Method(Bridge.Ct("NativeJournal"), "MarkDirty", new[] { typeof(IEnumerable<Thing>) });
-    private static string action, addBoxAction;
+    private static string action, addBoxAction, upgradeAction;
     private readonly Game game = Current.Game;
     private readonly int mapId, pawnId, factionId, width, height;
     private readonly string label;
     private readonly Map existing;
+    private readonly int[] upgrade;
+    private readonly string changes;
     private bool sent;
 
     private Retrofit(Pawn pawn, IntVec3 floor)
@@ -42,6 +44,14 @@ internal sealed class Retrofit
         existing = Bridge.Interior(pawn);
     }
 
+    private Retrofit(Pawn pawn, Map map, InteriorUpgrade update) : this(pawn, map.Size)
+    {
+        upgrade = update.Preview;
+        changes = update.MoveCab
+            ? Text("Move the existing cab door to the right wall.", "Déplacer l’accès à la cabine sur la paroi droite.")
+            : Text($"Remove {update.Count} factory partition tiles.", $"Retirer {update.Count} cases de cloison d’origine.");
+    }
+
     internal static void Install(Harmony h)
     {
         if (link == null || moving == null || drafted == null || aboard == null || size == null ||
@@ -52,6 +62,9 @@ internal sealed class Retrofit
         Bridge.Require(action, "create interior");
         addBoxAction = Multiplayer.RegisterAction(typeof(Retrofit), nameof(Equip), 1, ActionPolicy.None);
         Bridge.Require(addBoxAction, "add cargo box");
+        InteriorUpgrade.VerifyBindings();
+        upgradeAction = Multiplayer.RegisterAction(typeof(Retrofit), nameof(Upgrade), 1, ActionPolicy.CancelNullArguments);
+        Bridge.Require(upgradeAction, "update existing interior");
         h.Patch(init, prefix: new HarmonyMethod(typeof(Retrofit), nameof(Begin)),
             postfix: new HarmonyMethod(typeof(Retrofit), nameof(Finish)),
             finalizer: new HarmonyMethod(typeof(Retrofit), nameof(End)));
@@ -133,8 +146,30 @@ internal sealed class Retrofit
         {
             if (!Candidate(pawn, out floor)) yield break;
         }
-        else if (pawn.Map.Parent is not Settlement || pawn.Map.ParentFaction != pawn.Faction ||
-            !Hull.HasInterior(pawn) || CargoBox.Present(interior)) yield break;
+        else
+        {
+            if (pawn.Map.Parent is not Settlement || pawn.Map.ParentFaction != pawn.Faction ||
+                !Hull.HasInterior(pawn)) yield break;
+            if (InteriorUpgrade.Inspect(pawn, interior) is { } update)
+            {
+                var request = new Retrofit(pawn, interior, update);
+                var upgradeCommand = new Command_Action
+                {
+                    defaultLabel = Text("Update interior", "Moderniser l’intérieur"),
+                    defaultDesc = request.changes + Text(" Keep this map, furniture and cargo.",
+                        " Conserver la carte, le mobilier et la cargaison."),
+                    icon = TexCommand.Install,
+                    action = request.Confirm
+                };
+                if (!Empty(pawn))
+                    upgradeCommand.Disable(ParkingHint());
+                else if (update.Obstruction() is { IsValid: true } cell)
+                    upgradeCommand.Disable(Text($"Clear tile ({cell.x}, {cell.z}), including wall attachments and active jobs.",
+                        $"Libérez la case ({cell.x}, {cell.z}), y compris les objets muraux et les tâches en cours."));
+                yield return upgradeCommand;
+            }
+            if (CargoBox.Present(interior)) yield break;
+        }
         var command = new Command_Action
         {
             defaultLabel = interior == null ? Text("Retrofit interior", "Aménager l’intérieur") :
@@ -146,16 +181,17 @@ internal sealed class Retrofit
             icon = TexCommand.ForbidOff,
             action = new Retrofit(pawn, floor).Confirm
         };
-        if (!Empty(pawn))
-            command.Disable(Text("Park, undraft and empty the seats. Cancel caravan formation first.",
-                "Stationnez le véhicule, démobilisez-le et videz les sièges. Annulez la formation de caravane."));
+        if (!Empty(pawn)) command.Disable(ParkingHint());
         yield return command;
     }
 
+    private static string ParkingHint() => Text("Park, undraft and empty the seats. Cancel caravan formation first.",
+        "Stationnez le véhicule, démobilisez-le et videz les sièges. Annulez la formation de caravane.");
+
     private sealed class Prompt : Dialog_MessageBox
     {
-        internal Prompt(string text, Action accept)
-            : base(text, Text("Retrofit", "Aménager"), accept, "Cancel".Translate())
+        internal Prompt(string text, Action accept, bool update = false)
+            : base(text, update ? Text("Update", "Moderniser") : Text("Retrofit", "Aménager"), accept, "Cancel".Translate())
         {
             forcePause = false;
             closeOnCancel = true;
@@ -165,6 +201,13 @@ internal sealed class Retrofit
     private void Confirm()
     {
         if (sent || !Bridge.Active || game != Current.Game) return;
+        if (upgrade != null)
+        {
+            Find.WindowStack.Add(new Prompt(Text(
+                $"Update {label}? {changes}\n\nThe {width - 2} × {height - 2} floor, furniture and cargo stay in place. Keep a backup before saving.",
+                $"Moderniser {label} ? {changes}\n\nLe sol de {width - 2} × {height - 2}, le mobilier et la cargaison restent en place. Gardez une copie de la sauvegarde."), Submit, true));
+            return;
+        }
         Find.WindowStack.Add(new Prompt(existing == null ? Text(
             $"Create a permanent interior up to {width} × {height} in {label}? Keep a backup before saving.",
             $"Créer un intérieur permanent de {width} × {height} maximum dans {label} ? Gardez une copie de la sauvegarde.") :
@@ -176,7 +219,9 @@ internal sealed class Retrofit
     {
         if (sent || !Bridge.Active || game != Current.Game) return;
         sent = true;
-        if (existing != null)
+        if (upgrade != null)
+            Multiplayer.RequestAction(upgradeAction, 1, new object[] { mapId, pawnId, factionId, existing.uniqueID, upgrade }, Completed);
+        else if (existing != null)
             Multiplayer.RequestAction(addBoxAction, 1, new object[] { mapId, pawnId, factionId, existing.uniqueID }, Completed);
         else
             Multiplayer.RequestAction(action, 1, new object[] { mapId, pawnId, factionId, width, height }, Completed);
@@ -188,6 +233,11 @@ internal sealed class Retrofit
         int code = status == ActionStatus.Completed && result is int value ? value : -1;
         string message = code switch
         {
+            1 when upgrade != null => Text($"Interior updated in {label}.", $"Intérieur modernisé dans {label}."),
+            0 when upgrade != null => Text("Update cancelled. Check the vehicle, ownership, wall attachments and occupied tiles.",
+                "Modernisation annulée. Vérifiez le véhicule, sa colonie, les objets muraux et les cases occupées."),
+            _ when upgrade != null => Text("Update unconfirmed. Check the interior and host log before saving.",
+                "Modernisation non confirmée. Vérifiez l’intérieur et le journal du serveur avant de sauvegarder."),
             1 when existing != null => Text($"Cargo box ready in {label}.", $"Coffre installé dans {label}."),
             1 => Text($"Interior ready in {label}.", $"Intérieur prêt dans {label}."),
             0 when existing != null => Text("Check ownership and clear two adjacent interior floor tiles.",
@@ -206,7 +256,10 @@ internal sealed class Retrofit
     internal static int Equip(int mapId, int pawnId, int factionId, int interiorId) =>
         Execute(mapId, pawnId, factionId, 0, 0, interiorId);
 
-    private static int Execute(int mapId, int pawnId, int factionId, int width, int height, int? interiorId)
+    internal static int Upgrade(int mapId, int pawnId, int factionId, int interiorId, int[] preview) =>
+        preview is { Length: >= 3 and <= 64 } ? Execute(mapId, pawnId, factionId, 0, 0, interiorId, preview) : 0;
+
+    private static int Execute(int mapId, int pawnId, int factionId, int width, int height, int? interiorId, int[] preview = null)
     {
         if (!Startup.Ready || !Bridge.Host || !UnityData.IsInMainThread || Current.ProgramState != ProgramState.Playing ||
             Scribe.mode != LoadSaveMode.Inactive || MapGenerator.mapBeingGenerated != null ||
@@ -227,6 +280,9 @@ internal sealed class Retrofit
                     Portal(pawn) is not { } entry || link.GetValue(entry) is not ThingWithComps gate ||
                     gate.Map != existing || Portal(gate) is not { } reverseGate || link.GetValue(reverseGate) != pawn)
                     return 0;
+                if (preview != null)
+                    return gate is Building door && Ownership.VehicleOwner(pawn, existing) == colony &&
+                        InteriorUpgrade.Inspect(pawn, existing)?.Apply(door, preview) == true ? 1 : 0;
                 return CargoBox.Open(pawn, existing) && Hull.AddBox(pawn, existing) ? 1 : 0;
             }
             if (!Candidate(pawn, out var floor) || width != floor.x || height != floor.z ||

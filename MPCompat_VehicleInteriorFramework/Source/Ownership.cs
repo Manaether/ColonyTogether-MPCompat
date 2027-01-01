@@ -72,7 +72,7 @@ internal static class Ownership
         return state == null ? null : (Dictionary<int, int>)pocketOwners?.GetValue(state);
     }
 
-    private static int VehicleOwner(Pawn vehicle, Map interior)
+    internal static int VehicleOwner(Pawn vehicle, Map interior)
     {
         int liveOwner = Bridge.Colony(vehicle?.Faction);
         Dictionary<int, int> claims = Claims();

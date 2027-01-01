@@ -1,10 +1,10 @@
 # [AE-MPCompat] - Vehicle Interior Framework
 
-Experimental 0.3.1 for RimWorld 1.7 and the recorded Multiplayer 0.64, Vehicle Framework and [Vehicle Interior Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3184281714) builds. Use a disposable copy of the campaign. Live multiplayer testing is pending.
+Experimental 0.4.0 for RimWorld 1.7 and the recorded Multiplayer 0.64, Vehicle Framework and [Vehicle Interior Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3184281714) builds. Use a disposable copy of the campaign. Live multiplayer testing is pending.
 
-Version 0.3.1 requires [Adaptive Storage Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3854181992) on every peer. Existing cargo boxes keep their identity and become one-cell shelves. One physical stack is either in vehicle inventory or on the cabin map. Keep a backup before saving with this version.
+Version 0.4.0 requires [Adaptive Storage Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3854181992) on every peer. Existing cargo boxes keep their identity and become one-cell shelves. One physical stack is either in vehicle inventory or on the cabin map. Keep a backup before saving with this version.
 
-New interiors have a single open floor. The front wall on the right holds **Vehicle cab access**, the door to the driving cab. The separate exit on the left or bottom leads outside. The Mule now has 24 floor tiles instead of 21. The Goliath keeps its 9 × 9 deck with a clear center. Previously generated maps retain their original walls, doors, contents and dimensions.
+New interiors have a single open floor. The front wall on the right holds **Vehicle cab access**, the door to the driving cab. The separate exit on the left or bottom leads outside. The Mule now has 24 floor tiles instead of 21. The Goliath keeps its 9 × 9 deck with a clear center. Previously generated cabins keep their layout until you choose **Update interior**.
 
 ## Install and retrofit
 
@@ -14,6 +14,17 @@ New interiors have a single open floor. The front wall on the right holds **Vehi
 4. Verify the door in both directions. Check the cargo, hit points and fuel. Save under a new name, reconnect and check for exactly one cabin. If creation is unconfirmed, check the host log and reload the backup before retrying.
 
 Creation uses VIF's generator on the original vehicle and consumes no materials. The add-on does not rebuild vehicles, resize existing maps or batch-convert a save. Newly spawned vehicles follow VIF's automatic creation rules. The XML definitions also apply outside multiplayer while the package is enabled. Restore a pre-install backup to roll back safely.
+
+## Update an existing interior
+
+1. Open a backup in multiplayer. Park at your own settlement, undraft the vehicle, cancel packing and empty the seats. Furniture, cargo and the shelf can stay inside.
+2. Select the vehicle outside and choose **Update interior** or **Moderniser l’intérieur**. Check the dimensions and proposed change before confirming. The host checks colony control, both map links and the current fixtures again.
+3. If the command is disabled, clear the indicated tile or wait for the job to finish. Move any wall-mounted item off the affected wall first. For the Goliath, keep the old cab and the middle tile inside the right wall free.
+4. After the update, check the cab door, exterior exit, furniture, shelf contents, storage settings and total load. Save under a new name and reconnect. Restore the backup if a change is unconfirmed.
+
+The command recognizes 32 shaped plans from 0.2.0, ten divided plans from 0.2.1 and the 9 × 9 Goliath with a center cab. The same layouts in 0.3.0 are supported. It removes the original internal hull pieces or remounts the existing Goliath door. It keeps the original map, dimensions, shelf location, cargo, furniture and exterior exit. Older small cabins stay smaller than new builds.
+
+The command disappears after a successful update. It also stays hidden for unrecognized dimensions, changed factory walls or mismatched doors. The original vehicle area expands over the opened tiles only if its name and coverage still match the generated area. Check your own allowed areas if restricted pawns cannot use the new space.
 
 ## Cab door and cargo
 
@@ -76,7 +87,7 @@ Dirtbike, Charley, Dinghy, Frog and Warbird remain excluded. Base values are fro
 
 ## Live test checklist
 
-Compare a previously generated cabin with a new Mule and Goliath. Walk from the exterior exit to the cab door without crossing the box. Have a guest enter the cab, drive, disembark inside and confirm that the other colony cannot control the vehicle. Check the same doors and cargo totals after reconnecting. On an armed vehicle, confirm that a turret can reload after its ammunition moves to the shelf.
+Compare a previously generated cabin with a new Mule and Goliath. Submit the same upgrade from two players in the owning colony. Check one change and one refusal. Try a foreign request, a blocked door and a wall light on a partition. Confirm no change on refusal, then repeat as a guest on a clear layout. Walk from the exterior exit to the cab door without crossing the box. Have a guest enter the cab, drive, disembark inside and confirm that the other colony cannot control the vehicle. Check the same doors and cargo totals after reconnecting. On an armed vehicle, confirm that a turret can reload after its ammunition moves to the shelf.
 
 Use a guest, another player in the same colony and a separate colony. Try simultaneous retrofit, a foreign request and an occupied vehicle. Verify one map after reconnect. Pack with a seated driver, a pawn on the interior floor and a partial item stack. Change tabs, cancel and retry, travel normally and reform. Check edge and quest travel separately with different colony speeds. Verify pawn count, needs, cargo, exit links and control after return, save and reconnect. Test a destroyed vehicle only on a disposable copy. Check ordinary caravans and the five excluded models too.
 
