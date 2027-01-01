@@ -2,6 +2,9 @@
   <PropertyGroup>
     <OutputPath>../Assemblies/</OutputPath>
     <AssemblyName>Aetherion.CaravanPlanning</AssemblyName>
-    <Version>0.3.0</Version>
+    <Version>0.4.0</Version>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../ThirdPartyNotices.md" LogicalName="ThirdPartyNotices.md" />
+  </ItemGroup>
 </Project>

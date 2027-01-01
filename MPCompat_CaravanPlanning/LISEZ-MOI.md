@@ -1,9 +1,10 @@
-# Préparation des caravanes 0.3.0
+# Préparation des caravanes 0.4.0
 
 Module expérimental pour RimWorld 1.7.5041 et Harmony. Il agit sur les fenêtres de formation et de reformation des caravanes. Il ne crée aucune donnée de sauvegarde et n’envoie aucune commande multijoueur. La validation en partie multijoueur reste à faire.
 
 ## Fonctionnement
 
+- Lors de la formation ou de la reformation d’une caravane, chaque animal affiche son sexe et son âge biologique en années entières. Un animal nommé apparaît sous la forme `Daisy, muffalo (femelle, 4)`. Le nom d’espèce des animaux numérotés reste affiché une seule fois. Avant le premier anniversaire, l’âge affiché est `0`. La recherche, le tri, les noms des colons et le commerce restent inchangés. Cette adaptation de la [fonction d’arl85 intégrée à Tiny Tweaks](ThirdPartyNotices.md) ne nécessite aucun autre mod.
 - À l’ouverture et à la réinitialisation, le module regroupe les piles par définition avant comparaison. Lors du changement de quantité, il limite les recherches aux provisions, lits et mécanoïdes concernés. Chaque ligne réutilise la masse et la quantité pendant son affichage.
 - Les quatre flèches d’origine restent accessibles à DragSelect. Un clic simple utilise les positions de l’appui et du relâchement. Lors d’un glissement maintenu, DragSelect choisit les lignes à modifier.
 - Les lignes de cargaison non concernées réservent leur identifiant de saisie sans traiter la quantité. Un changement d’onglet déjà pris en compte évite ce traitement. L’affichage conserve tous les champs visibles. Le journal indique le nombre de commandes évitées avec `skipped`.
@@ -21,6 +22,8 @@ Pour le tester, ouvrez la fenêtre de formation en tant qu’invité avec un con
 - Le journal signale les passages de 80 ms ou plus, au maximum une fois toutes les dix secondes. Cherchez `[Caravan Planning]`. Le journal identifie l’événement d’interface et détaille le temps passé dans les commandes de quantité, les icônes et les noms, la masse, les autres colonnes, le tri, la nourriture et l’arrivée. Certaines mesures se recoupent.
 
 ## Essai
+
+Dans les deux fenêtres de caravane, comparez le sexe et l’âge d’un animal nommé et d’un animal numéroté avec leur fiche. Survolez un nom tronqué pour afficher le texte complet.
 
 Si vous avez déjà installé `CaravanPlanning`, fermez RimWorld et le serveur et déplacez ce dossier hors de Mods. Le nouvel emplacement utilise le même identifiant et la même DLL. Gardez une seule copie.
 

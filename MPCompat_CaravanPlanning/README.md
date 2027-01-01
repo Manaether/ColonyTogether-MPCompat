@@ -1,11 +1,12 @@
 # [AE-MPCompat] - Caravan Planning
 
-Version 0.3.0 · `manaether.aetherion.caravanplanning` · [Français](LISEZ-MOI.md)
+Version 0.4.0 · `manaether.aetherion.caravanplanning` · [Français](LISEZ-MOI.md)
 
 Experimental for RimWorld 1.7.5041 and Harmony. This standalone mod targets Form Caravan, Reform Caravan and trade windows. It has no saved state and sends no multiplayer commands. It has not been tested in a live multiplayer game.
 
 ## What changes
 
+- Form Caravan and Reform Caravan show each animal’s sex and biological age in whole years. A named animal reads `Daisy, muffalo (female, 4)`. Numbered animals keep their existing species label. Ages below a year show `0`. Search, sorting, colonist labels and trading keep their original text. This adapts [arl85’s feature from Tiny Tweaks](ThirdPartyNotices.md) and needs no extra mod.
 - On open or reset, group stacks by their outer item definition before the game compares them. A quantity edit checks row membership and reuses the candidates for provisions, beds and escort mechs. Counts, sleeping slots, nutrition, weight and departure rules stay live. Each visible cargo row shares its stack total and item mass only while it draws.
 - The game keeps its four quantity buttons so DragSelect can hook them in either load order. Ordinary left clicks use the recorded press and release positions. A held drag uses DragSelect's row decisions and releases without an extra click.
 - Unrelated cargo rows reserve their text field IDs during input. A consumed tab click skips quantity handling and known keyboard focus routes typing to one row. Repaint still draws every visible field. Unrecognized focus, pawns, custom transferables and out-of-range counts retain native handling. The slow-pass log includes `skipped`, the number of quantity controls bypassed.
@@ -21,6 +22,8 @@ Experimental for RimWorld 1.7.5041 and Harmony. This standalone mod targets Form
 - The game log reports passes taking at least 80 ms, up to once every ten seconds. Search for `[Caravan Planning]`. The line includes the GUI event, total time, sorting, quantity-change processing, food, ETA and route search times in milliseconds. It also reports the list, row count, quantity controls, item icon and label, mass, other columns, other estimates, in-dialog rebuilds and bottom buttons. Nested measurements overlap. The timings cover the caravan dialog and exclude network replication.
 
 ## Installation and test
+
+Check a named animal and a numbered animal in both caravan windows. Compare their sex and age with their info cards. Hover over a clipped name to see the full label.
 
 For the optional seat fix, open Form Caravan as a guest with the Mule’s driver already aboard. Wait through several updates and check the seat stays filled. Repeat with an empty Mule and assign the driver in the dialog. Confirm the seats, reopen the dialog and verify the departing crew. Run the offline probe with `-- --seats --ct` to simulate both refreshes using the installed Vehicle Framework and ColonyTogether assemblies.
 

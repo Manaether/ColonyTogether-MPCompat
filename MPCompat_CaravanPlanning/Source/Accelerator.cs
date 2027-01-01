@@ -167,6 +167,7 @@ internal static class Accelerator
         internal TransferableOneWay item;
         internal TransferableOneWayWidget widget;
         internal Thing thing;
+        internal string animalLabel;
         internal int? maximum;
         internal float? mass;
         internal long start;
@@ -205,6 +206,36 @@ internal static class Accelerator
     private static bool DrawIdentity() => DrawColumns() ||
         Event.current is { type: EventType.MouseDown or EventType.MouseUp } evt &&
         new Rect(40f, 0f, 24f, 24f).Contains(evt.mousePosition);
+
+    // Adapted from arl85's caravan label in Tiny Tweaks (MIT, see ThirdPartyNotices.md).
+    // Only the visible animal row gets the suffix. Search, sorting and other
+    // windows also use this getter and must see the original value.
+    private static void AnimalLabel(TransferableOneWay __instance, ref string __result)
+    {
+        if (!ReferenceEquals(row.item, __instance) || current?.eventType != EventType.Repaint ||
+            __instance.things.Count != 1 || row.thing is not Pawn pawn || !pawn.RaceProps.Animal ||
+            pawn.ageTracker == null) return;
+
+        var details = $" ({pawn.GetGenderLabel()}, {pawn.ageTracker.AgeBiologicalYears})";
+        if (__result.EndsWith(details, StringComparison.Ordinal)) return;
+        if (pawn.Name is { Numerical: false })
+            __result += $", {pawn.def.label}";
+        __result += details;
+        row.animalLabel = __result;
+    }
+
+    private static string AnimalHoverLabel(Transferable item) =>
+        ReferenceEquals(row.item, item) ? row.animalLabel : null;
+
+    // The native tooltip reads Label after the row scope has ended. Supply
+    // the rendered text on hover only when the single-line name is clipped.
+    private static void AnimalTip(Transferable __0, Rect __1)
+    {
+        const float labelStart = 80f; // DrawTransferableInfo's name offset
+        if (AnimalHoverLabel(__0) is { } label && Mouse.IsOver(__1) &&
+            Text.CalcSize(label).x > __1.width - labelStart)
+            TooltipHandler.TipRegion(__1, label);
+    }
 
     private static bool StartRow(TransferableOneWayWidget __instance, TransferableOneWay __1, out Row __state)
     {
@@ -342,7 +373,7 @@ internal static class Accelerator
         Time(AccessTools.DeclaredMethod(typeof(TransferableUIUtility), "DoCountAdjustInterface"));
         Time(AccessTools.DeclaredMethod(typeof(TransferableUIUtility), "DrawTransferableInfo"));
         h.Patch(AccessTools.DeclaredMethod(typeof(TransferableUIUtility), "DrawTransferableInfo"),
-            prefix: Hook(nameof(DrawIdentity)));
+            prefix: Hook(nameof(DrawIdentity)), postfix: Hook(nameof(AnimalTip)));
         Time(AccessTools.DeclaredMethod(typeof(TransferableOneWayWidget), "GetMass"));
         foreach (var name in new[] {"DrawMass","DrawDaysUntilRot","DrawItemNutrition","DrawMarketValue"})
         {
@@ -356,6 +387,10 @@ internal static class Accelerator
             Time(AccessTools.PropertyGetter(dialog, name));
         h.Patch(AccessTools.DeclaredMethod(typeof(TransferableOneWayWidget), "DoRow"),
             prefix: Hook(nameof(StartRow)), finalizer: Hook(nameof(EndRow)));
+        var animalLabel = Hook(nameof(AnimalLabel));
+        animalLabel.priority = Priority.Last;
+        h.Patch(AccessTools.PropertyGetter(typeof(TransferableOneWay), nameof(TransferableOneWay.Label)),
+            postfix: animalLabel);
         h.Patch(AccessTools.PropertyGetter(typeof(TransferableOneWay), "MaxCount"),
             prefix: Hook(nameof(ReadMax)), postfix: Hook(nameof(SaveMax)));
         h.Patch(AccessTools.DeclaredMethod(typeof(TransferableOneWayWidget), "GetMass"),
