@@ -201,20 +201,19 @@ h.Patch(AccessTools.PropertyGetter(typeof(Multiplayer),"Players"),prefix:new Har
 h.Patch(AccessTools.Method(typeof(Multiplayer),"SendToPlayer"),prefix:new HarmonyMethod(typeof(Stub),"Send"));
 var packed=(string)CallG("Encode",nativeSettings,pawnBars)!;
 var wire=PreferenceCodec.Unpack(RoundTrip(PreferenceCodec.Pack(packed)));
-var answer=(string)CallG("Exchange",store,3,0,wire)!;
-Check(answer=="1:"+packed,"first colony commit via real CT codec");
-Check((string)CallG("Exchange",store,4,0,"")! =="0:","new colony does not inherit local settings");
-Check(Stub.Messages.Select(x=>x.slot).SequenceEqual(new[]{8,12}),"host pushes only to other active controllers of this colony");
-var firstNotice=Stub.Messages[0].text;
-Stub.Messages.Clear();
+store.Store("colony:3","gizmos.v1","1:"+wire);
+string Exchange(int colony,string id,int rev=-1,string payload="")=>
+    (string)CallG("Exchange",store,colony,id,rev,payload)!;
+var answer=Exchange(3,"default");
+Check(answer.StartsWith("1:") && answer.Length<packed.Length,"first read only includes default bar");
+Check(Exchange(4,"default")=="0:","new colony does not inherit local settings");
+Check(Exchange(3,"default",0,"bogus")==answer,"stale empty client cannot erase colony layout");
 var emptySettings=Activator.CreateInstance(nativeSettings.GetType())!;
 var emptyPawns=Activator.CreateInstance(pawnBars.GetType(),new object?[]{null})!;
-var empty=(string)CallG("Encode",emptySettings,emptyPawns)!;
-Check((string)CallG("Exchange",store,3,0,empty)! ==answer,"stale empty client cannot erase colony layout");
-CallG("Restore",emptySettings,emptyPawns,answer.Split(':',2)[1]);
+CallG("Restore",emptySettings,emptyPawns,wire);
 Check((string)CallG("Encode",emptySettings,emptyPawns)! ==packed,"settings replacement restores nested clusters, order, copies, hidden, multi and pawn bars");
 Check(((HashSet<string>)Field(emptyPawns,"onSet")).Contains("Human123"),"custom pawn enabled after load");
-try{CallG("Exchange",store,3,1,"not a layout");throw new Exception("accepted malformed data");}catch(TargetInvocationException ex) when(ex.InnerException!=null){Check((string)CallG("Exchange",store,3,-1,"")! ==answer,"malformed write leaves record intact");}
+try{Exchange(3,"default",1,"not a layout");throw new Exception("accepted malformed data");}catch(TargetInvocationException ex) when(ex.InnerException!=null){Check(Exchange(3,"default")==answer,"malformed write leaves record intact");}
 // Simulate a fresh guest, followed by CT reading and writing its replacement SettingsBlock.
 var sessionField=AccessTools.Field(gx,"session");
 var sessionType=gx.GetNestedType("Session",BindingFlags.NonPublic)!;
@@ -223,9 +222,17 @@ var oldBar=Field(clientSettings,"defaultBar");
 var client=Activator.CreateInstance(sessionType,BindingFlags.NonPublic|BindingFlags.Instance,null,new object?[]{null,3,7,clientSettings},null)!;
 sessionField.SetValue(null,client);
 var accept=AccessTools.Method(sessionType,"Accept");
-accept.Invoke(client,new object?[]{answer,null});
+object PageOf(object obj,string id)=>AccessTools.Method(sessionType,"Get").Invoke(obj,new object[]{id})!;
+void LoadBar(object obj,string id,string? record=null,string? sent=null)=>accept.Invoke(obj,new object?[]{PageOf(obj,id),record??Exchange(3,id),sent});
+var mainPage=PageOf(client,"default");
+LoadBar(client,"default");
+LoadBar(client,"index");
 var replica=Field(client,"Saved");
 Check(ReferenceEquals(AccessTools.PropertyGetter(Native(ga,"Gizmos","GizmoBars"),"Saved").Invoke(null,null),replica),"LFS editor reads the colony pawn replica");
+Check(((System.Collections.IDictionary)Field(replica,"bars")).Count==0 && ((HashSet<string>)Field(replica,"onSet")).Contains("Human123"),
+    "lazy index keeps enabled status without loading pawn bars");
+Check(((System.Collections.IList)Field(Field(clientSettings,"multiBar"),"folders")).Count==0,"multi bar remains unloaded");
+LoadBar(client,"multi");LoadBar(client,"pawn.Human123");
 var profilePath=Path.Combine(Path.GetTempPath(),"gizmo-profile-"+Guid.NewGuid().ToString("N")+".xml");
 try
 {
@@ -239,36 +246,32 @@ try
     try{profile.ExposeData();}finally{Scribe.ExitNode();}
     Scribe.loader.FinalizeLoading();
     Check((string)CallG("Encode",clientSettings,replica)! ==packed,"downloaded empty XML cannot replace the colony replica");
-    Add(Field(clientSettings,"multiBar"),"New",false);
-    Check((bool)Field(client,"Dirty"),"folder edit queued after settings reload");
-    var edited=(string)CallG("Encode",clientSettings,replica)!;
-    var updated=(string)CallG("Exchange",store,3,1,edited)!;
-    accept.Invoke(client,new object?[]{updated,edited});
-    Check((int)Field(client,"Revision")==2 && (string)Field(client,"Baseline")==edited,"controller acknowledges its own save");
-    Check((string)CallG("Exchange",store,3,1,packed)! ==updated,"second controller cannot replace a newer revision");
-    var first=((System.Collections.IList)Field(Field(clientSettings,"defaultBar"),"folders"))[0];
-    CallG("Restore",clientSettings,replica,edited);
-    Check(ReferenceEquals(first,((System.Collections.IList)Field(Field(clientSettings,"defaultBar"),"folders"))[0]),"open editor keeps its folder when another controller changes the bar");
-    Check(Stub.Messages.Count==2,"stale edits and reads produce no extra broadcasts");
+    Add(Field(clientSettings,"defaultBar"),"New",false);
+    Check((bool)Field(mainPage,"Dirty") && !(bool)Field(PageOf(client,"multi"),"Dirty"),"only edited bar queued after settings reload");
+    var edited=(string)AccessTools.Method(sessionType,"EncodePage").Invoke(client,new object[]{mainPage})!;
+    var updated=Exchange(3,"default",1,edited);
+    LoadBar(client,"default",updated,edited);
+    Check((int)Field(mainPage,"Revision")==2 && (string)Field(mainPage,"Baseline")==edited,"controller acknowledges its own save");
+    Check(Exchange(3,"default",1,answer.Split(':',2)[1])==updated,"second controller cannot replace a newer revision");
+    Check(Stub.Messages.Select(x=>x.slot).SequenceEqual(new[]{8,12}),"host pushes only to other active controllers of this colony");
     var notice=Stub.Messages[0].text;
     var peerSettings=Activator.CreateInstance(nativeSettings.GetType())!;
     var peerSession=Activator.CreateInstance(sessionType,BindingFlags.NonPublic|BindingFlags.Instance,null,new object?[]{null,3,8,peerSettings},null)!;
     sessionField.SetValue(null,peerSession);
-    accept.Invoke(peerSession,new object?[]{answer,null});
-    AccessTools.Field(sessionType,"NextPoll").SetValue(peerSession,long.MaxValue);
-    void Receive(string text)=>CallG("Receive",text);
-    Receive(notice);
-    Receive(firstNotice);
-    CallG("Step",peerSession,1000L);
-    Check((string)CallG("Encode",peerSettings,Field(peerSession,"Saved"))! ==edited &&
-        (int)Field(peerSession,"Revision")==2,"second controller updates live without waiting for polling or a reconnect");
-    Receive("4:3:"+packed);
-    Receive("3:1:"+packed);
-    CallG("Step",peerSession,1100L);
-    Check((int)Field(peerSession,"Revision")==2,"foreign and stale notifications ignored");
+    LoadBar(peerSession,"default",answer);
+    var peerPage=PageOf(peerSession,"default");
+    var first=((System.Collections.IList)Field(Field(peerSettings,"defaultBar"),"folders"))[0];
+    CallG("Receive",notice);
+    CallG("ApplyPending",peerSession,peerPage);
+    Check((int)Field(peerPage,"Revision")==2 && ReferenceEquals(first,((System.Collections.IList)Field(Field(peerSettings,"defaultBar"),"folders"))[1]),
+        "second controller updates live and keeps open folder references");
+    CallG("Receive","4:default:3:"+edited);
+    CallG("Receive","3:default:1:"+edited);
+    CallG("ApplyPending",peerSession,peerPage);
+    Check((int)Field(peerPage,"Revision")==2,"foreign and stale notifications ignored");
     Stub.Messages.Clear();
-    CallG("Publish",3,"3:"+new string('a',18000));
-    Check(Stub.Messages.Count==2 && Stub.Messages[0].text=="3:3:","oversized live update requests immediate authenticated fetch");
+    CallG("Publish",3,"default","3:"+new string('a',18000));
+    Check(Stub.Messages.Count==2 && Stub.Messages[0].text=="3:default:3:","oversized live update requests immediate authenticated fetch");
     CallG("Leave");
     sessionField.SetValue(null,client);
     answer=updated;
@@ -280,6 +283,67 @@ finally
     if(File.Exists(profilePath))File.Delete(profilePath);
 }
 Check(ReferenceEquals(oldBar,Field(clientSettings,"defaultBar")),"leaving restores non-session layout");
+LazyChecks.Run(gx,Check);
+// Simulate joining, re-enabling a stored layout and opening multi selection.
+var lazyStore=new PlayerPreferenceStore(null!);
+((List<string>)Field(pawnBars,"customOn")).Clear();
+lazyStore.Store("colony:3","gizmos.v1","7:"+CallG("Encode",nativeSettings,pawnBars));
+var lazySettings=Activator.CreateInstance(nativeSettings.GetType())!;
+var lazySession=Activator.CreateInstance(sessionType,BindingFlags.NonPublic|BindingFlags.Instance,null,new object?[]{null,3,7,lazySettings},null)!;
+sessionField.SetValue(null,lazySession);
+var replicaBars=Field(lazySession,"Saved");
+var requested=new List<string>();
+Stub.Lookup=args=>{
+    var id=(string)args[1];
+    requested.Add(id);
+    string payload=PreferenceCodec.Unpack((string[])args[3]);
+    var data=(string)CallG("Exchange",lazyStore,(int)args[0],id,(int)args[2],payload)!;
+    return data.StartsWith(args[2]+":") && payload.Length==0?Array.Empty<string>():PreferenceCodec.Pack(data);
+};
+void Pulse()=>CallG("Step",lazySession,Environment.TickCount64);
+Pulse();
+Check(requested.SequenceEqual(new[]{"default","index"}),"lazy join reads only the default bar and pawn index");
+var testPawn=(Pawn)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(Pawn));
+testPawn.def=new ThingDef{defName="Human"};testPawn.thingIDNumber=123;
+var barsMap=(System.Collections.IDictionary)Field(replicaBars,"bars");
+var defaultBar=Field(lazySettings,"defaultBar");
+AccessTools.Method(replicaBars.GetType(),"SetCustom").Invoke(replicaBars,new[]{(object)testPawn,true,defaultBar});
+Check(!barsMap.Contains("Human123"),"lazy activation waits for disabled custom bar before copying default");
+Pulse();
+Check(requested.Last()=="pawn.Human123" && barsMap.Contains("Human123") &&
+    ((HashSet<string>)Field(replicaBars,"onSet")).Contains("Human123"),"lazy fetch restores dormant bar");
+Pulse();
+Check(lazyStore.Read("colony:3","gizmos.v2.pawn.Human123").StartsWith("8:") &&
+    lazyStore.Read("colony:3","gizmos.v2.default").StartsWith("7:"),"lazy activation only writes the selected custom bar");
+CallG("Showing",Field(lazySettings,"multiBar"));
+Pulse();
+Check(requested.Contains("multi") && ((System.Collections.IList)Field(Field(lazySettings,"multiBar"),"folders")).Count==1,
+    "multi selection fetches the previously unloaded bar");
+// A newer index may arrive before the previous pawn GET returns.
+var dormant=PageOf(lazySession,"pawn.Human123");
+var disableIndex=(string)CallG("EncodeIndex",new SortedDictionary<string,bool>{{"Human123",false}})!;
+AccessTools.Field(dormant.GetType(),"Busy").SetValue(dormant,true);
+LoadBar(lazySession,"index","9:"+disableIndex);
+LoadBar(lazySession,"pawn.Human123","9:"+lazyStore.Read("colony:3","gizmos.v2.pawn.Human123").Split(':')[1]);
+AccessTools.Field(dormant.GetType(),"Busy").SetValue(dormant,false);
+Check(!((HashSet<string>)Field(replicaBars,"onSet")).Contains("Human123"),"delayed custom bar cannot re-enable a disabled pawn");
+// The host accepted an edit, its acknowledgement was lost, and the same user edited again.
+var lazyPage=PageOf(lazySession,"default");
+Add(defaultBar,"Sent",false);
+var queued=(string)AccessTools.Method(sessionType,"EncodePage").Invoke(lazySession,new object[]{lazyPage})!;
+var lost=(string)CallG("Exchange",lazyStore,3,"default",7,queued)!;
+AccessTools.Field(lazyPage.GetType(),"InFlight").SetValue(lazyPage,queued);
+AccessTools.Field(lazyPage.GetType(),"Busy").SetValue(lazyPage,true);
+AccessTools.Field(lazyPage.GetType(),"Deadline").SetValue(lazyPage,0L);
+AccessTools.Field(lazyPage.GetType(),"NextPoll").SetValue(lazyPage,0L);
+Add(defaultBar,"Later",false);
+Pulse();
+Check((bool)Field(lazyPage,"Dirty") && (int)Field(lazyPage,"Revision")==8,"late acknowledgement preserves newer local edit");
+Pulse();
+Check(lazyStore.Read("colony:3","gizmos.v2.default").StartsWith("9:") &&
+    (string)Field(((System.Collections.IList)Field(defaultBar,"folders"))[0]!,"name")=="Later","retry commits latest edit at current revision");
+CallG("Leave");
+Stub.Lookup=null;
 var portraitDll=Assembly.LoadFrom(Path.Combine(repo,"MPCompat_LfsColonistPortrait/Assemblies/MPCompat_LfsColonistPortrait.dll"));
 var portrait=portraitDll.GetType("MPCompat_LfsColonistPortrait.PawnOrderSync",true)!;
 var ps=Activator.CreateInstance(portraitDll.GetType("MPCompat_LfsColonistPortrait.PortraitOrderStore",true)!,new object?[]{null})!;
@@ -314,7 +378,7 @@ try{
     Scribe_Deep.Look(ref restored,"preferences",new object[]{null!});
     Scribe_Deep.Look(ref orderRestored,"orders",new object[]{null!});
     Scribe.loader.FinalizeLoading();
-    Check((string)CallG("Exchange",restored,3,-1,"")! ==answer,"colony layout persists through Verse save/reload");
+    Check((string)CallG("Exchange",restored,3,"default",-1,"")! ==answer,"colony layout persists through Verse save/reload");
     Check(restored.Read("userA","favorites")==a&&restored.Read("userB","favorites")==b&&restored.Read("userB","roles")==roles,"Verse save restores preferences per owner");
     Check((string)read.Invoke(orderRestored,new object[]{"A"})! == "10:1,20:2"&&(string)read.Invoke(orderRestored,new object[]{"B"})! == "10:2,20:1","Verse save restores personal portrait sort");
 }finally{
@@ -334,8 +398,15 @@ public static class Stub
     public static readonly PlayerPreferenceStore Host=new(null!);
     public static bool GetHost(ref PlayerPreferenceStore __result){__result=Host;return false;}
     public static bool GetKey(ref string __result){__result=Key;return false;}
+    public static Func<object[],string[]>? Lookup;
     public static bool Request(object[] __2,Action<ActionStatus,object?,string> __3)
     {
+        if(__2.Length==4 && Lookup!=null)
+        {
+            __3(ActionStatus.Pending,null,"");
+            __3(ActionStatus.Completed,Lookup(__2),"");
+            return false;
+        }
         if(__2.Length==1){
             var response=PreferenceCodec.Pack(Host.Read(Key,(string)__2[0]));
             __3(ActionStatus.Pending,null,"");

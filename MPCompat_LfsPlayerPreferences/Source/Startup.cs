@@ -16,16 +16,17 @@ namespace MPCompat_LfsPlayerPreferences
     public sealed class PlayerPreferenceStore : GameComponent
     {
         private Dictionary<string,string> values = new();
-        private List<string> keys, data; private readonly object gate=new();
+        private List<string> keys, data;
         public PlayerPreferenceStore(Game game) { }
         public override void ExposeData()
         {
-            lock(gate){Scribe_Collections.Look(ref values,"playerPreferencesV1",LookMode.Value,LookMode.Value,ref keys,ref data);
+            lock(this){Scribe_Collections.Look(ref values,"playerPreferencesV1",LookMode.Value,LookMode.Value,ref keys,ref data);
             if(Scribe.mode==LoadSaveMode.PostLoadInit) values ??= new();}
         }
         private static string Key(string player,string kind) => player.Length + ":" + player + ":" + kind;
-        public string Read(string player,string kind) {lock(gate)return values.TryGetValue(Key(player,kind),out var value)?value:null;}
-        public void Store(string player,string kind,string value) {lock(gate){values??=new();values[Key(player,kind)]=value;}}
+        internal void Remove(string player,string kind) {lock(this)values.Remove(Key(player,kind));}
+        public string Read(string player,string kind) {lock(this)return values.TryGetValue(Key(player,kind),out var value)?value:null;}
+        public void Store(string player,string kind,string value) {lock(this){values??=new();values[Key(player,kind)]=value;}}
     }
 
     public sealed class TemplateData

@@ -152,15 +152,55 @@ internal static partial class ColonyGizmos
         foreach(DictionaryEntry pair in (IDictionary)pawns.GetValue(saved))
             data.Pawns.Add((string)pair.Key,Read(pair.Value));
         Validate(data);
+        return Compress(data);
+    }
+    private sealed class BarRecord
+    {
+        public Bar Bar;
+        public bool Enabled;
+    }
+    private static bool ValidId(string id) => id is "default" or "multi" or "index" ||
+        (id!=null && id.StartsWith("pawn.",StringComparison.Ordinal) && Text(id.Substring(5),128) &&
+            !id.Contains(':') && !id.Any(char.IsControl));
+
+    private static string EncodeBar(Bar bar,bool enabled=false)
+    {
+        CheckBar(bar);
+        return Compress(new BarRecord{Bar=bar,Enabled=enabled});
+    }
+    private static (Bar Bar,bool Enabled) DecodeBar(string payload)
+    {
+        var record=Expand<BarRecord>(payload);
+        Require(record!=null);
+        CheckBar(record.Bar);
+        return (record.Bar,record.Enabled);
+    }
+    private static void CheckIndex(SortedDictionary<string,bool> entries) =>
+        Require(entries!=null && entries.Count<=MaxStoredPawnBars && entries.Keys.All(k=>ValidId("pawn."+k)));
+    private static string EncodeIndex(SortedDictionary<string,bool> entries)
+    {
+        CheckIndex(entries);
+        return Compress(entries);
+    }
+    private static SortedDictionary<string,bool> DecodeIndex(string payload)
+    {
+        var entries=Expand<Dictionary<string,bool>>(payload);
+        Require(entries!=null);
+        var sorted=new SortedDictionary<string,bool>(entries,StringComparer.Ordinal);
+        CheckIndex(sorted);
+        return sorted;
+    }
+    private static string Compress<T>(T data)
+    {
         byte[] bytes=JsonSerializer.SerializeToUtf8Bytes(data,Json);
         Require(bytes.Length<=MaxBytes);
         using var buffer=new MemoryStream();
-        using(var compressor=new DeflateStream(buffer,CompressionLevel.Fastest,true))compressor.Write(bytes);
+        using(var compressor=new DeflateStream(buffer,CompressionLevel.Optimal,true))compressor.Write(bytes);
         string payload=Convert.ToBase64String(buffer.ToArray());
         Require(payload.Length<=PreferenceCodec.Limit-32);
         return payload;
     }
-    private static Layout Decode(string payload)
+    private static T Expand<T>(string payload)
     {
         Require(Text(payload,PreferenceCodec.Limit-32));
         using var input=new MemoryStream(Convert.FromBase64String(payload));
@@ -168,7 +208,11 @@ internal static partial class ColonyGizmos
         byte[] bytes=new byte[MaxBytes+1];
         int length=stream.ReadAtLeast(bytes,bytes.Length,false);
         Require(length>0 && length<=MaxBytes);
-        var data=JsonSerializer.Deserialize<Layout>(bytes.AsSpan(0,length),Json);
+        return JsonSerializer.Deserialize<T>(bytes.AsSpan(0,length),Json);
+    }
+    private static Layout Decode(string payload)
+    {
+        var data=Expand<Layout>(payload);
         Validate(data);
         return data;
     }
@@ -190,24 +234,5 @@ internal static partial class ColonyGizmos
         forget.Invoke(null,null);
     }
 
-    // The host chooses the partition. Only a matching revision may replace a complete record.
-    private static string Exchange(PlayerPreferenceStore store,int colony,int revision,string payload)
-    {
-        Require(colony>=0 && store!=null);
-        string partition="colony:"+colony.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        const string kind="gizmos.v1";
-        string next;
-        lock(store)
-        {
-            string record=store.Read(partition,kind)??"0:";
-            int current=Revision(record);
-            if(string.IsNullOrEmpty(payload)||current!=revision)return record;
-            Decode(payload);
-            next=checked(current+1).ToString(System.Globalization.CultureInfo.InvariantCulture)+":"+payload;
-            store.Store(partition,kind,next);
-        }
-        Publish(colony,next);
-        return next;
-    }
     private static int Revision(string record)=>int.Parse(record.AsSpan(0,record.IndexOf(':')),System.Globalization.CultureInfo.InvariantCulture);
 }

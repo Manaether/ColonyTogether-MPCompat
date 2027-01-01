@@ -6,12 +6,12 @@
   "missing": "Recheck shared layout and settings download with two live controllers. Live host/client save, reconnect, role application and permission tests required. Old shared role assignments cannot be attributed and are not imported.",
   "packageId": "mpcompat.lfs.playerpreferences",
   "testedAgainst": {
-    "patchVersion": "1.2.2",
+    "patchVersion": "1.3.0",
     "patchFiles": [
       {
         "path": "Assemblies/MPCompat_LfsPlayerPreferences.dll",
-        "sha256": "e174364e4a47f01a31d0878c10b9e407778c54e13770afbe9198bbc9305ce88d",
-        "assemblyMvid": "4dd365cd-a1d3-4808-8fc3-9fe8ec5945ec"
+        "sha256": "2fa898cff106c312568b62c5c1287d1ebcc26934d9351fa82c0329f28c39ed12",
+        "assemblyMvid": "f49a8f74-3d75-4d01-97f9-53a98f87c5b2"
       }
     ],
     "rimworld": "1.7.5041 rev1065",
@@ -85,9 +85,91 @@
     ],
     "offline": "passed",
     "live": "pending",
-    "note": "Installed LFS Architect UI and CT comparison probe with simulated guest callbacks passed for profile replacement, same-size wheel changes, missing profiles, delayed replies, drag, clear, toggle and reconnect. Verse persistence and shared Gizmo checks passed. Two live players still needed."
+    "note": "Tested lazy Gizmo loading with LFS and simulated multiplayer. Legacy migration retained disabled bars. Three large templates synced independently. Tested stale revisions, retries, colony isolation, live notifications, settings reloads and personal wheels. Live server test pending."
   },
   "compatibilityHistory": [
+    {
+      "patchVersion": "1.2.2",
+      "patchFiles": [
+        {
+          "path": "Assemblies/MPCompat_LfsPlayerPreferences.dll",
+          "sha256": "e174364e4a47f01a31d0878c10b9e407778c54e13770afbe9198bbc9305ce88d",
+          "assemblyMvid": "4dd365cd-a1d3-4808-8fc3-9fe8ec5945ec"
+        }
+      ],
+      "rimworld": "1.7.5041 rev1065",
+      "colonyTogether": {
+        "packageId": "Rimworld.Multiplayer",
+        "workshop": "3825809806",
+        "version": "0.64",
+        "files": [
+          {
+            "path": "Assemblies/ColonyTogether.Prototype.dll",
+            "sha256": "0bfecca47dacfd41d7c1840cd866c63be99b570330b709580b59c4eb7df95ebc",
+            "assemblyMvid": "756c567e-e714-4b13-820a-276642c1c53f"
+          },
+          {
+            "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v12.dll",
+            "sha256": "1c2e4a092329c51b8a0e8cb87a8684aee3bd8de5fe65e6f2461d9c8106f11ec8",
+            "assemblyMvid": "67777728-c9ce-437e-958a-817bda76b98a"
+          }
+        ]
+      },
+      "multiplayerApi": 12,
+      "targets": [
+        {
+          "packageId": "LazyFridayStudio.UIRethemed.Architect",
+          "workshop": "3830054994",
+          "version": "1.16.0",
+          "files": [
+            {
+              "path": "Versions/1.7/Assemblies/UIRethemedArchitect.dll",
+              "sha256": "7578f6023ec566143545e5f8cc07c6c71b0bd5d8f38e3c48af363269baf765ef",
+              "assemblyMvid": "b416e2cf-ab4f-45d5-a4fd-05b6f89220aa"
+            }
+          ]
+        },
+        {
+          "packageId": "LazyFridayStudio.UIRethemed.Schedule",
+          "workshop": "3844746798",
+          "version": "1.6.0",
+          "files": [
+            {
+              "path": "Versions/1.7/Assemblies/UIRethemedSchedule.dll",
+              "sha256": "9b5b505a036c865a9af522ce89f3ba8bce762680700f2616cb7b8a4a56c2b476",
+              "assemblyMvid": "e2e444c6-ac1a-438a-b0c0-7131512c9043"
+            }
+          ]
+        },
+        {
+          "packageId": "LazyFridayStudio.UIRethemed.Work",
+          "workshop": "3835296643",
+          "version": "1.11.0",
+          "files": [
+            {
+              "path": "Versions/1.7/Assemblies/UIRethemedWork.dll",
+              "sha256": "17e5b897606a6429b52ee15161549f1e2747d89629c71d934ee246675f1373a2",
+              "assemblyMvid": "84087c9b-0225-495f-935d-32e140a26afc"
+            }
+          ]
+        },
+        {
+          "packageId": "LazyFridayStudio.UIRethemed.Gizmos",
+          "workshop": "3864299640",
+          "version": "1.10.0",
+          "files": [
+            {
+              "path": "Versions/1.7/Assemblies/UIRethemedGizmos.dll",
+              "sha256": "3e26c07823ee9a9a0417be36db6d16af80cefca4f0450193df8f37ae83f66a5a",
+              "assemblyMvid": "3396e0b7-1cf2-4ed4-a3bf-faebe16f5ed7"
+            }
+          ]
+        }
+      ],
+      "offline": "passed",
+      "live": "pending",
+      "note": "Installed LFS Architect UI and CT comparison probe with simulated guest callbacks passed for profile replacement, same-size wheel changes, missing profiles, delayed replies, drag, clear, toggle and reconnect. Verse persistence and shared Gizmo checks passed. Two live players still needed."
+    },
     {
       "patchVersion": "1.2.1",
       "patchFiles": [
