@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using HarmonyLib;
 using RimWorld;
 using RimWorld.Planet;
@@ -22,6 +23,7 @@ internal static class VehicleArrival
     [ThreadStatic] private static Arrival current;
     private static FieldInfo mode, validator;
     private static MethodInfo nearest;
+    private static readonly ConditionalWeakTable<Pawn,VehicleRoutes.RefreshWindow> reports = new();
     private static readonly MethodInfo spawn = AccessTools.DeclaredMethod(typeof(GenSpawn), nameof(GenSpawn.Spawn),
         new[]{typeof(Thing),typeof(IntVec3),typeof(Map),typeof(Rot4),typeof(WipeMode),typeof(bool),typeof(bool)});
 
@@ -131,16 +133,25 @@ internal static class VehicleArrival
         var args = new object[]{pawn,cell,IntVec3.Invalid,radius};
         bool found = nearest.Invoke(null,args) is true;
         result = (IntVec3)args[2];
-        if (found || !Host) return found;
+        if (found || pawn == null || !UnityData.IsInMainThread || !Multiplayer.InSession || !Multiplayer.IsHost)
+            return found;
         try
         {
-            if (!VehicleTravel.Driving(pawn) || !pawn.Spawned || pawn.Faction?.def?.isPlayer != true ||
-                !cell.InBounds(pawn.Map) || !VehicleRoutes.Prepare(pawn,pawn.Map,false,out _)) return false;
+            void Report(string reason)
+            {
+                if (reports.GetOrCreateValue(pawn).Claim(Environment.TickCount64))
+                    Log.Message($"[MPCompat_WalkTheWorld] {pawn.def.defName} route retry skipped at {pawn.Position} " +
+                        $"toward {cell}: {reason}.");
+            }
+            if (Scribe.mode != LoadSaveMode.Inactive) { Report("saving or loading"); return false; }
+            if (!pawn.Spawned || pawn.Faction?.def?.isPlayer != true) return false;
+            if (!VehicleTravel.Driving(pawn)) { Report("vehicle not driving"); return false; }
+            if (!cell.InBounds(pawn.Map) || !VehicleRoutes.Prepare(pawn,pawn.Map,false,out _,Report)) return false;
             // Repeat the exact query once. VF still validates the resulting cell and
             // ColonyTogether still decides whether to accept the original order.
             bool recovered = nearest.Invoke(null,args) is true;
             Log.Message($"[MPCompat_WalkTheWorld] Refreshed vehicle routes on map {pawn.Map.uniqueID} for " +
-                $"{pawn.def.defName}. VF found a reachable destination on retry: {recovered}.");
+                $"{pawn.def.defName} at {pawn.Position} toward {cell}. VF found a reachable destination on retry: {recovered}.");
             if (!recovered) return false;
             result = (IntVec3)args[2];
             return true;

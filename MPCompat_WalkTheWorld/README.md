@@ -2,6 +2,12 @@
 
 Experimental for RimWorld 1.7, ColonyTogether 0.64 (host API v12, client library v11) and the installed Walk the World 1.6 fallback (Workshop 3546716725). The original mod declares 1.6. Test on a new disposable world before considering campaign use.
 
+## Vehicle routes in 0.6.3
+
+The host now refreshes cached vehicle movement costs before rebuilding regions for an ordinary edge return or a direct crossing. Previously a live inland region could hide stale costs between the edge and home. The refresh shares the existing 30-second cooldown for that region updater. Newly initialized grids retain the empty-grid fallback. A separate failed-order retry remains available immediately after arrival. Host logs include the source and requested destination or a rate-limited reason a retry was skipped. Vehicle Framework still checks the entire vehicle footprint and reachability, and Multiplayer validates the order.
+
+On a test save, return by caravan and then by direct crossing to a map with existing vehicle regions. Try a short drive and a long drive to an open garage, then an unreachable enclosed destination. Check the host log and confirm a real obstruction still blocks the order. The exact cause of the reported long-distance refusal needs live verification.
+
 ## Vehicle departure messages in 0.6.2
 
 An overloaded VIF cabin now reports excess cargo separately from driver, passenger and fuel problems. The weight check includes loose items on the cabin floor. Move items outside to reduce the load. With Vehicle Interior Framework compatibility 0.5.0, use the parked vehicle's **Contents** tab to unload. A separate refusal identifies impassable world terrain. These messages do not relax any host checks.

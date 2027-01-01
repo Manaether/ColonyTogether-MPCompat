@@ -55,31 +55,38 @@ internal static class VehicleRoutes
     }
 
     // The failed-order path asks only for a refresh. It must not retry the menu on cooldown.
-    internal static bool Prepare(Pawn vehicle, Map map, bool arrival, out Func<IntVec3,bool> connected)
+    internal static bool Prepare(Pawn vehicle, Map map, bool arrival, out Func<IntVec3,bool> connected,
+        Action<string> skipped = null)
     {
         connected = null;
-        if (map == null || map.Disposed || !UnityData.IsInMainThread) return false;
+        bool Skip(string reason) { skipped?.Invoke(reason); return false; }
+        if (map == null || map.Disposed || !UnityData.IsInMainThread) return Skip("map unavailable");
         var mapping = map.components.FirstOrDefault(c => system.IsInstanceOfType(c));
-        if (mapping == null || Read(mapping,"PathGridDebouncer") != null) return false;
+        if (mapping == null) return Skip("no pathing component");
+        if (Read(mapping,"PathGridDebouncer") != null) return Skip("grid capture");
         object Data(object def) => AccessTools.Property(system, "Item").GetValue(mapping, new[] { def });
         var data = Data(vehicle.def);
         var updater = Read(data,"VehicleRegionAndRoomUpdater");
         var window = (arrival ? windows : failedMoves).GetOrCreateValue(updater);
         long now = Environment.TickCount64;
-        if (!arrival && window.Cooling(now)) return false;
+        if (!arrival && window.Cooling(now)) return Skip("refresh cooldown");
         Func<IntVec3,bool> result = null;
         var worker = AccessTools.Field(system,"dedicatedThread").GetValue(mapping);
+        bool entered = false;
         bool success = Exclusive(worker, () =>
         {
-            if (Read(updater,"UpdatingRegion") is true || Read(mapping,"PathGridDebouncer") != null) return false;
+            entered = true;
+            if (Read(updater,"UpdatingRegion") is true) return Skip("region update in progress");
+            if (Read(mapping,"PathGridDebouncer") != null) return Skip("grid capture");
             bool enabled = Read(updater,"Enabled") is true;
-            if (!arrival && !window.Claim(now)) return false;
+            if (!arrival && !window.Claim(now)) return Skip("refresh cooldown");
             VehicleTravel.Initialize(vehicle.def,map);
             // The updater and reachability table are aliases of the current grid owner's
             // data. VF's urgent initializer skips enabled grids, including stale ones.
             var owner = (ThingDef)Read(updater,"CreatedFor");
             if (owner != vehicle.def) VehicleTravel.Initialize(owner,map);
-            if (Read(updater,"Enabled") is not true || Read(updater,"UpdatingRegion") is true) return false;
+            if (Read(updater,"Enabled") is not true) return Skip("regions disabled after initialization");
+            if (Read(updater,"UpdatingRegion") is true) return Skip("region update after initialization");
             var reachability = Read(data,"VehicleReachability");
             void RefreshCosts()
             {
@@ -88,12 +95,16 @@ internal static class VehicleRoutes
                 if (owner != vehicle.def) Invoke(Read(Data(owner),"VehiclePathGrid"),recalculate);
                 Invoke(Read(data,"VehiclePathGrid"),recalculate);
             }
-            if (!arrival) RefreshCosts();
             bool canRebuild = !arrival || window.Claim(now);
+            // After a return a cached grid may still have a live Home room but
+            // stale travel costs between that room and the edge. Rebuilding
+            // regions alone just reproduces that disconnect.
+            bool refreshed = canRebuild && (enabled || !arrival);
             if (canRebuild)
             {
+                if (refreshed) RefreshCosts();
                 Invoke(reachability,"ClearCache");
-                if (enabled || !arrival) Invoke(updater,"RebuildAllVehicleRegions");
+                if (refreshed) Invoke(updater,"RebuildAllVehicleRegions");
             }
             else Invoke(updater,"TryRebuildVehicleRegions");
             if (!arrival) return true;
@@ -112,7 +123,7 @@ internal static class VehicleRoutes
             result = Snapshot();
             // A just-generated or stale grid may have no live inland room. Refresh
             // once within the existing suspension and cooldown, before any exit.
-            if (result == noRoute && canRebuild)
+            if (result == noRoute && canRebuild && !refreshed)
             {
                 RefreshCosts();
                 Invoke(reachability,"ClearCache");
@@ -121,6 +132,7 @@ internal static class VehicleRoutes
             }
             return result != noRoute;
         });
+        if (!entered) return Skip("worker " + Read(worker,"State"));
         connected = success ? result : null;
         return success;
     }

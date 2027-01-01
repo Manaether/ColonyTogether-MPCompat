@@ -36,6 +36,7 @@ public static class Startup
             Ownership.Install(harmony);
             Travel.Install(harmony);
             CaravanBridge.Install(harmony);
+            KeepCargo.Install(harmony);
             Bridge.Require(Multiplayer.RegisterCompatibilityFor(typeof(Startup), "Chaotic.RVInterior"), "VIF compatibility");
             Ready = true;
             Log.Message("[MPCompat_VehicleInteriorFramework] Host retrofit, ownership, caravan and travel hooks ready.");

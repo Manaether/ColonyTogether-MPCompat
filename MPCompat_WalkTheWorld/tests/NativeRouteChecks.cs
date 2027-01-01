@@ -103,6 +103,7 @@ internal static class NativeRouteChecks
             Stub(AccessTools.PropertyGetter(VF("Config.FeatureFlags"),"RaidersEnabled"),nameof(Skip));
             Stub(AccessTools.Method(typeof(VehicleTravel),"Initialize"),nameof(Skip));
             Stub(AccessTools.Method(VF("VehicleRegionAndRoomUpdater"),"RebuildAllVehicleRegions"),nameof(Build));
+            Stub(AccessTools.Method(VF("VehicleRegionAndRoomUpdater"),"TryRebuildVehicleRegions"),nameof(Skip));
             Stub(AccessTools.Method(VF("VehiclePathGrid"),"RecalculateAllPerceivedPathCosts"),nameof(Recalculate));
             Stub(AccessTools.Method(VF("VehicleReachability"),"ClearCache",Type.EmptyTypes),nameof(Clear));
             Stub(AccessTools.Method(VF("PathingHelper"),"TryFindNearestStandableCell"),nameof(Query));
@@ -117,6 +118,9 @@ internal static class NativeRouteChecks
                 routes(inland) && !routes(pocket) && builds==1 && clears==1,
                 "real VF path and region types resolve a live inland room and invalidate the cache once");
 
+            check(recalculations==1, "refresh reused path costs even when a live inland room still exists");
+            check(VehicleRoutes.Prepare(pawn,map,true,out var cached) && cached(inland) && recalculations==1 &&
+                builds==1, "repeated arrivals sharing a grid respect its cost refresh cooldown");
             var caravan=(Caravan)Blank("World.VehicleCaravan");
             var roots=new ThingOwner<Pawn>(caravan);
             roots.InnerListForReading.Add(pawn);
@@ -139,7 +143,7 @@ internal static class NativeRouteChecks
             Stubs.Host=false;
             Arrive(CaravanEnterMode.Edge);
             check(placed==pocket && spawns==4 && builds==3,"guest does not rebuild or relocate");
-            builds=clears=0;
+            builds=clears=recalculations=0;
             bool Lookup() => VehicleArrival.Lookup(pawn,inland,out var cell,-1) && cell==inland;
             check(!Lookup() && queries==1 && builds==0,"client refusal cannot rebuild host routes");
             Stubs.Host=true;
@@ -168,16 +172,17 @@ internal static class NativeRouteChecks
             var stale=Fixture(pawn);
             var sys=stale.components.Single();
             Prop(sys,"PathGridDebouncer",Blank("GridDebouncer"));
-            check(!VehicleRoutes.Prepare(pawn,stale,true,out _) && builds==4,
+            string reason=null;
+            check(!VehicleRoutes.Prepare(pawn,stale,true,out _,s=>reason=s) && reason=="grid capture" && builds==4,
                 "grid capture in progress prevents a conflicting refresh");
             builds=recalculations=0;
             var fresh=Fixture(pawn,true);
             check(VehicleRoutes.Prepare(pawn,fresh,true,out var retry) && retry(inland) &&
-                recalculations==1 && builds==2,"an empty route grid gets one cost refresh before departure");
+                recalculations==1 && builds==1,"an empty cached route grid recovers in one pass before departure");
             var closed=Fixture(pawn,true);
             restoredRegion=null;
             builds=recalculations=0;
-            check(!VehicleRoutes.Prepare(pawn,closed,true,out _) && recalculations==1 && builds==2,
+            check(!VehicleRoutes.Prepare(pawn,closed,true,out _) && recalculations==1 && builds==1,
                 "a still empty grid cannot authorize an exit");
             emptyCells=null;
         }

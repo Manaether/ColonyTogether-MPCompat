@@ -110,6 +110,7 @@ if (args.Contains("--startup"))
     AccessChecks.Selector(sandbox, args.Contains("--lfs"), Check);
     if (args.Contains("--stack-gap")) StackGapChecks.Run(sandbox, Check);
     PowerChecks.Run(sandbox, Check);
+    KeepCargoChecks.Run(Check);
 }
 else
 {

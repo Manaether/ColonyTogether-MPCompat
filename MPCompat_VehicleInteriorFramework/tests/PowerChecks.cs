@@ -101,10 +101,35 @@ internal static class PowerChecks
         ((MapComponent)utilities).MapComponentTick();
         check(!lamp.PowerOn, "empty cabin battery shuts the lamp off");
         TransitChecks.Run(sandbox, source, cabin, check);
+        ClockTransfer(clockType, cabin, check);
         new CabinAccess(cabin).MapComponentTick();
         var sample = new CabinConstruction();
         check(!sample.Stalled(1, 240, 1) && !sample.Stalled(1, 480, 2) && sample.Stalled(1, 720, 2) &&
             !sample.Stalled(1, 960, 2) && !sample.Stalled(2, 1200, 2) && !sample.Stalled(2, 240, 2),
             "a stalled frame logs once and resets on progress, a new job or a clock rollback");
+    }
+
+    private static void ClockTransfer(Type clockType, Map cabin, Action<bool, string> check)
+    {
+        AccessTools.Field(typeof(Game), "maps").SetValue(Current.Game, new List<Map> { cabin });
+        var oldClock = RuntimeHelpers.GetUninitializedObject(clockType);
+        var newClock = RuntimeHelpers.GetUninitializedObject(clockType);
+        foreach (var clock in new[] { oldClock, newClock })
+            foreach (var type in new[] { TickerType.Normal, TickerType.Rare, TickerType.Long })
+                AccessTools.Field(clockType, type.ToString()).SetValue(clock, new TickList(type));
+        TickList Normal(object clock) => (TickList)AccessTools.Field(clockType, "Normal").GetValue(clock);
+        List<Thing> Pending(object clock) => (List<Thing>)AccessTools.Field(typeof(TickList),
+            "thingsToRegister").GetValue(Normal(clock));
+        var stale = new Thing { def = new ThingDef(), thingIDNumber = 900 };
+        AccessTools.Field(typeof(Thing), "mapIndexOrState").SetValue(stale, (sbyte)120);
+        var lamp = new Thing { def = new ThingDef { tickerType = TickerType.Normal }, thingIDNumber = 901 };
+        AccessTools.Field(typeof(Thing), "mapIndexOrState").SetValue(lamp, (sbyte)0);
+        cabin.listerThings.AllThings.Add(lamp);
+        Normal(oldClock).RegisterThing(stale);
+        Normal(oldClock).RegisterThing(lamp);
+        Normal(newClock).RegisterThing(lamp);
+        AccessTools.Method(typeof(OwnershipClock), "MoveTickRegistrations").Invoke(null, new[] { cabin, oldClock, newClock });
+        check(Pending(oldClock).SequenceEqual(new[]{stale}) && Pending(newClock).Count(t => t == lamp) == 1,
+            "a stale foreign map index cannot interrupt cabin clock transfer or duplicate a tick");
     }
 }

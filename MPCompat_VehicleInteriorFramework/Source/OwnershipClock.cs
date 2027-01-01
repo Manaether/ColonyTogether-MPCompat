@@ -201,10 +201,13 @@ internal static class OwnershipClock
         if (ReferenceEquals(oldClock, target))
             return;
 
+        // A removed map can leave a stale Thing.Map index in a shared queue.
+        // Only move the objects we are about to register from this cabin.
+        var members = new HashSet<Thing>(interior.listerThings.AllThings, ReferenceEqualityComparer.Instance);
         foreach (FieldInfo field in new[] { normal, rare, longTicks })
         {
-            ((TickList)field.GetValue(oldClock)).RemoveWhere(thing => thing.Map == interior);
-            ((TickList)field.GetValue(target)).RemoveWhere(thing => thing.Map == interior);
+            ((TickList)field.GetValue(oldClock)).RemoveWhere(members.Contains);
+            ((TickList)field.GetValue(target)).RemoveWhere(members.Contains);
         }
 
         TickList normalTicks = (TickList)normal.GetValue(target);
