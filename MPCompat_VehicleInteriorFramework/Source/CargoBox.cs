@@ -11,7 +11,7 @@ using Verse;
 
 namespace MPCompat_VehicleInteriorFramework;
 
-public sealed class CargoBox : Building
+public sealed partial class CargoBox : AdaptiveStorage.ThingClass
 {
     private const string DefName = "AE_VIF_CargoBox";
     private static ThingDef BoxDef => DefDatabase<ThingDef>.GetNamedSilentFail(DefName);
@@ -32,6 +32,7 @@ public sealed class CargoBox : Building
         if (BoxDef?.thingClass != typeof(CargoBox) || sync == null || validInterior == null ||
             markDirty == null || itemsShared?.FieldType != typeof(bool))
             throw new MissingMemberException("Cargo box integration");
+        InstallShelf(harmony);
         caravan = new CaravanBridge.Bindings();
         Bridge.Require(Multiplayer.RegisterLocalMethod(typeof(CargoBox), nameof(OpenTransfers)), "cargo box menu");
         Bridge.Require(Multiplayer.RegisterWindowRule(typeof(CargoMenu), "local"), "cargo box menu window");
@@ -110,7 +111,7 @@ public sealed class CargoBox : Building
 
     private sealed class CargoMenu : FloatMenu
     {
-        internal CargoMenu(List<FloatMenuOption> options) : base(options) {}
+        internal CargoMenu(List<FloatMenuOption> options) : base(options) { }
     }
 
     private void OpenTransfers()
@@ -127,7 +128,7 @@ public sealed class CargoBox : Building
                 $"Chargement : {used:0.##} / {capacity:0.##} kg"), null)
         };
         bool fits = CanDeposit(used, capacity);
-        var staged = NearbyCells().SelectMany(cell => cell.GetThingList(Map)).Where(Staged).ToArray();
+        var staged = NearbyCells().SelectMany(cell => cell.GetThingList(Map)).Where(t => Staged(t) && GetParentStoreSettings().AllowedToAccept(t)).ToArray();
         foreach (var thing in staged)
             options.Add(TransferOption(thing, true, fits));
         if (staged.Length == 0)
@@ -138,7 +139,7 @@ public sealed class CargoBox : Building
                 "Réduisez le chargement avant de déposer une pile."), null));
 
         bool space = NearbyCells().Any(ClearDropCell);
-        var available = inventory.Where(Eligible).ToArray();
+        var available = Position.GetThingList(Map).Where(Staged).Concat(inventory.Where(Eligible)).ToArray();
         foreach (var thing in available)
             options.Add(TransferOption(thing, false, space));
         if (available.Length == 0)
@@ -182,7 +183,7 @@ public sealed class CargoBox : Building
         thing.def.IsBlueprint || thing.def.IsFrame);
 
     private bool Staged(Thing thing) =>
-        Eligible(thing) && thing.Spawned && thing.Map == Map && thing.holdingOwner == null &&
+        Eligible(thing) && thing.Spawned && thing.Map == Map && thing.holdingOwner == Map.spawnedThings && thing.stackCount <= thing.def.stackLimit &&
         (thing.Faction == null || thing.Faction == Faction) && !thing.IsForbidden(Faction) &&
         !Map.reservationManager.IsReserved(thing) && !Map.physicalInteractionReservationManager.IsReserved(thing);
 
@@ -205,7 +206,7 @@ public sealed class CargoBox : Building
 
     internal static bool AllowedOwner(int owner, int colony, bool shared) => owner <= 0 || owner == colony || shared;
 
-    private static bool CanMove(int sender, int colony, Thing stack) =>
+    internal static bool CanMove(int sender, int colony, Thing stack) =>
         AllowedOwner(Multiplayer.ThingColony(stack), colony, itemsShared.GetValue(null) is true) &&
         caravan.Controls(sender, stack);
 
@@ -233,11 +234,21 @@ public sealed class CargoBox : Building
         {
             var stack = box.NearbyCells().SelectMany(cell => cell.GetThingList(map))
                 .SingleOrDefault(thing => thing.thingIDNumber == itemId && box.Staged(thing));
-            return stack != null && CurrentStackCount(count, stack.stackCount) && CanMove(sender, colony, stack) &&
-                CanDeposit(Payload.Used(vehicle), Payload.Capacity(vehicle)) &&
-                Deposit(stack, inventory, vehicle, box);
+            if (stack == null || !CurrentStackCount(count, stack.stackCount) || !CanMove(sender, colony, stack) ||
+                !box.GetParentStoreSettings().AllowedToAccept(stack) ||
+                !CanDeposit(Payload.Used(vehicle), Payload.Capacity(vehicle))) return false;
+            box.Enable(stack.def);
+            return box.SettingsAllow(stack) && MoveStack(stack, box.Position, vehicle, box);
         }
 
+        var stored = box.Position.GetThingList(map).SingleOrDefault(t => t.thingIDNumber == itemId && box.Staged(t));
+        if (stored != null)
+        {
+            if (!CurrentStackCount(count, stored.stackCount) || !CanMove(sender, colony, stored)) return false;
+            foreach (var cell in box.NearbyCells().Where(box.ClearDropCell))
+                return MoveStack(stored, cell, vehicle, box);
+            return false;
+        }
         var held = inventory.SingleOrDefault(thing => thing.thingIDNumber == itemId && Eligible(thing) &&
             !thing.Spawned && thing.holdingOwner == inventory &&
             (thing.Faction == null || thing.Faction == vehicle.Faction));
@@ -251,25 +262,34 @@ public sealed class CargoBox : Building
         return false;
     }
 
-    private static bool Deposit(Thing stack, ThingOwner inventory, Pawn vehicle, CargoBox box)
+    private static bool MoveStack(Thing stack, IntVec3 cell, Pawn vehicle, CargoBox box)
     {
-        try { return Store(stack, inventory); }
+        if (stack.Map != box.Map || stack.holdingOwner != box.Map.spawnedThings) return false;
+        try { Relocate(stack, cell); return true; }
         finally { MarkDirty(vehicle, box, stack); }
     }
 
-    internal static bool Store(Thing stack, ThingOwner inventory)
+    // Moving a spawned storage building by Position alone leaves both the slot
+    // group and the ASF cell cache at the old location. Re-register the same
+    // objects, with no stack merge, conversion, or destruction of other items.
+    internal static void Relocate(Thing thing, IntVec3 destination)
     {
-        if (stack.holdingOwner != null || !inventory.CanAcceptAnyOf(stack, false)) return false;
-        Map map = stack.Map;
+        var map = thing.Map;
+        var origin = thing.Position;
+        thing.DeSpawn();
         try
         {
-            stack.DeSpawn();
-            return inventory.TryAdd(stack, false);
+            thing.Position = destination;
+            thing.SpawnSetup(map, false);
         }
-        finally
+        catch
         {
-            if (!stack.Spawned && stack.holdingOwner == null && !stack.Destroyed)
-                stack.SpawnSetup(map, false);
+            if (!thing.Spawned && !thing.Destroyed && thing.holdingOwner == null)
+            {
+                thing.Position = origin;
+                thing.SpawnSetup(map, false);
+            }
+            throw;
         }
     }
 

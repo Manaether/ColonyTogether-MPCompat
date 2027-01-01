@@ -5,7 +5,14 @@
     <OutputPath>..\Assemblies\</OutputPath><AssemblyName>MPCompat_VehicleInteriorFramework</AssemblyName><RootNamespace>MPCompat_VehicleInteriorFramework</RootNamespace>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies><GenerateDependencyFile>false</GenerateDependencyFile><AllowedReferenceRelatedFileExtensions>none</AllowedReferenceRelatedFileExtensions><Nullable>disable</Nullable>
   </PropertyGroup>
+  <PropertyGroup>
+    <WorkshopDir Condition="'$(RW_WS)' != ''">$(RW_WS)</WorkshopDir>
+    <WorkshopDir Condition="'$(WorkshopDir)' == ''">$(RimWorldDir)/../../workshop/content/294100</WorkshopDir>
+    <AdaptiveStorageDir Condition="'$(AdaptiveStorageDir)' == ''">$(WorkshopDir)/3854181992/1.7/Assemblies</AdaptiveStorageDir>
+  </PropertyGroup>
   <ItemGroup>
+    <Reference Include="AdaptiveStorageFramework" HintPath="$(AdaptiveStorageDir)/AdaptiveStorageFramework.dll" Private="false"/>
+    <Reference Include="1ITransformable" HintPath="$(AdaptiveStorageDir)/1ITransformable.dll" Private="false"/>
     <Reference Include="Assembly-CSharp"><HintPath>$(RimWorldDir)\Assembly-CSharp.dll</HintPath><Private>False</Private></Reference>
     <Reference Include="UnityStubs"><HintPath>$(RimWorldDir)\UnityStubs.dll</HintPath><Private>False</Private></Reference>
     <Reference Include="0Harmony"><HintPath>$(HarmonyDll)</HintPath><Private>False</Private></Reference>

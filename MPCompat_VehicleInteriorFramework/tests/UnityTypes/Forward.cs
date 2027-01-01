@@ -23,3 +23,5 @@ using UnityEngine;
 [assembly: TypeForwardedTo(typeof(FilterMode))]
 [assembly: TypeForwardedTo(typeof(TextureWrapMode))]
 [assembly: TypeForwardedTo(typeof(Time))]
+[assembly: TypeForwardedTo(typeof(JetBrains.Annotations.UsedImplicitlyAttribute))]
+[assembly: TypeForwardedTo(typeof(JetBrains.Annotations.PublicAPIAttribute))]

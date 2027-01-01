@@ -11,7 +11,7 @@ var ws = Environment.GetEnvironmentVariable("RW_WS") ?? throw new Exception("Set
 var repo = Environment.GetEnvironmentVariable("RW_COMPAT") ?? Path.GetFullPath("../../../../..", AppContext.BaseDirectory);
 var vehicles = Path.Combine(ws, "3014915404/1.7/Assemblies");
 var vif = Path.Combine(ws, "3184281714/1.6 Vehicle Framework Integration/Assemblies");
-var dirs = new[] { game, vehicles, vif, Path.Combine(ws, "3825809806/Assemblies") };
+var dirs = new[] { game, vehicles, vif, Path.Combine(ws, "3854181992/1.7/Assemblies"), Path.Combine(ws, "3825809806/Assemblies") };
 AssemblyLoadContext.Default.Resolving += (ctx, n) =>
 {
     foreach (var dir in dirs)
@@ -60,9 +60,9 @@ if (args.Contains("--startup"))
     Check(Retrofit.Create(1, 2, 3, 7, 5) == 0, "offline retrofit refused");
     Check(Retrofit.Equip(1, 2, 3, 4) == 0 && !CargoBox.Transfer(1, 2, 3, 4, true), "offline retrofit and box access refused");
     Check(!CargoPlacement.PositionCargoBox(1, 2, 3, 0, -1, -1, 2, 2) &&
-        !CargoPlacement.PositionCargoBox(1, 2, 3, 4, 2, 2, 3, 3), "offline seat placement and movement refused");
+        !CargoPlacement.PositionCargoBox(1, 2, 3, 4, 2, 2, 3, 3), "offline cargo placement and movement refused");
     Check(Harmony.GetPatchInfo(CargoPlacement.Gizmos)?.Owners.Contains(Startup.Id) == true,
-        "driver seat supports placing and moving cargo access");
+        "cab access supports placing and moving the cargo box");
     foreach (var method in new[] {
         AccessTools.DeclaredMethod(Bridge.Vif("RVwithPD.RemoteBox.EnterRemoteSeat_FloatMenuProvider"), "GetSingleOptionFor"),
         AccessTools.DeclaredMethod(Bridge.Vif("RVwithPD.RemoteBox.JobDriver_BoardViaCab"), "MakeNewToils"),
@@ -71,6 +71,7 @@ if (args.Contains("--startup"))
             "native Enter cab path retained for " + method?.Name);
     foreach (var target in CargoRoutes.Targets())
         Check(Harmony.GetPatchInfo(target)?.Owners.Contains(Startup.Id) == true, target.Name + " payload check installed");
+    CargoBoxChecks.Integration(sandbox, Check);
     Check(CaravanBridge.Apply(null, null, null, null) < 0, "offline caravan request refused");
 }
 else

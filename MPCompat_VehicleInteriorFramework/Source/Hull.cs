@@ -37,7 +37,7 @@ internal sealed class Layout
     internal IntVec3 Door, Cab, Box;
     internal readonly List<IntVec3> Walls = new();
     internal IntVec3 DoorWall => Door.x == 1 ? Door + IntVec3.West : Door + IntVec3.South;
-    // VIF takes the outer wall for mounted controls and the floor cell for a freestanding seat.
+    // C marks the interaction tile. VIF draws the door on the adjacent wall. Custom plans may use a floor fixture.
     internal IntVec3 CabTarget => Cab.x == Width ? Cab + IntVec3.East : Cab;
 
     internal static bool TryParse(IReadOnlyList<string> rows, out Layout plan)

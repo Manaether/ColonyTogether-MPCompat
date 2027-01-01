@@ -35,18 +35,6 @@ internal static class HullChecks
         return open.Count == 0 && cabAccessible && transferSpace;
     }
 
-    // Shipped interiors are open rooms or two rectangles with a single connecting aisle.
-    // Custom VIF plans can continue to use other shapes.
-    private static bool RectangularRooms(Layout layout)
-    {
-        if (layout.Walls.Count == 0) return true;
-        int divider = layout.Walls[0].x;
-        return divider >= 3 && divider <= layout.Width - 2 &&
-            layout.Walls.Count == layout.Height - 1 &&
-            layout.Walls.All(cell => cell.x == divider && cell.z != layout.Cab.z) &&
-            layout.Box.x < divider && layout.Door.x < divider;
-    }
-
     internal static void Run(Action<bool,string> check, XmlDocument defs, XmlDocument rv)
     {
         check(Layout.TryParse(new[] { "B..#", "D..C", "...#" }, out var example), "parse tapered hull");
@@ -54,9 +42,9 @@ internal static class HullChecks
             && example.Box == new IntVec3(1,0,3), "convert top-down rows to native wall and floor coordinates");
         check(Layout.TryParse(new[] { ".B.C", ".D.." }, out var side) && side.DoorWall == new IntVec3(2,0,0), "side entry");
         check(!Layout.TryParse(new[] { "B....", "D..C.", "....." }, out _),
-            "reject a freestanding seat off center");
+            "reject an off-center freestanding cab access in a custom plan");
         check(!Layout.TryParse(new[] { "B...", "DC..", "...." }, out _),
-            "reject a freestanding seat left of the native map center");
+            "reject a freestanding cab access left of the native map center");
         check(Layout.TryParse(new[] { "B....", "D.C..", "....." }, out var odd) &&
             odd.CabTarget == new IntVec3(3, 0, 2), "odd dimensions keep the unique center");
         check(Layout.TryParse(new[] { "B...", "..C.", "D...", "...." }, out var even) &&
@@ -78,7 +66,7 @@ internal static class HullChecks
             if (!names.Add(model) || entry["defName"].InnerText != "AEVIF_" + model ||
                 !Layout.TryParse(rows, out var layout)) throw new Exception("Invalid plan " + model);
             check(HasClearAisles(layout), model + " floor reachable without crossing the cab or cargo box");
-            check(RectangularRooms(layout), model + " uses whole rectangular rooms with no missing corners");
+            check(layout.Walls.Count == 0, model + " has one uninterrupted rectangular floor");
             var expectedSize = model switch
             {
                 "VVE_BangBus" or "VVE_Roadrunner" or "VVE_Tango" or "VVE_Nomad" => (7, 5),
@@ -100,9 +88,6 @@ internal static class HullChecks
                 _ => throw new Exception("Unreviewed vehicle size " + model)
             };
             check((layout.Width, layout.Height) == expectedSize, model + " default cabin dimensions");
-            if (model == "VVE_Roadrunner")
-                check(layout.Walls.Count == 4 && layout.Walls.All(cell => cell.x == 5),
-                    "Roadrunner has a rectangular 4 × 5 bed and 2 × 5 cab with one connecting tile");
             var file = model == "RVwithPD" ? rv : defs;
             var comp = file.SelectSingleNode($"Defs/Vehicles.VehicleDef[defName='{model}']/comps/li[@Class='RVwithPD.CompProperties_RVwitPD']");
             check(comp != null && comp["mapWidth"].InnerText == layout.Width.ToString() &&
@@ -112,13 +97,9 @@ internal static class HullChecks
             AccessTools.Field(typeof(MapInfo), "sizeInt").SetValue(info, new IntVec3(layout.Width + 2,1,layout.Height + 2));
             AccessTools.Field(typeof(Map), "info").SetValue(map, info);
             IntVec3 Inside(IntVec3 wall) => (IntVec3)mounting.Invoke(null,new object[]{wall,map});
-            if (model == "VVE_Goliath")
-                check(layout.Cab == map.Center && layout.Cab.x * 2 == layout.Width + 1
-                    && layout.Cab.z * 2 == layout.Height + 1
-                    && layout.CabTarget == layout.Cab, "Goliath uses its center floor tile directly for the driver");
-            else
-                check(layout.Cab.x == layout.Width && layout.CabTarget == layout.Cab + IntVec3.East,
-                    model + " keeps its right-wall cab mount");
+            check(layout.Cab == new IntVec3(layout.Width, 0, (layout.Height + 1) / 2)
+                && layout.CabTarget == layout.Cab + IntVec3.East,
+                model + " cab door sits on the front wall with its interaction tile inside");
             check(Inside(layout.DoorWall) == layout.Door && Inside(layout.CabTarget) == layout.Cab,
                 model + " native portal and cab mount on accessible cells");
             var original = (CompProperties)Activator.CreateInstance(Bridge.Vif("RVwithPD.CompProperties_RVwitPD"));

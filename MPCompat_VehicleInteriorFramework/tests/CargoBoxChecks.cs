@@ -3,6 +3,8 @@ using System.Reflection;
 using System.Xml.Linq;
 using MPCompat_VehicleInteriorFramework;
 using Verse;
+using RimWorld;
+using HarmonyLib;
 
 internal static class CargoBoxChecks
 {
@@ -22,16 +24,99 @@ internal static class CargoBoxChecks
     private sealed class FloorStack : Thing
     {
         internal int Removed, Restored;
+        internal bool Fail;
         public override void DeSpawn(DestroyMode mode = DestroyMode.Vanish) => Removed++;
-        public override void SpawnSetup(Map map, bool respawningAfterLoad) => Restored++;
+        public override void SpawnSetup(Map map, bool respawningAfterLoad)
+        {
+            if (Fail) { Fail = false; throw new InvalidOperationException("test registration failure"); }
+            Restored++;
+        }
     }
 
-    private sealed class Inventory : ThingOwner<Thing>
+    private static bool linked;
+    private static bool BoxState(ref bool __result) { __result = linked; return false; }
+    private static Map cabin;
+    private static bool OpenInterior(ref Map __1, ref bool __result) { __1 = cabin; __result = true; return false; }
+    private static bool OnFloor(Thing __instance, ref bool __result)
     {
-        internal bool Reject;
-        public override bool TryAdd(Thing item, bool canMergeWithExistingStacks = true) =>
-            !Reject && base.TryAdd(item, canMergeWithExistingStacks);
-        protected override void NotifyAdded(Thing item) {}
+        __result = cabin.listerThings.AllThings.Contains(__instance);
+        return false;
+    }
+
+    // Exercise VIF's real turret supply query before and after the shelf
+    // receives a stack. Only the map link and spawned state are simulated.
+    private static void TurretSupply(Pawn vehicle, Harmony sandbox, Action<bool, string> check)
+    {
+        cabin = (Map)RuntimeHelpers.GetUninitializedObject(typeof(Map));
+        cabin.listerThings = new ListerThings(default);
+        cabin.mapPawns = new MapPawns(cabin);
+        vehicle.inventory = new Pawn_InventoryTracker(vehicle);
+        var ammo = (FloorStack)RuntimeHelpers.GetUninitializedObject(typeof(FloorStack));
+        ammo.def = new ThingDef { category = ThingCategory.Item };
+        ammo.stackCount = 12;
+        var spawned = AccessTools.PropertyGetter(typeof(Thing), nameof(Thing.Spawned));
+        var native = Bridge.Vif("VehicleInteriorFramework.InteriorTurretAmmo");
+        var count = AccessTools.Method(native, "Count");
+        int Count() => (int)count.Invoke(null, new object[] { vehicle.inventory, ammo.def });
+        sandbox.Patch(spawned, prefix: new HarmonyMethod(typeof(CargoBoxChecks), nameof(OnFloor)));
+        try
+        {
+            vehicle.inventory.innerContainer.InnerListForReading.Add(ammo);
+            check(Count() == 12, "native turret supply counts vehicle inventory");
+            vehicle.inventory.innerContainer.InnerListForReading.Remove(ammo);
+            cabin.listerThings.AllThings.Add(ammo);
+            check(Count() == 12, "native turret supply also counts the same stack on the interior floor");
+            var items = AccessTools.Method(Bridge.Vif("VehicleInteriorFramework.InteriorCargo"), "Items");
+            check(PatchProcessor.GetOriginalInstructions(AccessTools.Method(native, "Reload")).Any(i => i.Calls(items)),
+                "VIF reload uses the combined interior and inventory item list");
+        }
+        finally
+        {
+            sandbox.Unpatch(spawned, HarmonyPatchType.Prefix, sandbox.Id);
+            cabin = null;
+        }
+    }
+
+    internal static void Integration(Harmony sandbox, Action<bool, string> check)
+    {
+        foreach (var target in new[] {
+            AccessTools.Method(Bridge.Vf("Vehicles.VehicleReservationManager"),"RegisterLister"),
+            AccessTools.Method(Bridge.Vif("VehicleInteriorFramework.LordJob_PrepareInteriorCaravan"),"Track"),
+            AccessTools.Method(typeof(Thing), nameof(Thing.GetInspectTabs)),
+            AccessTools.Method(Bridge.Ct("AllyStorageSettings"), "TabStore"),
+            AccessTools.Method(typeof(AdaptiveStorage.ThingClass),"HasCapacityForThing"),
+            AccessTools.Method(typeof(StoreUtility),nameof(StoreUtility.IsGoodStoreCell)),
+            AccessTools.Method(typeof(Verse.AI.HaulAIUtility),"HaulToCellStorageJob"),
+            AccessTools.PropertyGetter(typeof(AdaptiveStorage.ContentsITab),"DisplaySlider")
+        }.Concat(AccessTools.GetDeclaredMethods(typeof(Pawn_CarryTracker))
+            .Where(m => m.Name == nameof(Pawn_CarryTracker.TryDropCarriedThing))))
+            check(Harmony.GetPatchInfo(target)?.Owners.Contains(Startup.Id) == true, "shelf hook installed: " + target.Name);
+
+        // Call the actual VIF gizmo filter. Stub only the presence of the
+        // vehicle's open interior and the linked shelf, without starting a game.
+        var filter = AccessTools.Method(Bridge.Vif("VehicleInteriorFramework.InteriorCargoLoadingCommands"), "Postfix");
+        var open = AccessTools.Method(Bridge.Vif("VehicleInteriorFramework.InteriorCargo"), "TryGetMap");
+        var boxed = AccessTools.Method(typeof(CargoRoutes), "Boxed");
+        sandbox.Patch(open, prefix: new HarmonyMethod(typeof(CargoBoxChecks), nameof(OpenInterior)));
+        sandbox.Patch(boxed, prefix: new HarmonyMethod(typeof(CargoBoxChecks), nameof(BoxState)));
+        try
+        {
+            var pawn = RuntimeHelpers.GetUninitializedObject(Bridge.Vf("Vehicles.VehiclePawn"));
+            var original = new List<Gizmo>();
+            var args = new object[] { pawn, original };
+            linked = true;
+            filter.Invoke(null, args);
+            check(ReferenceEquals(args[1], original), "linked interior keeps VF Load Cargo and Cancel gizmos");
+            linked = false;
+            filter.Invoke(null, args);
+            check(!ReferenceEquals(args[1], original), "unlinked vehicle keeps native VIF filtering");
+            TurretSupply((Pawn)pawn, sandbox, check);
+        }
+        finally
+        {
+            sandbox.Unpatch(open, HarmonyPatchType.Prefix, sandbox.Id);
+            sandbox.Unpatch(boxed, HarmonyPatchType.Prefix, sandbox.Id);
+        }
     }
 
     internal static void Run(Action<bool, string> check)
@@ -54,15 +139,34 @@ internal static class CargoBoxChecks
         stack.def.stackLimit = 75;
         stack.stackCount = 25;
         HarmonyLib.AccessTools.Field(typeof(Thing), "mapIndexOrState").SetValue(stack, (sbyte)-1);
-        var owner = new Inventory { Reject = true };
-        check(!CargoBox.Store(stack, owner) && stack.Removed == 1 && stack.Restored == 1 &&
-            stack.stackCount == 25 && owner.Count == 0, "Failed cargo insertion restores the original floor stack");
-        owner.Reject = false;
-        check(CargoBox.Store(stack, owner) && stack.Restored == 1 && owner.Count == 1 &&
-            owner[0] == stack && stack.holdingOwner == owner && stack.stackCount == 25,
-            "Successful cargo insertion preserves stack identity and count");
-        check(!CargoBox.Store(stack, owner) && stack.Removed == 2 && owner.Count == 1,
-            "Replaying an insertion cannot remove or duplicate a held stack");
+        stack.Position = cell;
+        stack.Fail = true;
+        try { CargoBox.Relocate(stack, cell + IntVec3.North); }
+        catch (InvalidOperationException e) when (e.Message == "test registration failure") { }
+        check(stack.Position == cell && stack.Restored == 1 && stack.Removed == 1 && stack.stackCount == 25,
+            "A failed shelf registration restores the original position and stack");
+        CargoBox.Relocate(stack, cell + IntVec3.North);
+        check(stack.Position == cell + IntVec3.North && stack.Restored == 2 && stack.Removed == 2 &&
+            stack.stackCount == 25 && stack.holdingOwner == null,
+            "Shelf movement re-registers the same physical items without merging");
+        check(new[] { 0, 1, 3, 2000, 1000000 }.All(n => CargoBox.GridSlots(n) - n == 1 &&
+            checked((CargoBox.GridSlots(n) - n) * 75000) == 75000),
+            "Room for another stack at any occupancy without grid multiplication overflow");
+        check(CargoBox.ShelfCount(100, 97, 0.5f, 75, false) == 6 &&
+            CargoBox.ShelfCount(100, 100, 0.5f, 75, false) == 0 &&
+            CargoBox.ShelfCount(150, 100, 0.5f, 75, false) == 75,
+            "Exterior hauling respects remaining weight and upgrades, including partial amounts");
+        check(CargoBox.ShelfCount(100, 100, 1, 25, true) == 25 &&
+            CargoBox.ShelfCount(100, 99, 2, 1, false) == 0 &&
+            CargoBox.ShelfCount(100, 100, 0, 10000, false) == 10000,
+            "Cabin sorting preserves weight, simultaneous incoming loads recheck it and weightless items fit");
+        var steel = (ThingDef)RuntimeHelpers.GetUninitializedObject(typeof(ThingDef));
+        steel.category = ThingCategory.Item;
+        var wood = (ThingDef)RuntimeHelpers.GetUninitializedObject(typeof(ThingDef));
+        wood.category = ThingCategory.Item;
+        var defs = CargoBox.SelectedTypes(new[] { (steel, 30), (wood, 0), (steel, 2), ((ThingDef)null, 1) }).ToArray();
+        check(defs.Length == 1 && defs[0] == steel &&
+            !CargoBox.SelectedTypes(new[] { (steel, 0) }).Any(), "Load Cargo enables selected types once and leaves unselected and cancelled rows alone");
         var fixture = Definition();
         const BindingFlags fields = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         var type = typeof(ThingDef);
@@ -70,14 +174,26 @@ internal static class CargoBoxChecks
             fixture.Element("building").Elements().All(node =>
                 type.GetField("building", fields).FieldType.GetField(node.Name.LocalName, fields) != null),
             "Cargo box XML uses fields present in the installed RimWorld assembly");
+        check(fixture.Element("tickerType")?.Value == "Rare" &&
+            Enum.TryParse<StoragePriority>(fixture.Element("building")?.Element("defaultStorageSettings")?.Element("priority")?.Value, out var priority) &&
+            priority == StoragePriority.Normal && typeof(ITab_Storage).IsAssignableFrom(typeof(CargoStorageTab)),
+            "Existing cargo can move on a host tick and outside controls use the normal storage tab");
         check(fixture.Attribute("ParentName")?.Value == "BuildingBase" &&
             fixture.Element("size")?.Value == "(1,1)" &&
             fixture.Element("passability")?.Value == "Standable" &&
-            fixture.Element("building")?.Element("isEdifice")?.Value == "false" &&
+            fixture.Element("building")?.Element("isEdifice")?.Value == "true" &&
             fixture.Element("thingClass")?.Value == typeof(CargoBox).FullName &&
             fixture.Element("graphicData")?.Element("texPath")?.Value == "Things/Container/Container" &&
             fixture.Element("comps") == null && fixture.Element("minifiedDef") == null,
-            "Cargo box is a one-cell standable access fixture using VIF art without a separate container");
+            "Cargo box registers a one-cell standable shelf on the edifice grid");
+        check(typeof(Building_Storage).IsAssignableFrom(typeof(CargoBox)) &&
+            typeof(CargoBox).BaseType.FullName == "AdaptiveStorage.ThingClass" &&
+            fixture.Element("surfaceType")?.Value == "Item" &&
+            fixture.Element("inspectorTabs")?.Elements().Any(e => e.Value == "ITab_Storage") == true,
+            "real Adaptive Storage shelf with standard storage controls");
+        check(fixture.Element("building")?.Element("maxItemsInCell")?.Value == int.MaxValue.ToString() &&
+            fixture.Element("building")?.Element("storageGroupTag") == null,
+            "ASF indexes an unlimited single cell without summing across groups");
         string textures = Path.Combine(Environment.GetEnvironmentVariable("RW_WS"),
             "3184281714", "1.6 Vehicle Framework Integration", "Textures");
         string graphic = fixture.Element("graphicData").Element("texPath").Value;

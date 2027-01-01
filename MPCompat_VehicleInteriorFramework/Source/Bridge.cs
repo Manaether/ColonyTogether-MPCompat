@@ -9,7 +9,7 @@ using RimworldMultiplayer.Api;
 using Verse;
 
 [assembly: InternalsVisibleTo("Probe")]
-[assembly: AssemblyVersion("0.2.1.0")]
+[assembly: AssemblyVersion("0.3.1.0")]
 
 namespace MPCompat_VehicleInteriorFramework;
 

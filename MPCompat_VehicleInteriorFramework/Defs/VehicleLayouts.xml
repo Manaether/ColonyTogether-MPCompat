@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Defs>
-  <!-- Top to bottom. D exit, C cab, B cargo box, # partition, . floor. Excludes VIF's border. -->
+  <!-- Top to bottom. D exterior exit, C cab access on the right wall, B cargo box, . floor. Excludes VIF's border. -->
   <MPCompat_VehicleInteriorFramework.VehicleLayoutDef>
     <defName>AEVIF_VVE_BangBus</defName>
     <vehicle>VVE_BangBus</vehicle>
@@ -36,10 +36,10 @@
     <defName>AEVIF_VVE_Mule</defName>
     <vehicle>VVE_Mule</vehicle>
     <rows>
-      <li>...#..</li>
-      <li>B..#..</li>
+      <li>......</li>
+      <li>B.....</li>
       <li>D....C</li>
-      <li>...#..</li>
+      <li>......</li>
     </rows>
   </MPCompat_VehicleInteriorFramework.VehicleLayoutDef>
   <MPCompat_VehicleInteriorFramework.VehicleLayoutDef>
@@ -66,10 +66,10 @@
     <defName>AEVIF_VVE_Scytheman</defName>
     <vehicle>VVE_Scytheman</vehicle>
     <rows>
-      <li>....#..</li>
-      <li>B...#..</li>
+      <li>.......</li>
+      <li>B......</li>
       <li>D.....C</li>
-      <li>....#..</li>
+      <li>.......</li>
     </rows>
   </MPCompat_VehicleInteriorFramework.VehicleLayoutDef>
   <MPCompat_VehicleInteriorFramework.VehicleLayoutDef>
@@ -118,11 +118,11 @@
     <defName>AEVIF_VVE_Roadrunner</defName>
     <vehicle>VVE_Roadrunner</vehicle>
     <rows>
-      <li>B...#..</li>
-      <li>....#..</li>
+      <li>B......</li>
+      <li>.......</li>
       <li>D.....C</li>
-      <li>....#..</li>
-      <li>....#..</li>
+      <li>.......</li>
+      <li>.......</li>
     </rows>
   </MPCompat_VehicleInteriorFramework.VehicleLayoutDef>
   <MPCompat_VehicleInteriorFramework.VehicleLayoutDef>
@@ -161,13 +161,13 @@
     <defName>AEVIF_VVE_Trawler</defName>
     <vehicle>VVE_Trawler</vehicle>
     <rows>
-      <li>....#..</li>
-      <li>....#..</li>
-      <li>B...#..</li>
+      <li>.......</li>
+      <li>.......</li>
+      <li>B......</li>
       <li>D.....C</li>
-      <li>....#..</li>
-      <li>....#..</li>
-      <li>....#..</li>
+      <li>.......</li>
+      <li>.......</li>
+      <li>.......</li>
     </rows>
   </MPCompat_VehicleInteriorFramework.VehicleLayoutDef>
   <MPCompat_VehicleInteriorFramework.VehicleLayoutDef>
@@ -184,12 +184,12 @@
     <defName>AEVIF_VVE_Wisent</defName>
     <vehicle>VVE_Wisent</vehicle>
     <rows>
-      <li>.....#..</li>
-      <li>.....#..</li>
-      <li>B....#..</li>
+      <li>........</li>
+      <li>........</li>
+      <li>B.......</li>
       <li>D......C</li>
-      <li>.....#..</li>
-      <li>.....#..</li>
+      <li>........</li>
+      <li>........</li>
     </rows>
   </MPCompat_VehicleInteriorFramework.VehicleLayoutDef>
   <MPCompat_VehicleInteriorFramework.VehicleLayoutDef>
@@ -208,40 +208,40 @@
     <defName>AEVIF_VVE_BigRig</defName>
     <vehicle>VVE_BigRig</vehicle>
     <rows>
-      <li>........#...</li>
-      <li>........#...</li>
-      <li>........#...</li>
-      <li>B.......#...</li>
+      <li>............</li>
+      <li>............</li>
+      <li>............</li>
+      <li>B...........</li>
       <li>D..........C</li>
-      <li>........#...</li>
-      <li>........#...</li>
-      <li>........#...</li>
+      <li>............</li>
+      <li>............</li>
+      <li>............</li>
     </rows>
   </MPCompat_VehicleInteriorFramework.VehicleLayoutDef>
   <MPCompat_VehicleInteriorFramework.VehicleLayoutDef>
     <defName>AEVIF_VVE_Burya</defName>
     <vehicle>VVE_Burya</vehicle>
     <rows>
-      <li>.....#...</li>
-      <li>.....#...</li>
-      <li>B....#...</li>
+      <li>.........</li>
+      <li>.........</li>
+      <li>B........</li>
       <li>D.......C</li>
-      <li>.....#...</li>
-      <li>.....#...</li>
+      <li>.........</li>
+      <li>.........</li>
     </rows>
   </MPCompat_VehicleInteriorFramework.VehicleLayoutDef>
   <MPCompat_VehicleInteriorFramework.VehicleLayoutDef>
     <defName>AEVIF_VVE_Cherokee</defName>
     <vehicle>VVE_Cherokee</vehicle>
     <rows>
-      <li>..........#...</li>
-      <li>..........#...</li>
-      <li>..........#...</li>
-      <li>B.........#...</li>
+      <li>..............</li>
+      <li>..............</li>
+      <li>..............</li>
+      <li>B.............</li>
       <li>D............C</li>
-      <li>..........#...</li>
-      <li>..........#...</li>
-      <li>..........#...</li>
+      <li>..............</li>
+      <li>..............</li>
+      <li>..............</li>
     </rows>
   </MPCompat_VehicleInteriorFramework.VehicleLayoutDef>
   <MPCompat_VehicleInteriorFramework.VehicleLayoutDef>
@@ -252,7 +252,7 @@
       <li>.........</li>
       <li>.........</li>
       <li>.........</li>
-      <li>B...C....</li>
+      <li>B.......C</li>
       <li>.........</li>
       <li>.........</li>
       <li>.........</li>
@@ -263,13 +263,13 @@
     <defName>AEVIF_VVE_Hermano</defName>
     <vehicle>VVE_Hermano</vehicle>
     <rows>
-      <li>......#...</li>
-      <li>......#...</li>
-      <li>B.....#...</li>
+      <li>..........</li>
+      <li>..........</li>
+      <li>B.........</li>
       <li>D........C</li>
-      <li>......#...</li>
-      <li>......#...</li>
-      <li>......#...</li>
+      <li>..........</li>
+      <li>..........</li>
+      <li>..........</li>
     </rows>
   </MPCompat_VehicleInteriorFramework.VehicleLayoutDef>
   <MPCompat_VehicleInteriorFramework.VehicleLayoutDef>
@@ -354,13 +354,13 @@
     <defName>AEVIF_RVwithPD</defName>
     <vehicle>RVwithPD</vehicle>
     <rows>
-      <li>........#..</li>
-      <li>........#..</li>
-      <li>B.......#..</li>
+      <li>...........</li>
+      <li>...........</li>
+      <li>B..........</li>
       <li>..........C</li>
-      <li>........#..</li>
-      <li>........#..</li>
-      <li>......D.#..</li>
+      <li>...........</li>
+      <li>...........</li>
+      <li>......D....</li>
     </rows>
   </MPCompat_VehicleInteriorFramework.VehicleLayoutDef>
 </Defs>

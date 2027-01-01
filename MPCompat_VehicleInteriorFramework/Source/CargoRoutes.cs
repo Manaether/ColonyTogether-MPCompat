@@ -42,7 +42,8 @@ internal static class CargoRoutes
             AccessTools.DeclaredMethod(Bridge.Vf("Vehicles.JobDriverLoadVehicleBase"), "AddItemToVehicle"),
             AccessTools.PropertyGetter(Loader, "MassUsage"),
             AccessTools.DeclaredMethod(Loader, "Accept"),
-            AccessTools.DeclaredMethod(Loader, "PackInstantly")
+            AccessTools.DeclaredMethod(Loader, "PackInstantly"),
+            AccessTools.DeclaredMethod(Bridge.Vif("VehicleInteriorFramework.InteriorCargoLoadingCommands"), "Postfix")
         };
     }
 
@@ -65,7 +66,12 @@ internal static class CargoRoutes
         h.Patch(methods[9], postfix: Last(nameof(LoadingMass)));
         h.Patch(methods[10], prefix: First(nameof(ConfirmLoad)));
         h.Patch(methods[11], prefix: First(nameof(ConfirmLoad)));
+        h.Patch(methods[12], prefix: First(nameof(FilterLoadingCommands)));
     }
+
+    // VIF removes VF's Load Cargo/Cancel gizmos. A linked shelf has a real
+    // receiving path, so keep the original VF commands and CT's cargo relay.
+    private static bool FilterLoadingCommands(Pawn __0) => !Boxed(__0);
 
     private static bool Boxed(Pawn vehicle) => Vehicle.IsInstanceOfType(vehicle) && Bridge.Active && Hull.HasInterior(vehicle) &&
         CargoBox.Present(Bridge.Interior(vehicle));

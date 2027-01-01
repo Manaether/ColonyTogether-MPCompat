@@ -10,7 +10,7 @@ using static MPCompat_VehicleInteriorFramework.CargoBox;
 
 namespace MPCompat_VehicleInteriorFramework;
 
-// The driver seat chooses a local cell. Only the host changes a building.
+// VIF calls the cab door RemoteSeat. Its command picks a local cell. Only the host moves the box.
 internal sealed class CargoPlacement
 {
     private static readonly Type Seat = Bridge.Vif("RVwithPD.RemoteBox.RemoteSeat_Building");
@@ -33,7 +33,7 @@ internal sealed class CargoPlacement
 
     internal static void Install(Harmony h)
     {
-        if (Gizmos == null || Linked == null) throw new MissingMemberException("Interior driver seat");
+        if (Gizmos == null || Linked == null) throw new MissingMemberException("Vehicle cab access");
         Bridge.Require(Multiplayer.RegisterLocalMethod(typeof(CargoPlacement), nameof(Choose)), "cargo placement target");
         action = Multiplayer.RegisterAction(typeof(CargoPlacement), nameof(PositionCargoBox), 1, ActionPolicy.None);
         Bridge.Require(action, "place or move cargo box");
@@ -139,10 +139,28 @@ internal sealed class CargoPlacement
         }
         if (box.Faction != vehicle.Faction || map.reservationManager.IsReserved(box) ||
             map.physicalInteractionReservationManager.IsReserved(box)) return false;
-        // A standable non-edifice can move through Thing.Position. This updates the
-        // map grids and mesh without a transient despawn or VIF inventory spill.
-        box.Position = cell;
-        MarkDirty(vehicle, box);
+        if (map.reservationManager.IsReserved(box.Position) ||
+            map.physicalInteractionReservationManager.IsReserved(box.Position)) return false;
+        var contents = box.Position.GetThingList(map).Where(t => t.def.category == ThingCategory.Item).ToArray();
+        if (contents.Any(t => t.holdingOwner != map.spawnedThings || t.stackCount > t.def.stackLimit ||
+            t.Faction != null && t.Faction != vehicle.Faction ||
+            t.def.size.Area != 1 || map.reservationManager.IsReserved(t) ||
+            map.physicalInteractionReservationManager.IsReserved(t) ||
+            !CanMove(Multiplayer.CurrentPlayer, colony, t))) return false;
+        var origin = box.Position;
+        try
+        {
+            Relocate(box, cell);
+            foreach (var stack in contents) Relocate(stack, cell);
+        }
+        catch
+        {
+            if (box.Spawned && box.Position != origin) Relocate(box, origin);
+            foreach (var stack in contents)
+                if (stack.Spawned && stack.Position != origin) Relocate(stack, origin);
+            throw;
+        }
+        finally { MarkDirty(contents.Concat(new Thing[] { vehicle, box }).ToArray()); }
         return true;
     }
 }
