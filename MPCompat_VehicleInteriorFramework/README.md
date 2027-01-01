@@ -1,6 +1,8 @@
 # [AE-MPCompat] - Vehicle Interior Framework
 
-Experimental 0.6.0 for RimWorld 1.7 and the recorded Multiplayer 0.64, Vehicle Framework and [Vehicle Interior Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3184281714) builds. Use a disposable copy of the campaign. Live multiplayer testing is pending.
+Experimental 0.6.1 for RimWorld 1.7 and the recorded Multiplayer 0.64, Vehicle Framework and [Vehicle Interior Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3184281714) builds. Use a disposable copy of the campaign. Live multiplayer testing is pending.
+
+In 0.6.1 **Cabin access** adds group filters, name search and bulk assignment. **Collect floor items** on the interior cargo box gathers loose stacks in one host request.
 
 In 0.6.0 a linked vehicle uses the shelf’s standard **Storage** tab and Adaptive Storage Framework’s own **Contents** tab. Both legs of cross-map hauling now request paths on the pawn’s colony clock, including when world time has advanced much farther. **Unload all** stays on the vehicle. **Cabin access** lets the owning colony decide who can enter each interior. The cargo box uses its base building graphic when Adaptive Storage has no custom layers. Cab seat storage refreshes skip the unsupported haul source notification.
 
@@ -8,7 +10,7 @@ In 0.4.2 the host checks for new and removed electrical devices every 60 ticks o
 
 In 0.4.1 the host looks up the requesting player's colony before checking the Mule or another vehicle, crew, carried items and selected supplies. A player can form a caravan even when their multiplayer slot differs from their colony ID. The same check applies when packing jobs find replacement stacks and when moving cargo through the interior box.
 
-Version 0.6.0 requires [Adaptive Storage Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3854181992) on every peer. Existing cargo boxes keep their identity and become one-cell shelves. One physical stack is either in vehicle inventory or on the cabin map. Keep a backup before saving with this version.
+Version 0.6.1 requires [Adaptive Storage Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3854181992) on every peer. Existing cargo boxes keep their identity and become one-cell shelves. One physical stack is either in vehicle inventory or on the cabin map. Keep a backup before saving with this version.
 
 New interiors have a single open floor. The front wall on the right holds **Vehicle cab access**, the door to the driving cab. The separate exit on the left or bottom leads outside. The Mule now has 24 floor tiles instead of 21. The Goliath keeps its 9 × 9 deck with a clear center. Previously generated cabins keep their layout until you choose **Update interior**.
 
@@ -36,6 +38,8 @@ The command disappears after a successful update. It also stays hidden for unrec
 
 Select a vehicle with an interior and choose **Cabin access** (**Accès à la cabine**). Check the pawns who may enter and choose **Apply**. Use **Clear list** and **Apply** to restore normal access. Existing vehicles start with an empty list. No Personal Doors dependency or retrofit is needed for an existing cabin.
 
+- All groups start visible. Toggle **Pawns**, **Animals**, **Mechs** and, when needed, **Away** independently. Search by name. **Assign visible** and **Unassign visible** affect only matching rows. The status shows how many assignments are hidden. **Clear list** clears all groups, including hidden assignments. Only **Apply** sends changes to the host.
+- With [LFS UI Rethemed Core](https://steamcommunity.com/sharedfiles/filedetails/?id=3832843406) active, the editor uses its search field, portraits, toggles, checkboxes and scroll view. Standard controls are available without LFS.
 - The owning colony shares one list per interior. Choose from its pawns on the exterior map, in the cabin or in vehicle seats. Entries for absent pawns remain until removed. If another player changes the list first, reopen it to see their changes.
 - The list covers direct orders, work and hauling into the cabin, carried pawns and stepping from a seat onto the cabin floor. A seat swap that would put an unassigned occupant inside is refused. Assign workers before requesting work inside. Delivering goods from outside without entering does not require access.
 - Pawns already inside may stay or leave. Normal driver and passenger boarding, disembarking outdoors and emergency evacuation remain available. The list applies in multiplayer.
@@ -55,6 +59,7 @@ A limit applies to the shelf. **Load Cargo** can still put extra goods into vehi
 - Select the vehicle outside and open **Contents** to search the stacks using Adaptive Storage. Stop and undraft the vehicle, then finish or cancel loading and caravan packing. Use the row controls to drop a specific quantity or a whole stack. To empty the vehicle, confirm **Unload all** on the vehicle itself. The exterior forbid checkbox is read-only. The host checks stack counts, ownership and reservations again. It places eligible stacks on clear ground within eight steps of the vehicle. Dropped stacks are forbidden to prevent immediate reloading. Allow them when ready.
 - Unloading includes ordinary shelf and floor stacks and vehicle inventory. Pawns, their personal items, fixtures and nested containers stay aboard. A partial result reports how many stacks moved. Clear more space or move the vehicle and retry for the rest. A confirmation covers up to 2,048 stacks.
 - The host moves eligible inventory stacks onto the shelf on a rare tick after delivery, outside active caravan packing. Items that fail the filter and special containers stay in vehicle inventory. The shelf has no fixed stack-count limit. Ordinary per-stack sizes still apply. Watch total kilograms on the shelf or vehicle cargo tab.
+- Park and undraft the vehicle, finish caravan packing, then select the interior box and choose **Collect floor items** (**Ranger les objets**). The host gathers eligible loose stacks anywhere in this cabin and allows their item types in Storage. Shelves, stockpiles, forbidden or reserved items, nested containers and inaccessible cargo stay untouched. Each stack must fit the Stack gap limit in full. An overweight vehicle cannot collect. Moving floor items to the shelf does not add their weight a second time.
 - The **Cargo box** command still supports manual transfers between the box and adjacent empty floor tiles while parked outside packing. It checks stack identity, ownership and reservations on the host. Moving the box using the cab door moves its stored items and keeps the filter. Finish conflicting jobs first.
 - The limit uses Vehicle Framework's current cargo capacity, including stat changes. Loose cabin items, vehicle inventory and items in resident and seated pawns' inventories count once. Installed furniture, pawn body weight and contents hidden inside special storage buildings outside VIF's item list are excluded. Moving a stack between cabin and box does not free capacity. If overloaded, take cargo off the vehicle.
 - Packing checks selected totals, individual units and the available capacity at delivery. An uneven fleet or unreachable items can still stall packing. Reduce or redistribute the load if needed. The departure checks include normal caravans, Walk the World, map exits and vehicle launches.
@@ -115,6 +120,8 @@ Compare a previously generated cabin with a new Mule and Goliath. Submit the sam
 
 Use a guest, another player in the same colony and a separate colony. Try simultaneous retrofit, a foreign request and an occupied vehicle. Verify one map after reconnect. Pack with a seated driver, a pawn on the interior floor and a partial item stack. Change tabs, cancel and retry, travel normally and reform. Check edge and quest travel separately with different colony speeds. Verify pawn count, needs, cargo, exit links and control after return, save and reconnect. Test a destroyed vehicle only on a disposable copy. Check ordinary caravans and the five excluded models too.
 
+Hide animals and mechs, search for one worker and assign visible. Verify any hidden assignments survive on both peers. Clear the list and apply. Collect distant floor items from a guest while a stack is reserved and another is in a stockpile. Check the exclusions, shelf filter, Stack gap limit and unchanged total weight after reconnecting.
+
 Assign one worker in **Cabin access**. Verify that only this worker enters by order and for hauling, that both can still board ordinary seats and exit, and that a second vehicle stays open. Check the list on another client, after travel and after a save and reload. Clear it and repeat entry with the other worker.
 
 Test **Contents** and **Storage** on a parked vehicle in a camp. Drop part of one stack and confirm its total across both maps. Confirm **Unload all** from a guest while a second player changes one stack. Verify no duplicates, no dropped personal gear and matching load after rejoining. Check the existing shelf is visible after restyling and entering the cabin.
@@ -129,7 +136,7 @@ The host logs **Cabin construction stalled** once per uninterrupted stall if the
 
 ## Offline probes
 
-Set `RW_GAME` to the game directory and `RW_WS` to the RimWorld Workshop content directory. Run in this module with the sibling compatibility packages built. Use the repository build properties for nonstandard game paths. The test project forwards legacy Unity types to the game's stubs only in the probe.
+Set `RW_GAME` to the game directory and `RW_WS` to the RimWorld Workshop content directory. Build with the LFS Core 1.7 Workshop assembly available under RW_WS. Run in this module with the sibling compatibility packages built. Use the repository build properties for nonstandard game paths. The test project forwards legacy Unity types to the game's stubs only in the probe.
 
 ```powershell
 dotnet build tests/Probe.csproj -c Release -m:1
@@ -137,7 +144,9 @@ dotnet tests/bin/Release/net10.0/Probe.dll
 dotnet tests/bin/Release/net10.0/Probe.dll --startup
 dotnet tests/bin/Release/net10.0/Probe.dll --startup --standalone
 dotnet tests/bin/Release/net10.0/Probe.dll --standalone
+dotnet tests/bin/Release/net10.0/Probe.dll --startup --lfs
 # With the optional Stack gap 1.7 files installed
+dotnet tests/bin/Release/net10.0/Probe.dll --startup --stack-gap --lfs
 dotnet tests/bin/Release/net10.0/Probe.dll --startup --stack-gap
 dotnet tests/bin/Release/net10.0/Probe.dll --startup --standalone --stack-gap
 ```

@@ -11,6 +11,7 @@
     <AdaptiveStorageDir Condition="'$(AdaptiveStorageDir)' == ''">$(WorkshopDir)/3854181992/1.7/Assemblies</AdaptiveStorageDir>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="UIRethemedCore" HintPath="$(WorkshopDir)/3832843406/Versions/1.7/Assemblies/UIRethemedCore.dll" Private="false"/>
     <Reference Include="AdaptiveStorageFramework" HintPath="$(AdaptiveStorageDir)/AdaptiveStorageFramework.dll" Private="false"/>
     <Reference Include="1ITransformable" HintPath="$(AdaptiveStorageDir)/1ITransformable.dll" Private="false"/>
     <Reference Include="Assembly-CSharp"><HintPath>$(RimWorldDir)\Assembly-CSharp.dll</HintPath><Private>False</Private></Reference>

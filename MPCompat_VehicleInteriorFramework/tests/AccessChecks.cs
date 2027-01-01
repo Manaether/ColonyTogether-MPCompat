@@ -9,6 +9,70 @@ internal static class AccessChecks
     private static T Empty<T>() => (T)RuntimeHelpers.GetUninitializedObject(typeof(T));
     private static bool Online(ref bool __result) { __result = true; return false; }
 
+    internal static void Selector(Harmony sandbox, bool lfs, Action<bool,string> check)
+    {
+        var widgets = CabinWidgets.Create();
+        check((widgets is LfsCabinWidgets) == lfs, "cabin editor uses LFS Core only when loaded");
+        if (lfs)
+        {
+            var calls = AccessTools.GetDeclaredMethods(typeof(LfsCabinWidgets))
+                .SelectMany(m => PatchProcessor.GetOriginalInstructions(m))
+                .Select(i => i.operand).OfType<System.Reflection.MethodInfo>()
+                .Where(m => m.DeclaringType?.Assembly.GetName().Name == "UIRethemedCore")
+                .Select(m => m.DeclaringType.Name + "." + m.Name).ToHashSet();
+            check(new[] { "CoreWidgets.Toggle", "CoreWidgets.Tick", "CoreWidgets.Portrait", "CoreWidgets.Button",
+                "SearchField.Draw", "Theme.BeginScroll", "Theme.EndScroll" }.All(calls.Contains),
+                "LFS Core cabin controls resolve against the installed assembly");
+        }
+        CabinGroup Group(Intelligence intelligence, FleshTypeDef flesh)
+        {
+            var pawn = Empty<Pawn>();
+            pawn.def = Empty<ThingDef>();
+            pawn.def.race = new RaceProperties { intelligence = intelligence };
+            AccessTools.Field(typeof(RaceProperties), "fleshType").SetValue(pawn.def.race, flesh);
+            return CabinRow.Classify(pawn);
+        }
+        var organic = Empty<FleshTypeDef>();
+        organic.isOrganic = true;
+        var previous = FleshTypeDefOf.Mechanoid;
+        // Avoid initializing the user's active mod list for the synthetic animal.
+        var anomaly = AccessTools.PropertyGetter(typeof(RaceProperties), "IsAnomalyEntity");
+        sandbox.Patch(anomaly, prefix: new HarmonyMethod(typeof(ProbeSession), nameof(ProbeSession.Off)));
+        try
+        {
+            FleshTypeDefOf.Mechanoid = Empty<FleshTypeDef>();
+            check(Group(Intelligence.Humanlike, organic) == CabinGroup.Pawns &&
+                Group(Intelligence.Animal, organic) == CabinGroup.Animals &&
+                Group(Intelligence.ToolUser, FleshTypeDefOf.Mechanoid) == CabinGroup.Mechs,
+                "RimWorld race properties classify pawns, animals and mechs");
+        }
+        finally
+        {
+            FleshTypeDefOf.Mechanoid = previous;
+            sandbox.Unpatch(anomaly, HarmonyPatchType.Prefix, sandbox.Id);
+        }
+        var list = new CabinRoster(new CabinRow[] {
+            new(4, "Vaelor", CabinGroup.Pawns), new(6, "Muffalo", CabinGroup.Animals),
+            new(9, "Lifter", CabinGroup.Mechs), new(7, "Violet", CabinGroup.Pawns)
+        }, new[] { 9, 6, 12 });
+        check(list.Visible.Count == 5 && list.Count(CabinGroup.Away) == 1, "all groups including absent assignments visible initially");
+        list.Toggle(CabinGroup.Animals);
+        list.Toggle(CabinGroup.Mechs);
+        list.Toggle(CabinGroup.Away);
+        check(list.Visible.Select(r => r.Id).SequenceEqual(new[]{4,7}) && list.HiddenSelected == 3,
+            "independent filters hide animals, mechs and away entries without revoking access");
+        list.Search("  VaEL ");
+        list.SetVisible(true);
+        check(list.Visible.Single().Id == 4 && list.Snapshot().SequenceEqual(new[]{4,6,9,12}),
+            "assign visible includes only matching names and submits all hidden assignments");
+        list.Search("");
+        list.Toggle(CabinGroup.Mechs);
+        list.SetVisible(false);
+        check(list.Snapshot().SequenceEqual(new[]{6,12}), "unassign visible preserves filtered assignments");
+        list.Clear();
+        check(list.Snapshot().Length == 0 && list.HiddenSelected == 0, "clear list also clears hidden assignments");
+    }
+
     internal static void Run(Harmony sandbox, Action<bool,string> check)
     {
         Type Vif(string type) => Bridge.Vif("VehicleInteriorFramework.ConnectedMaps." + type);

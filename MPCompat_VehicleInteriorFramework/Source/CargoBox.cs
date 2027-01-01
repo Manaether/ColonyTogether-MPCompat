@@ -34,6 +34,7 @@ public sealed partial class CargoBox : AdaptiveStorage.ThingClass
             throw new MissingMemberException("Cargo box integration");
         InstallShelf(harmony);
         InstallRendering(harmony);
+        InstallCollect();
         caravan = new CaravanBridge.Bindings();
         Bridge.Require(Multiplayer.RegisterLocalMethod(typeof(CargoBox), nameof(OpenTransfers)), "cargo box menu");
         Bridge.Require(Multiplayer.RegisterWindowRule(typeof(CargoMenu), "local"), "cargo box menu window");
@@ -95,6 +96,7 @@ public sealed partial class CargoBox : AdaptiveStorage.ThingClass
         else if (Packing(vehicle))
             command.Disable(Text("Wait for caravan packing to end.", "Attendez la fin de la préparation de la caravane."));
         yield return command;
+        yield return CollectCommand(vehicle);
     }
 
     private Pawn LiveVehicle()

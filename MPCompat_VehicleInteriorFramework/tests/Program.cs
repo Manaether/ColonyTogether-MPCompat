@@ -26,6 +26,8 @@ var core = Assembly.LoadFrom(Path.Combine(ws, "3825809806/Assemblies/ColonyToget
 Assembly.LoadFrom(Path.Combine(ws, "3825809806/Compat/Api/Assemblies/RimworldMultiplayer.Api.v12.dll"));
 Assembly.LoadFrom(Path.Combine(vehicles, "Vehicles.dll"));
 Assembly.LoadFrom(Path.Combine(vif, "VehicleInteriorFramework.dll"));
+if (args.Contains("--lfs"))
+    Assembly.LoadFrom(Path.Combine(ws, "3832843406/Versions/1.7/Assemblies/UIRethemedCore.dll"));
 if (args.Contains("--stack-gap"))
 {
     if (!AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetName().Name == "0MultiplayerAPI"))
@@ -68,6 +70,7 @@ if (args.Contains("--startup"))
     Check(Retrofit.Upgrade(1, 2, 3, 4, new[] { 5, 6, 7 }) == 0 && Retrofit.Upgrade(1, 2, 3, 4, null) == 0,
         "offline or missing upgrade preview refused");
     Check(Retrofit.Equip(1, 2, 3, 4) == 0 && !CargoBox.Transfer(1, 2, 3, 4, true), "offline retrofit and box access refused");
+    Check(CargoBox.CollectFloor(1, 2) == -1, "floor collection refuses offline requests");
     Check(!CargoPlacement.PositionCargoBox(1, 2, 3, 0, -1, -1, 2, 2) &&
         !CargoPlacement.PositionCargoBox(1, 2, 3, 4, 2, 2, 3, 3), "offline cargo placement and movement refused");
     Check(Harmony.GetPatchInfo(CargoPlacement.Gizmos)?.Owners.Contains(Startup.Id) == true,
@@ -85,6 +88,7 @@ if (args.Contains("--startup"))
     UnloadChecks.Run(sandbox, Check);
     Check(CaravanBridge.Apply(null, null, null, null) < 0, "offline caravan request refused");
     AccessChecks.Run(sandbox, Check);
+    AccessChecks.Selector(sandbox, args.Contains("--lfs"), Check);
     if (args.Contains("--stack-gap")) StackGapChecks.Run(sandbox, Check);
     PowerChecks.Run(sandbox, Check);
 }

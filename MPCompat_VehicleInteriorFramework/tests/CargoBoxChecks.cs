@@ -167,6 +167,13 @@ internal static class CargoBoxChecks
     internal static void Run(Action<bool, string> check)
     {
         var cell = new IntVec3(3, 0, 2);
+        var farCell = new IntVec3(10, 0, 5);
+        check(CargoBox.LooseFloorCell(farCell, cell, null, null) && !CargoBox.LooseFloorCell(cell, cell, null, null),
+            "Floor collection includes distant loose stacks and skips its own shelf");
+        var shelfGroup = (SlotGroup)RuntimeHelpers.GetUninitializedObject(typeof(SlotGroup));
+        var stockpile = (Zone_Stockpile)RuntimeHelpers.GetUninitializedObject(typeof(Zone_Stockpile));
+        check(!CargoBox.LooseFloorCell(farCell, cell, shelfGroup, null) && !CargoBox.LooseFloorCell(farCell, cell, null, stockpile),
+            "Floor collection preserves stacks assigned to shelves and stockpiles");
         check(CargoPlacement.Matches(0, -1, -1, 0, IntVec3.Invalid),
             "Empty legacy cabin accepts its first cargo point");
         check(!CargoPlacement.Matches(0, -1, -1, 42, cell) &&
