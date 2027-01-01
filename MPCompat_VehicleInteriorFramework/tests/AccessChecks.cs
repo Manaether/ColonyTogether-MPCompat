@@ -20,7 +20,7 @@ internal static class AccessChecks
                 .Select(i => i.operand).OfType<System.Reflection.MethodInfo>()
                 .Where(m => m.DeclaringType?.Assembly.GetName().Name == "UIRethemedCore")
                 .Select(m => m.DeclaringType.Name + "." + m.Name).ToHashSet();
-            check(new[] { "CoreWidgets.Toggle", "CoreWidgets.Tick", "CoreWidgets.Portrait", "CoreWidgets.Button",
+            check(new[] { "CoreWidgets.Card", "CoreWidgets.Tick", "CoreWidgets.Portrait", "CoreWidgets.Button",
                 "SearchField.Draw", "Theme.BeginScroll", "Theme.EndScroll" }.All(calls.Contains),
                 "LFS Core cabin controls resolve against the installed assembly");
         }
@@ -51,24 +51,72 @@ internal static class AccessChecks
             FleshTypeDefOf.Mechanoid = previous;
             sandbox.Unpatch(anomaly, HarmonyPatchType.Prefix, sandbox.Id);
         }
+        var muffalo = new ThingDef { defName = "Muffalo", label = "muffalo" };
+        var otherMuffalo = new ThingDef { defName = "ModMuffalo", label = "muffalo" };
+        var lifter = new ThingDef { defName = "Lifter", label = "lifter" };
+        CabinRow Row(int id, string name, CabinGroup group, ThingDef race)
+        {
+            var pawn = Empty<Pawn>();
+            pawn.def = race;
+            return new(id, name, group, pawn);
+        }
         var list = new CabinRoster(new CabinRow[] {
-            new(4, "Vaelor", CabinGroup.Pawns), new(6, "Muffalo", CabinGroup.Animals),
-            new(9, "Lifter", CabinGroup.Mechs), new(7, "Violet", CabinGroup.Pawns)
+            Row(4, "Vaelor", CabinGroup.Pawns, muffalo),
+            Row(6, "Blue", CabinGroup.Animals, muffalo),
+            Row(8, "White", CabinGroup.Animals, muffalo),
+            Row(10, "Pink", CabinGroup.Animals, otherMuffalo),
+            Row(9, "Lifter A", CabinGroup.Mechs, lifter),
+            Row(11, "Lifter B", CabinGroup.Mechs, lifter),
+            new(7, "Violet", CabinGroup.Pawns)
         }, new[] { 9, 6, 12 });
-        check(list.Visible.Count == 5 && list.Count(CabinGroup.Away) == 1, "all groups including absent assignments visible initially");
-        list.Toggle(CabinGroup.Animals);
-        list.Toggle(CabinGroup.Mechs);
-        list.Toggle(CabinGroup.Away);
-        check(list.Visible.Select(r => r.Id).SequenceEqual(new[]{4,7}) && list.HiddenSelected == 3,
-            "independent filters hide animals, mechs and away entries without revoking access");
-        list.Search("  VaEL ");
-        list.SetVisible(true);
-        check(list.Visible.Single().Id == 4 && list.Snapshot().SequenceEqual(new[]{4,6,9,12}),
-            "assign visible includes only matching names and submits all hidden assignments");
-        list.Search("");
-        list.Toggle(CabinGroup.Mechs);
+        var animals = new CabinSection(CabinGroup.Animals);
+        var species = new CabinSection(CabinGroup.Animals, muffalo);
+        var modSpecies = new CabinSection(CabinGroup.Animals, otherMuffalo);
+        var mechs = new CabinSection(CabinGroup.Mechs);
+        var mechSpecies = new CabinSection(CabinGroup.Mechs, lifter);
+        var away = new CabinSection(CabinGroup.Away);
+        check(list.Lines.Where(line => line.IsHeader).Select(line => line.Section).ToHashSet().SetEquals(
+            new[] { new CabinSection(CabinGroup.Pawns), animals, species, modSpecies, mechs, mechSpecies, away }) &&
+            list.Lines.Any(line => !line.IsHeader && line.Row.Id == 4 && line.Section.Race == null),
+            "animal and mech races group by definition and pawn rows are directly under Pawns");
+        check(list.Tally(species) == (1, 2) && list.Tally(animals) == (1, 3) && list.Tally(mechSpecies) == (1, 2),
+            "race and category counts include partial selections");
+        check(!list.Shown(species) && !list.Shown(mechSpecies) && list.HiddenSelected == 2,
+            "compact view initially shows species headings and direct pawn rows");
+        list.Toggle(modSpecies);
+        check(list.Visible.All(r => r.Id != 6) && list.Shown(modSpecies),
+            "identically labeled species expand independently");
+        list.Search("  BlUE  ");
+        check(list.Visible.Single().Id == 6, "search reveals matching individuals in closed groups");
+        list.Toggle(species);
         list.SetVisible(false);
-        check(list.Snapshot().SequenceEqual(new[]{6,12}), "unassign visible preserves filtered assignments");
+        check(list.Snapshot().SequenceEqual(new[] { 6, 9, 12 }), "visible-only changes preserve collapsed assignments");
+        list.Toggle(species);
+        check(list.Visible.Single().Id == 6, "name filtering exposes only the matching member");
+        list.ToggleSelection(species);
+        check(list.Snapshot().SequenceEqual(new[] { 6, 8, 9, 12 }) && list.HiddenSelected == 3 &&
+            list.Tally(species) == (2, 2), "species toggle fills a partial selection including hidden members");
+        list.ToggleSelection(species);
+        check(list.Snapshot().SequenceEqual(new[] { 9, 12 }), "fully checked species toggle clears only that race");
+        list.Search("muffalo");
+        check(list.Visible.Select(r => r.Id).Order().SequenceEqual(new[] { 6, 8, 10 }),
+            "race label search finds its members even when named individually");
+        list.Toggle(animals);
+        list.ToggleSelection(animals);
+        check(list.Snapshot().SequenceEqual(new[] { 6, 8, 9, 10, 12 }) && list.HiddenSelected == 5,
+            "category toggle changes its entire collapsed group and preserves other categories");
+        list.ToggleSelection(away);
+        check(list.Snapshot().SequenceEqual(new[] { 6, 8, 9, 10 }) && list.Tally(away) == (0, 1),
+            "away assignments remain individually removable within their own category");
+        list.Search(" VaEL ");
+        list.SetVisible(true);
+        check(list.Visible.Single().Id == 4 && list.Snapshot().SequenceEqual(new[] { 4, 6, 8, 9, 10 }),
+            "assign visible includes only matching names and submits all hidden assignments");
+        list.SetVisible(false);
+        check(list.Snapshot().SequenceEqual(new[] { 6, 8, 9, 10 }), "unassign visible preserves filtered assignments");
+        list.Search("");
+        check(!list.Shown(species) && list.Shown(modSpecies) && list.Shown(animals),
+            "clearing search restores the previous expansion state");
         list.Clear();
         check(list.Snapshot().Length == 0 && list.HiddenSelected == 0, "clear list also clears hidden assignments");
     }

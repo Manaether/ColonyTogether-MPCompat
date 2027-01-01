@@ -1,6 +1,10 @@
 # [AE-MPCompat] - Vehicle Interior Framework
 
-Experimental 0.6.1 for RimWorld 1.7 and the recorded Multiplayer 0.64, Vehicle Framework and [Vehicle Interior Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3184281714) builds. Use a disposable copy of the campaign. Live multiplayer testing is pending.
+Experimental 0.6.2 for RimWorld 1.7 and the recorded Multiplayer 0.64, Vehicle Framework and [Vehicle Interior Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3184281714) builds. Use a disposable copy of the campaign. Live multiplayer testing is pending.
+
+In 0.6.2 **Cabin access** lists pawns directly and groups animals and mechs by species. Species start collapsed. Search reveals matching individuals and clearing it restores the previous view.
+
+For guest caravans with an interior, **Send** checks for missing stack references before Vehicle Framework reads them and again at confirmation. If the remaining stacks still cover the original amount, validation continues in the original order. If a pawn or needed supply is gone, reopen the dialog and reselect. Driver assignment, reachability, cargo capacity and host ownership checks still apply. Test with an outside driver assigned in the dialog and travel supplies selected, then repeat after a stack disappears.
 
 In 0.6.1 **Cabin access** adds group filters, name search and bulk assignment. **Collect floor items** on the interior cargo box gathers loose stacks in one host request.
 
@@ -10,7 +14,7 @@ In 0.4.2 the host checks for new and removed electrical devices every 60 ticks o
 
 In 0.4.1 the host looks up the requesting player's colony before checking the Mule or another vehicle, crew, carried items and selected supplies. A player can form a caravan even when their multiplayer slot differs from their colony ID. The same check applies when packing jobs find replacement stacks and when moving cargo through the interior box.
 
-Version 0.6.1 requires [Adaptive Storage Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3854181992) on every peer. Existing cargo boxes keep their identity and become one-cell shelves. One physical stack is either in vehicle inventory or on the cabin map. Keep a backup before saving with this version.
+Version 0.6.2 requires [Adaptive Storage Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3854181992) on every peer. Existing cargo boxes keep their identity and become one-cell shelves. One physical stack is either in vehicle inventory or on the cabin map. Keep a backup before saving with this version.
 
 New interiors have a single open floor. The front wall on the right holds **Vehicle cab access**, the door to the driving cab. The separate exit on the left or bottom leads outside. The Mule now has 24 floor tiles instead of 21. The Goliath keeps its 9 × 9 deck with a clear center. Previously generated cabins keep their layout until you choose **Update interior**.
 
@@ -38,7 +42,8 @@ The command disappears after a successful update. It also stays hidden for unrec
 
 Select a vehicle with an interior and choose **Cabin access** (**Accès à la cabine**). Check the pawns who may enter and choose **Apply**. Use **Clear list** and **Apply** to restore normal access. Existing vehicles start with an empty list. No Personal Doors dependency or retrofit is needed for an existing cabin.
 
-- All groups start visible. Toggle **Pawns**, **Animals**, **Mechs** and, when needed, **Away** independently. Search by name. **Assign visible** and **Unassign visible** affect only matching rows. The status shows how many assignments are hidden. **Clear list** clears all groups, including hidden assignments. Only **Apply** sends changes to the host.
+- **Pawns** lists individuals directly. **Animals** and **Mechs** group individuals by species. Click a heading to expand or collapse it. The checkbox beside a heading assigns every member, including hidden rows. Click a fully checked heading's checkbox to unassign all its members. Counts show assigned and total members. A mixed checkbox marks a partial assignment.
+- Search by name or species. **Assign visible** and **Unassign visible** apply only to individual rows shown after search and collapse. **Away** keeps absent assignments accessible. The status shows how many assignments are hidden. **Clear list** clears all groups. Only **Apply** sends changes to the host.
 - With [LFS UI Rethemed Core](https://steamcommunity.com/sharedfiles/filedetails/?id=3832843406) active, the editor uses its search field, portraits, toggles, checkboxes and scroll view. Standard controls are available without LFS.
 - The owning colony shares one list per interior. Choose from its pawns on the exterior map, in the cabin or in vehicle seats. Entries for absent pawns remain until removed. If another player changes the list first, reopen it to see their changes.
 - The list covers direct orders, work and hauling into the cabin, carried pawns and stepping from a seat onto the cabin floor. A seat swap that would put an unassigned occupant inside is refused. Assign workers before requesting work inside. Delivering goods from outside without entering does not require access.
@@ -120,7 +125,7 @@ Compare a previously generated cabin with a new Mule and Goliath. Submit the sam
 
 Use a guest, another player in the same colony and a separate colony. Try simultaneous retrofit, a foreign request and an occupied vehicle. Verify one map after reconnect. Pack with a seated driver, a pawn on the interior floor and a partial item stack. Change tabs, cancel and retry, travel normally and reform. Check edge and quest travel separately with different colony speeds. Verify pawn count, needs, cargo, exit links and control after return, save and reconnect. Test a destroyed vehicle only on a disposable copy. Check ordinary caravans and the five excluded models too.
 
-Hide animals and mechs, search for one worker and assign visible. Verify any hidden assignments survive on both peers. Clear the list and apply. Collect distant floor items from a guest while a stack is reserved and another is in a stockpile. Check the exclusions, shelf filter, Stack gap limit and unchanged total weight after reconnecting.
+Collapse Animals and Mechs, search for one worker and assign visible. Verify hidden assignments survive on both peers. Select one member of a species and verify the partial checkbox. Toggle that species twice and verify that the checkbox assigns and clears its entire group. Clear the list and apply. Collect distant floor items from a guest while a stack is reserved and another is in a stockpile. Check the exclusions, shelf filter, Stack gap limit and unchanged total weight after reconnecting.
 
 Assign one worker in **Cabin access**. Verify that only this worker enters by order and for hauling, that both can still board ordinary seats and exit, and that a second vehicle stays open. Check the list on another client, after travel and after a save and reload. Clear it and repeat entry with the other worker.
 

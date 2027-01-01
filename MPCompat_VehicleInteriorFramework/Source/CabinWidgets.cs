@@ -16,12 +16,22 @@ internal class CabinWidgets
     internal virtual void Heading(Rect rect, string title) => Widgets.Label(rect, title.Truncate(rect.width));
     internal virtual bool Button(Rect rect, string label, bool primary = false) => Widgets.ButtonText(rect, label);
 
-    internal virtual bool Filter(Rect rect, string label, bool on, string tip)
+    protected static Rect ExpandBounds(Rect rect) => new(rect.x, rect.y, rect.width - 42, rect.height);
+    protected static Rect TickBounds(Rect rect) => new(rect.xMax - 31, rect.y + 7, 24, 24);
+    protected static string ExpandLabel(string label, bool expanded) => (expanded ? "−  " : "+  ") + label;
+
+    internal virtual (bool Expand, bool Toggle) Section(Rect rect, CabinSection section, string label,
+        bool expanded, int assigned, int total, string expandTip, string toggleTip)
     {
-        TooltipHandler.TipRegion(rect, tip);
-        bool next = on;
-        Widgets.CheckboxLabeled(rect, label, ref next);
-        return next != on;
+        var expand = ExpandBounds(rect);
+        var tick = TickBounds(rect);
+        TooltipHandler.TipRegion(expand, expandTip);
+        bool clicked = Widgets.ButtonText(expand, ExpandLabel(label, expanded).Truncate(expand.width - 14));
+        if (total == 0) return (clicked, false);
+        TooltipHandler.TipRegion(tick, toggleTip);
+        GUI.DrawTexture(tick, assigned == total ? Widgets.CheckboxOnTex :
+            assigned > 0 ? Widgets.CheckboxPartialTex : Widgets.CheckboxOffTex);
+        return (clicked, Widgets.ButtonInvisible(tick));
     }
 
     internal virtual bool Search(Rect rect, ref string input, string hint)
@@ -57,8 +67,25 @@ internal sealed class LfsCabinWidgets : CabinWidgets
     internal override bool Button(Rect rect, string label, bool primary = false) =>
         CoreWidgets.Button(rect, label, accent: primary ? Theme.TitleAccent : null, raised: primary);
 
-    internal override bool Filter(Rect rect, string label, bool on, string tip) =>
-        CoreWidgets.Toggle(rect, label, on, Theme.TitleAccent, tip, GameFont.Small);
+    internal override (bool Expand, bool Toggle) Section(Rect rect, CabinSection section, string label,
+        bool expanded, int assigned, int total, string expandTip, string toggleTip)
+    {
+        var expand = ExpandBounds(rect);
+        bool on = total > 0 && assigned == total;
+        CoreWidgets.Card(rect, on, Theme.TitleAccent);
+        TooltipHandler.TipRegion(expand, expandTip);
+        float inset = 8;
+        if (section.Race != null)
+        {
+            Widgets.ThingIcon(new Rect(expand.x + 6, expand.y + 4, 30, 30), section.Race);
+            inset = 42;
+        }
+        Theme.LabelTruncated(new Rect(expand.x + inset, expand.y, expand.width - inset, expand.height),
+            ExpandLabel(label, expanded), TextAnchor.MiddleLeft, section.Race == null ? Theme.TitleAccent : Theme.TextBright);
+        bool? next = CoreWidgets.Tick(TickBounds(rect), section, on, Theme.TitleAccent,
+            enabled: total > 0, partial: assigned > 0 && !on, tip: total > 0 ? toggleTip : null);
+        return (Widgets.ButtonInvisible(expand), next.HasValue && next.Value != on);
+    }
 
     internal override bool Search(Rect rect, ref string input, string hint)
     {
@@ -75,10 +102,10 @@ internal sealed class LfsCabinWidgets : CabinWidgets
     {
         CoreWidgets.Card(rect, on, Theme.TitleAccent);
         if (row.Pawn is { Destroyed: false, Dead: false } pawn)
-            CoreWidgets.Portrait(new Rect(5, rect.y + 3, 32, 32), pawn);
-        Theme.LabelTruncated(new Rect(45, rect.y, rect.width - 84, rect.height),
+            CoreWidgets.Portrait(new Rect(rect.x + 5, rect.y + 3, 32, 32), pawn);
+        Theme.LabelTruncated(new Rect(rect.x + 45, rect.y, rect.width - 84, rect.height),
             row.Name, TextAnchor.MiddleLeft, Theme.TextBright);
-        bool? tick = CoreWidgets.Tick(new Rect(rect.width - 31, rect.y + 7, 24, 24), this, on, Theme.TitleAccent);
-        return tick ?? (Widgets.ButtonInvisible(new Rect(0, rect.y, rect.width - 36, rect.height)) ? !on : on);
+        bool? tick = CoreWidgets.Tick(TickBounds(rect), this, on, Theme.TitleAccent);
+        return tick ?? (Widgets.ButtonInvisible(new Rect(rect.x, rect.y, rect.width - 36, rect.height)) ? !on : on);
     }
 }

@@ -66,6 +66,10 @@ if (args.Contains("--startup"))
     CargoBoxChecks.Setup();
     RuntimeHelpers.RunClassConstructor(startup.TypeHandle);
     Check(Startup.Ready && Harmony.HasAnyPatches(Startup.Id), "CT accepts actions and Harmony hooks");
+    var formation = new CaravanBridge.Bindings();
+    foreach (var target in new[]{formation.Send, formation.Check})
+        Check(Harmony.GetPatchInfo(target)?.Prefixes.Any(p => p.owner == Startup.Id) == true,
+            "guest caravan validation installed on " + target.Name);
     Check(Retrofit.Create(1, 2, 3, 7, 5) == 0, "offline retrofit refused");
     Check(Retrofit.Upgrade(1, 2, 3, 4, new[] { 5, 6, 7 }) == 0 && Retrofit.Upgrade(1, 2, 3, 4, null) == 0,
         "offline or missing upgrade preview refused");

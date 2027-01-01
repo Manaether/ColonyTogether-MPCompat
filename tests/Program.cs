@@ -190,85 +190,128 @@ bool NativeToggle(InvocationExpressionSyntax req)
         args[2].Expression is ArrayCreationExpressionSyntax array && array.Type.ToString() == "object[]" &&
         array.Initializer != null && array.Initializer.Expressions.Select(x => x.ToString()).SequenceEqual(new[] { "pawn", "entry.Desired" });
 }
+string Scope(SyntaxNode node) => string.Join(".", node.Ancestors().Reverse().Select(a => a switch
+{
+    BaseNamespaceDeclarationSyntax ns => ns.Name.ToString(),
+    TypeDeclarationSyntax type => type.Identifier.Text,
+    _ => null
+}).OfType<string>());
+
 int matched = 0, deferred = 0, native = 0;
 foreach (var dir in Directory.GetDirectories(".", "MPCompat_*"))
 {
     if (!Directory.Exists(dir + "/Source")) continue; // XML-only compatibility patches have no C# project
-    foreach (var file in Directory.GetFiles(dir + "/Source", "*.cs"))
+    var trees = Directory.GetFiles(dir + "/Source", "*.cs", SearchOption.AllDirectories)
+        .Where(path => !path.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(part => part is "obj" or "bin"))
+        .Select(path => CSharpSyntaxTree.ParseText(File.ReadAllText(path), path: path)).ToArray();
+    var roots = trees.Select(tree => tree.GetRoot()).ToArray();
+    var invocations = roots.SelectMany(root => root.DescendantNodes().OfType<InvocationExpressionSyntax>()).ToArray();
+    var registrations = invocations.Where(call => call.Expression.ToString() == "Multiplayer.RegisterAction" &&
+        call.Parent is AssignmentExpressionSyntax).ToArray();
+    var compilation = CSharpCompilation.Create("ActionContracts", trees,
+        new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) });
+    var models = trees.ToDictionary(tree => tree, tree => compilation.GetSemanticModel(tree));
+    var registrationFields = registrations.ToLookup(call =>
+        models[call.SyntaxTree].GetSymbolInfo(((AssignmentExpressionSyntax)call.Parent).Left).Symbol,
+        SymbolEqualityComparer.Default);
+
+    void ValidateAction(ExpressionSyntax id, SyntaxNode context, ArgumentSyntax version, ArrayCreationExpressionSyntax payload, string location)
     {
-        var root = CSharpSyntaxTree.ParseText(File.ReadAllText(file)).GetRoot();
-        var inv = root.DescendantNodes().OfType<InvocationExpressionSyntax>().ToArray();
-        foreach (var req in inv.Where(m => m.Expression.ToString() == "Multiplayer.RequestAction"))
+        if (id is SwitchExpressionSyntax choice)
         {
-            var args1 = req.ArgumentList.Arguments;
-            if (args1.Count < 3) throw new Exception($"Missing RequestAction arguments in {file}");
-            var id = args1[0].Expression.ToString();
-            var registration = inv.SingleOrDefault(m => m.Expression.ToString() == "Multiplayer.RegisterAction" && m.Parent is AssignmentExpressionSyntax a && a.Left.ToString() == id);
-            var location = $"{file}:{req.GetLocation().GetLineSpan().StartLinePosition.Line + 1} ({id})";
-            if (args1[2].Expression is not ArrayCreationExpressionSyntax { Initializer: not null } payload)
-                throw new Exception("Unknown payload at " + location);
-            if (registration == null)
-            {
-                var helper = req.Ancestors().OfType<MethodDeclarationSyntax>().First();
-                var parameter = helper.ParameterList.Parameters.SingleOrDefault(p => p.Identifier.Text == id);
-                if (parameter == null)
-                {
-                    if (Path.GetFileName(dir) != "MPCompat_RunAndGunFeedback" || Path.GetFileName(file) != "Startup.cs" || !NativeToggle(req))
-                        throw new Exception("Unresolved action at " + location);
-                    var v12 = Path.Combine(ws, "3825809806/Compat/Api/Assemblies/RimworldMultiplayer.Api.v12.dll");
-                    if (File.Exists(v12)) Assembly.LoadFrom(v12);
-                    var official = Assembly.LoadFrom(Path.Combine(ws, "3825809806/Compat/RunAndGunMultiplayer/Assemblies/RunAndGunMultiplayer.dll"))
-                        .GetType("RunAndGunMultiplayer.Startup", true);
-                    var feedback = Mod("RunAndGunFeedback", "Startup");
-                    var request = AccessTools.Method(official, "RequestToggle", new[] { typeof(Pawn) });
-                    var action = AccessTools.Field(official, "action");
-                    var host = AccessTools.Method(official, "SetMovingFire", new[] { typeof(Pawn), typeof(bool) });
-                    var version = root.DescendantNodes().OfType<VariableDeclaratorSyntax>().Single(v => v.Identifier.Text == "ExistingActionVersion");
-                    Check(version.Initializer?.Value.ToString() == "1" && action.IsStatic && action.FieldType == typeof(string) && host is { IsStatic: true } &&
-                        (int)AccessTools.Field(feedback, "ExistingActionVersion").GetRawConstantValue() == 1 &&
-                        (bool)AccessTools.Method(feedback, "SameRequestContract").Invoke(null, new object[] { request, action }),
-                        "RunAndGun installed CT v1 handler and request (Pawn, bool)");
-                    foreach (var bad in new[] { "action, 2, new object[] { pawn, entry.Desired }",
-                        "action, ExistingActionVersion, new object[] { pawn }",
-                        "action, ExistingActionVersion, new object[] { entry.Desired, pawn }" })
-                    {
-                        var changed = helper.ReplaceNode(req.ArgumentList, SyntaxFactory.ParseArgumentList("(" + bad + ", null)"));
-                        Check(!NativeToggle(changed.DescendantNodes().OfType<InvocationExpressionSyntax>()
-                            .Single(x => x.Expression.ToString() == "Multiplayer.RequestAction")), "RunAndGun rejects " + bad);
-                    }
-                    native++;
-                    continue;
-                }
-                int i = helper.ParameterList.Parameters.IndexOf(parameter);
-                // A helper such as EdgeUI.RequestCaravan can be called from a
-                // sibling class that owns both the action ID and its registration.
-                var helperOwner = helper.Ancestors().OfType<ClassDeclarationSyntax>().First().Identifier.Text;
-                var qualified = helperOwner + "." + helper.Identifier.Text;
-                var calls = Directory.GetFiles(dir + "/Source", "*.cs")
-                    .SelectMany(path => (path == file ? root : CSharpSyntaxTree.ParseText(File.ReadAllText(path)).GetRoot())
-                        .DescendantNodes().OfType<InvocationExpressionSyntax>()
-                        .Where(m => m.Expression.ToString() == qualified || (path == file && m.Expression.ToString() == helper.Identifier.Text)))
-                    .ToArray();
-                if (calls.Length == 0) throw new Exception("No caller of " + qualified + " at " + location);
-                foreach (var use in calls)
-                {
-                    string actual = use.ArgumentList.Arguments[i].Expression.ToString();
-                    var callerRoot = use.SyntaxTree.GetRoot();
-                    var reg = callerRoot.DescendantNodes().OfType<InvocationExpressionSyntax>().Single(m => m.Expression.ToString() == "Multiplayer.RegisterAction" && m.Parent is AssignmentExpressionSyntax a && a.Left.ToString() == actual);
-                    var parts = reg.ArgumentList.Arguments;
-                    var handler = ((InvocationExpressionSyntax)parts[1].Expression).ArgumentList.Arguments[0].Expression.ToString();
-                    var declaration = callerRoot.DescendantNodes().OfType<MethodDeclarationSyntax>().Single(m => m.Identifier.Text == handler);
-                    if (declaration.ParameterList.Parameters.Count != payload.Initializer.Expressions.Count || parts[2].Expression.ToString() != args1[1].Expression.ToString()) throw new Exception(handler);
-                    deferred++;
-                }
-                continue;
-            }
-            var ra = registration.ArgumentList.Arguments;
-            string name = ((InvocationExpressionSyntax)ra[1].Expression).ArgumentList.Arguments[0].Expression.ToString();
-            var method = root.DescendantNodes().OfType<MethodDeclarationSyntax>().Single(m => m.Identifier.Text == name);
-            if (method.ParameterList.Parameters.Count != payload.Initializer.Expressions.Count || ra[2].Expression.ToString() != args1[1].Expression.ToString()) throw new Exception(name);
-            matched++;
+            foreach (var arm in choice.Arms)
+                ValidateAction(arm.Expression, context, version, payload, location);
+            return;
         }
+
+        var field = models[id.SyntaxTree].GetSymbolInfo(id).Symbol;
+        if (field is not IFieldSymbol)
+            throw new Exception($"Unresolved action {id} in {Scope(context)} at {location}");
+        var registration = registrationFields[field].SingleOrDefault()
+            ?? throw new Exception($"Unregistered action {field} at {location}");
+        var parts = registration.ArgumentList.Arguments;
+        if (parts[0].Expression is not TypeOfExpressionSyntax host ||
+            models[registration.SyntaxTree].GetTypeInfo(host.Type).Type is not INamedTypeSymbol owner ||
+            parts[1].Expression is not InvocationExpressionSyntax handlerName ||
+            handlerName.Expression.ToString() != "nameof")
+            throw new Exception($"Unsupported registration for {field} at {location}");
+        var handler = handlerName.ArgumentList.Arguments.Single().Expression.ToString();
+        var declaration = owner.GetMembers(handler).OfType<IMethodSymbol>().Single();
+        if (declaration.Parameters.Length != payload.Initializer.Expressions.Count ||
+            parts[2].Expression.ToString() != version.Expression.ToString())
+            throw new Exception($"Action contract mismatch for {owner}.{handler} at {location}");
+    }
+
+    foreach (var req in invocations.Where(call => call.Expression.ToString() == "Multiplayer.RequestAction"))
+    {
+        var file = req.SyntaxTree.FilePath;
+        var root = req.SyntaxTree.GetRoot();
+        var args1 = req.ArgumentList.Arguments;
+        if (args1.Count < 3) throw new Exception($"Missing RequestAction arguments in {file}");
+        var id = args1[0].Expression;
+        var location = $"{file}:{req.GetLocation().GetLineSpan().StartLinePosition.Line + 1} ({id})";
+        if (args1[2].Expression is not ArrayCreationExpressionSyntax { Initializer: not null } payload)
+            throw new Exception("Unknown payload at " + location);
+        var helper = req.Ancestors().OfType<MethodDeclarationSyntax>().First();
+        if (Path.GetFileName(dir) == "MPCompat_RunAndGunFeedback" && Path.GetFileName(file) == "Startup.cs" && NativeToggle(req))
+        {
+            var v12 = Path.Combine(ws, "3825809806/Compat/Api/Assemblies/RimworldMultiplayer.Api.v12.dll");
+            if (File.Exists(v12)) Assembly.LoadFrom(v12);
+            var official = Assembly.LoadFrom(Path.Combine(ws, "3825809806/Compat/RunAndGunMultiplayer/Assemblies/RunAndGunMultiplayer.dll"))
+                .GetType("RunAndGunMultiplayer.Startup", true);
+            var feedback = Mod("RunAndGunFeedback", "Startup");
+            var request = AccessTools.Method(official, "RequestToggle", new[] { typeof(Pawn) });
+            var action = AccessTools.Field(official, "action");
+            var host = AccessTools.Method(official, "SetMovingFire", new[] { typeof(Pawn), typeof(bool) });
+            var version = root.DescendantNodes().OfType<VariableDeclaratorSyntax>().Single(v => v.Identifier.Text == "ExistingActionVersion");
+            Check(version.Initializer?.Value.ToString() == "1" && action.IsStatic && action.FieldType == typeof(string) && host is { IsStatic: true } &&
+                (int)AccessTools.Field(feedback, "ExistingActionVersion").GetRawConstantValue() == 1 &&
+                (bool)AccessTools.Method(feedback, "SameRequestContract").Invoke(null, new object[] { request, action }),
+                "RunAndGun installed CT v1 handler and request (Pawn, bool)");
+            foreach (var bad in new[] { "action, 2, new object[] { pawn, entry.Desired }",
+                "action, ExistingActionVersion, new object[] { pawn }",
+                "action, ExistingActionVersion, new object[] { entry.Desired, pawn }" })
+            {
+                var changed = helper.ReplaceNode(req.ArgumentList, SyntaxFactory.ParseArgumentList("(" + bad + ", null)"));
+                Check(!NativeToggle(changed.DescendantNodes().OfType<InvocationExpressionSyntax>()
+                    .Single(x => x.Expression.ToString() == "Multiplayer.RequestAction")), "RunAndGun rejects " + bad);
+            }
+            native++;
+            continue;
+        }
+
+        var parameter = helper.ParameterList.Parameters.SingleOrDefault(p => p.Identifier.Text == id.ToString());
+        if (parameter != null)
+        {
+            int index = helper.ParameterList.Parameters.IndexOf(parameter);
+            // EdgeUI.RequestCaravan can be called from a sibling class that registers the action.
+            var helperOwner = helper.Ancestors().OfType<ClassDeclarationSyntax>().First().Identifier.Text;
+            var qualified = helperOwner + "." + helper.Identifier.Text;
+            var calls = invocations.Where(call => call.Expression.ToString() == qualified ||
+                (Scope(call) == Scope(helper) && call.Expression.ToString() == helper.Identifier.Text)).ToArray();
+            if (calls.Length == 0) throw new Exception("No caller of " + qualified + " at " + location);
+            foreach (var use in calls)
+            {
+                ValidateAction(use.ArgumentList.Arguments[index].Expression, use, args1[1], payload, location);
+                deferred++;
+            }
+            continue;
+        }
+
+        var model = models[id.SyntaxTree];
+        if (model.GetSymbolInfo(id).Symbol is ILocalSymbol local)
+        {
+            var binding = local.DeclaringSyntaxReferences.Single().GetSyntax() as VariableDeclaratorSyntax;
+            if (binding?.Initializer?.Value is not SwitchExpressionSyntax choice ||
+                binding.SpanStart >= req.SpanStart ||
+                helper.DescendantNodes().OfType<AssignmentExpressionSyntax>().Any(assignment =>
+                    SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(assignment.Left).Symbol, local)))
+                throw new Exception("Unsupported action binding at " + location);
+            id = choice;
+        }
+
+        ValidateAction(id, req, args1[1], payload, location);
+        matched++;
     }
 }
 Check(matched >= 40 && deferred >= 10 && native == 1, $"action arities and versions: {matched} direct, {deferred} indirect, {native} native");

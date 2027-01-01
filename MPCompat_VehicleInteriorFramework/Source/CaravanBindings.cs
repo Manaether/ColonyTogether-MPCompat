@@ -15,7 +15,7 @@ internal static partial class CaravanBridge
     internal sealed class Bindings
     {
         internal readonly Type Vehicle = Bridge.Vf("Vehicles.VehiclePawn");
-        internal readonly MethodInfo Form, Reform, AskLeave, DebugForm, ConfirmVif, Check, Seats,
+        internal readonly MethodInfo Form, Reform, AskLeave, DebugForm, ConfirmVif, Send, Check, Seats,
             CanOperate, AssignSeat, ResolveSeats, Crew, Start, Dirty, MapRoute, TryHaul, OpenInterior;
         internal readonly FieldInfo Formation, Handlers, Assignments, Role, SeatHandler, JobVehicles;
         internal readonly PropertyInfo Dialog, Lead, Destination, Aboard, AllAssignments, Slots;
@@ -47,6 +47,7 @@ internal static partial class CaravanBridge
             DebugForm = Method(typeof(Dialog_FormCaravan), "DebugTryFormCaravanInstantly");
             ConfirmVif = Method(selection, "ConfirmReform", typeof(Dialog_FormCaravan), typeof(bool).MakeByRefType());
             Check = Method(formationClass, "CheckForErrors");
+            Send = Method(formationClass, "TrySendVehicleCaravan", typeof(Dialog_FormCaravan));
             Formation = Field(formationClass, "formation");
             Dialog = Property(formationInfo, "Dialog");
             Lead = Property(formationInfo, "LeadVehicle");

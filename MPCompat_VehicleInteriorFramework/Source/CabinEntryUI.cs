@@ -80,27 +80,14 @@ internal sealed partial class CabinEntry
 
         private void Filters(float w)
         {
-            int groups = roster.Count(CabinGroup.Away) == 0 ? 3 : 4;
-            float width = (w - (groups - 1) * 8) / groups;
-            string tip = Text("Show or hide this group without changing access.",
-                "Afficher ou masquer ce groupe sans modifier les droits d’accès.");
-            for (int i = 0; i < groups; i++)
-            {
-                var group = (CabinGroup)i;
-                string label = $"{GroupName(group)} ({roster.Count(group)})";
-                if (!ui.Filter(new Rect(i * (width + 8), 90, width, 32), label, roster.Shown(group), tip)) continue;
-                roster.Toggle(group);
-                scroll = default;
-            }
-
-            if (ui.Search(new Rect(0, 130, w - 308, 32), ref query, Text("Search by name", "Rechercher par nom")))
+            if (ui.Search(new Rect(0, 92, w - 308, 32), ref query, Text("Search by name or species", "Rechercher par nom ou espèce")))
             {
                 roster.Search(query);
                 scroll = default;
             }
-            if (ui.Button(new Rect(w - 300, 130, 146, 32), Text("Assign visible", "Cocher visibles")))
+            if (ui.Button(new Rect(w - 300, 92, 146, 32), Text("Assign visible", "Cocher visibles")))
                 roster.SetVisible(true);
-            if (ui.Button(new Rect(w - 146, 130, 146, 32), Text("Unassign visible", "Décocher visibles")))
+            if (ui.Button(new Rect(w - 146, 92, 146, 32), Text("Unassign visible", "Décocher visibles")))
                 roster.SetVisible(false);
         }
 
@@ -118,24 +105,33 @@ internal sealed partial class CabinEntry
                 "An empty list lets everyone in. Access covers work, hauling and entry from a seat. Anyone can still board or leave.",
                 "Liste vide, accès libre. L’accès couvre le travail, le transport et l’entrée depuis un siège. Sortie et embarquement libres."));
             Filters(w);
-            var outer = new Rect(0, 172, w, rect.height - 266);
+            var outer = new Rect(0, 134, w, rect.height - 228);
             const float stride = 42f;
-            var rows = roster.Visible;
-            if (rows.Count == 0)
-                Widgets.Label(outer, Text("No matches. Check the groups and search.", "Aucun résultat. Vérifiez les groupes et la recherche."));
+            var lines = roster.Lines;
+            if (lines.Count == 0)
+                Widgets.Label(outer, Text("No matches.", "Aucun résultat."));
             else
             {
-                var view = ui.Begin(outer, ref scroll, rows.Count * stride);
+                float height = lines.Count * stride;
+                scroll.y = Mathf.Clamp(scroll.y, 0, Mathf.Max(0, height - outer.height));
+                var view = ui.Begin(outer, ref scroll, height);
                 try
                 {
                     int first = Math.Max(0, (int)(scroll.y / stride));
-                    for (int i = first; i < rows.Count && i * stride < scroll.y + outer.height; i++)
+                    for (int i = first; i < lines.Count && i * stride < scroll.y + outer.height; i++)
                     {
-                        var row = rows[i];
-                        bool on = roster.AssignedTo(row.Id);
-                        var line = new Rect(0, i * stride, view.width, stride - 4);
-                        bool next = ui.Row(line, row, on, i);
-                        if (next != on) roster.Set(row, next);
+                        var line = lines[i];
+                        float indent = (line.Section.Race == null ? 0 : 20) + (line.IsHeader ? 0 : 20);
+                        var bounds = new Rect(indent, i * stride, view.width - indent, stride - 4);
+                        if (line.IsHeader)
+                        {
+                            DrawSection(bounds, line.Section);
+                            continue;
+                        }
+
+                        bool on = roster.AssignedTo(line.Row.Id);
+                        bool next = ui.Row(bounds, line.Row, on, i);
+                        if (next != on) roster.Set(line.Row, next);
                     }
                 }
                 finally { ui.End(); }
@@ -151,6 +147,19 @@ internal sealed partial class CabinEntry
             if (ui.Button(new Rect(0, rect.height - 36, 132, 36), "Cancel".Translate())) Close();
             if (ui.Button(new Rect(w - 168, rect.height - 36, 168, 36), Text("Apply", "Appliquer"), true))
                 Apply();
+        }
+
+        private void DrawSection(Rect bounds, CabinSection section)
+        {
+            string name = section.Race == null ? GroupName(section.Group) : section.Race.LabelCap.ToString();
+            var (assigned, total) = roster.Tally(section);
+            var (expand, toggle) = ui.Section(bounds, section, $"{name} ({assigned}/{total})",
+                roster.Shown(section), assigned, total,
+                Text("Expand or collapse the list.", "Développer ou replier la liste."),
+                Text("Change access for every member, including hidden rows.",
+                    "Modifier l’accès de tous les membres, y compris les lignes masquées."));
+            if (expand) roster.Toggle(section);
+            if (toggle) roster.ToggleSelection(section);
         }
 
         private static string Changed => Text("Cabin access changed or could not be saved. Reopen Cabin access.",

@@ -37,4 +37,6 @@
   <Project Path="MPCompat_SynthriadaGeneFarm/Source/MPCompat_SynthriadaGeneFarm.csproj" />
   <Project Path="MPCompat_LfsSaves/Source/MPCompat_LfsSaves.csproj" />
   <Project Path="MPCompat_WalkTheWorld/Source/MPCompat_WalkTheWorld.csproj" />
+  <Project Path="MPCompat_MultiplayerSaveOptimization/Source/MPCompat_MultiplayerSaveOptimization.csproj" />
+  <Project Path="MPCompat_VehicleInteriorFramework/Source/MPCompat_VehicleInteriorFramework.csproj" />
 </Solution>

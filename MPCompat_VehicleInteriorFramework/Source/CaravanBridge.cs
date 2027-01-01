@@ -25,6 +25,8 @@ internal static partial class CaravanBridge
         api = new Bindings();
         action = Multiplayer.RegisterAction(typeof(CaravanBridge), nameof(Apply), Version, ActionPolicy.CancelNullArguments);
         Bridge.Require(action, "vehicle interior caravan packing");
+        harmony.Patch(api.Send, prefix: First(nameof(BeforeSend)));
+        harmony.Patch(api.Check, prefix: First(nameof(BeforeCheck)));
         harmony.Patch(api.Form, prefix: First(nameof(Form)));
         harmony.Patch(api.Reform, prefix: First(nameof(Reform)));
         harmony.Patch(api.AskLeave, prefix: First(nameof(AskLeave)));
@@ -36,6 +38,47 @@ internal static partial class CaravanBridge
         new HarmonyMethod(typeof(CaravanBridge), method) { priority = Priority.First };
 
     private static bool Guest => Bridge.Active && !Bridge.Host;
+
+    // VF reads each row's ThingDef even at zero count, then reads Spawned on
+    // individual stacks. A guest can lose a stack while the dialog is open.
+    // Keep the row objects used by VF seat assignments and VIF supply tracking.
+    internal static bool PrepareSendRows(List<TransferableOneWay> rows)
+    {
+        static bool Missing(Thing t) => t?.def == null || t.Destroyed || t.stackCount <= 0;
+        bool stale = false;
+        foreach (var row in rows)
+        {
+            if (row?.things == null) return false;
+            if (row.things.Count == 0) stale = true;
+            long available = 0;
+            foreach (var thing in row.things)
+            {
+                if (Missing(thing)) stale = true;
+                else available += thing.stackCount;
+            }
+            if (available < row.CountToTransfer) return false;
+        }
+        if (stale)
+        {
+            foreach (var row in rows) row.things.RemoveAll(Missing);
+            rows.RemoveAll(row => row.things.Count == 0);
+            Log.Message("[MPCompat_VehicleInteriorFramework] Cleared stale caravan references before Send.");
+        }
+        return true;
+    }
+
+    private static bool BeforeSend(Dialog_FormCaravan __0) =>
+        !Guest || !HasInterior(__0?.transferables) || PrepareSendRows(__0.transferables) ||
+        Reject("The caravan selection changed. Reopen Form caravan and reselect the crew and supplies.");
+
+    // Warning confirmations and reforming can re-enter validation on a later tick.
+    private static bool BeforeCheck(ref bool __result)
+    {
+        if (!Guest || api.Formation.GetValue(null) is not { } info ||
+            api.Dialog.GetValue(info) is not Dialog_FormCaravan dialog || BeforeSend(dialog)) return true;
+        __result = false;
+        return false;
+    }
 
     private static bool Form(object[] __args)
     {
@@ -82,7 +125,7 @@ internal static partial class CaravanBridge
         rows != null && Vehicles(rows).Any(pawn => Bridge.Interior(pawn) != null);
 
     private static IEnumerable<Pawn> Vehicles(IEnumerable<TransferableOneWay> rows) =>
-        rows.Where(row => row.CountToTransfer > 0).SelectMany(row => row.things.OfType<Pawn>())
+        rows.Where(row => row?.CountToTransfer > 0 && row.things != null).SelectMany(row => row.things.OfType<Pawn>())
             .Where(api.Vehicle.IsInstanceOfType).Distinct();
 
     private static bool Submit(List<TransferableOneWay> rows, IntVec3 meet, IntVec3 exit,
