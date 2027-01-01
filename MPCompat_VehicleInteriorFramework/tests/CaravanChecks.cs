@@ -19,6 +19,7 @@ internal static class CaravanChecks
         CheckColonyActor(check);
         CheckSendRows(check);
         CheckHostRows(check);
+        CheckReformPassengers(check);
         CheckDeparture(check);
         check(CaravanBridge.ValidRows(new[] { 1, 1, 12, 4, 2, 29, 30 }), "accept bounded caravan rows");
         check(!CaravanBridge.ValidRows(new[] { 1, 1, 12, 4, 2, 29, 12 }), "reject duplicate things across rows");
@@ -141,6 +142,33 @@ internal static class CaravanChecks
         host.Remove(31);
         check(CaravanBridge.ResolveRow(manifest, 0, host, _ => true, out _) == CaravanBridge.UnavailableRow,
             "a missing host crew member still blocks departure");
+    }
+
+    private static void CheckReformPassengers(Action<bool, string> check)
+    {
+        var passenger = (Pawn)RuntimeHelpers.GetUninitializedObject(typeof(Pawn));
+        passenger.thingIDNumber = 31;
+        passenger.inventory = new Pawn_InventoryTracker(passenger);
+        var sword = new Supply { def = new ThingDef { defName = "MeleeWeapon_MonoSword", category = ThingCategory.Item },
+            thingIDNumber = 301, stackCount = 1 };
+        passenger.inventory.innerContainer.InnerListForReading.Add(sword);
+        var leftBehind = (Pawn)RuntimeHelpers.GetUninitializedObject(typeof(Pawn));
+        leftBehind.thingIDNumber = 32;
+        Pawn[] sendable = { passenger, leftBehind };
+        // A selected pawn needs its own row. An ID in a multi-stack cargo row
+        // must never grant access to that pawn's inventory.
+        int[] manifest = { 1, 1, 301, 1, 1, 31, 1, 2, 302, 32 };
+        IEnumerable<Pawn> Eligible(bool reform) => CaravanBridge.ReformPassengers(manifest, reform, sendable);
+        var cargo = Eligible(true).Where(pawn => pawn.inventory != null).SelectMany(pawn => pawn.inventory.innerContainer)
+            .ToDictionary(item => item.thingIDNumber);
+        check(CaravanBridge.ResolveRow(manifest, 0, cargo, _ => true, out var swordRow) == 1 &&
+            swordRow.CountToTransfer == 1 && swordRow.things.Single() == sword,
+            "reform resolves the auto-selected monosword in the outside passenger's inventory");
+        check(Eligible(true).Select(pawn => pawn.thingIDNumber).SequenceEqual(new[] { 31 }),
+            "reform ignores an unselected pawn whose ID was supplied as a cargo candidate");
+        check(CaravanBridge.ResolveRow(manifest, 0, cargo, _ => false, out _) == -2,
+            "personal inventory still has to pass host permission checks");
+        check(!Eligible(false).Any(), "ordinary formation keeps the existing inventory search scope");
     }
 
     private static void CheckDeparture(Action<bool, string> check)

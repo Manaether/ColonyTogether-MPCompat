@@ -59,7 +59,11 @@ internal static partial class CaravanBridge
         var inventoryOwners = new Dictionary<Thing, Pawn>();
         var existingCargo = new HashSet<Thing>();
         Track(CaravanFormingUtility.AllReachableColonyItems(origin, true, reform, false));
-        Track(CaravanFormingUtility.AllSendablePawns(origin, true, reform, false, false, false, -1));
+        var outside = CaravanFormingUtility.AllSendablePawns(origin, true, reform, false, false, false, -1);
+        Track(outside);
+        foreach (Pawn passenger in ReformPassengers(manifest, reform,
+                     outside.Where(p => !api.Vehicle.IsInstanceOfType(p) && Dialog_FormCaravan.CanListInventorySeparately(p))))
+            TrackInventory(passenger, alreadyLoaded: false);
         foreach (Pawn vehicle in vehicles)
         {
             Track(new[] { vehicle });
@@ -166,6 +170,8 @@ internal static partial class CaravanBridge
             Bridge.Authorized(sender, pawn, out int actual) && actual == colony;
         bool MayLoad(Thing thing) => api.Controls(sender, thing) &&
             (thing.Faction == null || thing.Faction == faction) && !thing.IsForbidden(faction) &&
+            (!reform || thing.ParentHolder is not Pawn_InventoryTracker pocket || pocket.pawn.Map != origin ||
+                api.Vehicle.IsInstanceOfType(pocket.pawn) || inventoryOwners.ContainsKey(thing)) &&
             (!inventoryOwners.TryGetValue(thing, out Pawn holder) || Owned(holder));
         void Track(IEnumerable<Thing> things)
         {
@@ -173,17 +179,31 @@ internal static partial class CaravanBridge
                 if (requested.Contains(thing.thingIDNumber))
                     byId.TryAdd(thing.thingIDNumber, thing);
         }
-        void TrackInventory(Pawn pawn)
+        void TrackInventory(Pawn pawn, bool alreadyLoaded = true)
         {
             if (pawn.inventory == null) return;
             foreach (Thing thing in pawn.inventory.innerContainer)
             {
-                existingCargo.Add(thing);
+                if (alreadyLoaded) existingCargo.Add(thing);
                 if (!requested.Contains(thing.thingIDNumber)) continue;
                 inventoryOwners.TryAdd(thing, pawn);
                 byId.TryAdd(thing.thingIDNumber, thing);
             }
         }
+    }
+
+    // RimWorld separately lists outside pawn inventory when reforming. Match
+    // only exact passenger rows before looking up their selected cargo IDs.
+    internal static IEnumerable<Pawn> ReformPassengers(int[] manifest, bool reform, IEnumerable<Pawn> sendable)
+    {
+        if (!reform) yield break;
+        var selected = new HashSet<int>();
+        for (int i = 0; i < manifest.Length; i += 2 + manifest[i + 1])
+            if (manifest[i] == 1 && manifest[i + 1] == 1)
+                selected.Add(manifest[i + 2]);
+        foreach (Pawn pawn in sendable)
+            if (selected.Contains(pawn.thingIDNumber))
+                yield return pawn;
     }
 
     // ValidRows has already checked bounds and uniqueness. A cargo row lists
