@@ -12,6 +12,11 @@ var game = Environment.GetEnvironmentVariable("RW_GAME") ?? throw new Exception(
 var ws = Environment.GetEnvironmentVariable("RW_WS") ?? throw new Exception("Set RW_WS");
 AssemblyLoadContext.Default.Resolving += (ctx, n) => File.Exists(Path.Combine(game, n.Name + ".dll"))
     ? ctx.LoadFromAssemblyPath(Path.Combine(game, n.Name + ".dll")) : null;
+AssemblyLoadContext.Default.Resolving += (ctx, n) =>
+{
+    string dll = Path.Combine(ws, "2023507013/1.7/Assemblies", n.Name + ".dll");
+    return File.Exists(dll) ? ctx.LoadFromAssemblyPath(dll) : null;
+};
 var core = Assembly.LoadFrom(Path.Combine(ws, "3825809806/Assemblies/ColonyTogether.Prototype.dll"));
 Assembly.LoadFrom(Path.Combine(ws, "3825809806/Compat/Api/Assemblies/RimworldMultiplayer.Api.v12.dll"));
 var sandbox = new Harmony("isolated.saveoptimization.probe");
@@ -119,6 +124,8 @@ try
     AccessTools.PropertySetter(typeof(Map),"Disposed").Invoke(disposed, new object[]{true});
     Call("Removed",world,disposed);
     Check(rows.Count==total,"finished map removal reclaims defaults");
+    GridChecks.Run(Check);
+    SaveChecks.Run(core, sandbox, Check);
 }
 finally
 {
@@ -141,6 +148,7 @@ Console.WriteLine($"{count} save optimization checks passed.");
 
 internal static class ProbeSession
 {
+    internal static readonly List<string> Messages = new();
     internal static readonly string Folder = Directory.CreateTempSubdirectory("ranch-probe-").FullName;
     public static bool Scratch(ref string __result) { __result = Folder; return false; }
     public static bool Off(ref bool __result) { __result = false; return false; }
@@ -153,6 +161,7 @@ internal static class ProbeSession
     }
     public static bool Record(string __0)
     {
+        if (__0.Contains("[MPCompat_MultiplayerSaveOptimization]")) Messages.Add(__0);
         if (__0.Contains("thread") || __0.Contains("DefOf") || __0.Contains("UnityData")) return false;
         Console.WriteLine(__0[..Math.Min(__0.Length, 200)]);
         return false;

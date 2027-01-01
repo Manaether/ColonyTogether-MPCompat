@@ -3,9 +3,9 @@
   <name>[AE-MPCompat] - RimWorld Multiplayer - Save Optimization</name>
   <author>Manaether</author>
   <packageId>mpcompat.multiplayersaveoptimization</packageId>
-  <modVersion>0.1.0</modVersion>
+  <modVersion>0.2.0</modVersion>
   <supportedVersions><li>1.7</li></supportedVersions>
-  <description>Removes redundant default auto-slaughter records for past maps on the host. Existing worlds are handled on host startup. Current maps and customized limits are preserved. Logs save timing and ranch counts. Requires the reviewed Multiplayer 0.64 build. Test on a backup.</description>
+  <description>Removes redundant default auto-slaughter records for past maps on the host. Existing worlds are handled on host startup. Current maps and customized limits are preserved. Dedicated saves use compact XML and omit only default barrier color grids from the reviewed Vanilla Gravship Expanded build. Reports save sections, multiplayer tick holds and observed world tick gaps. Requires the reviewed Multiplayer 0.64 build. Test on a backup.</description>
   <modDependencies>
     <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName></li>
     <li><packageId>Rimworld.Multiplayer</packageId><displayName>RimWorld Multiplayer</displayName><steamWorkshopUrl>https://steamcommunity.com/sharedfiles/filedetails/?id=3825809806</steamWorkshopUrl></li>

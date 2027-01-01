@@ -3,16 +3,16 @@
   "feature": "Save Optimization",
   "workshop": "3825809806",
   "status": "experimental",
-  "covers": "Host cleanup of default auto-slaughter rules for past map IDs on existing world startup, map disposal and before server saves. Preserves active maps and custom rules. Logs wall time for saves.",
-  "missing": "Verify pause duration, reconnects and reloads on a disposable live host. Requires the reviewed Multiplayer 0.64 build. Does not change the save format or group limit.",
+  "covers": "Host cleanup of stale default ranch records. Dedicated manual saves and autosaves use compact XML, skip complete default barrier color grids on the reviewed Vanilla Gravship Expanded build and report tick holds, world tick gaps and exclusive serialization times.",
+  "missing": "Validate live pause duration, reload, custom barrier colors and guest reconnects. Requires reviewed Multiplayer 0.64. Other Gravship builds use native grids. Tick hold rules and group limits are unchanged.",
   "packageId": "mpcompat.multiplayersaveoptimization",
   "testedAgainst": {
-    "patchVersion": "0.1.0",
+    "patchVersion": "0.2.0",
     "patchFiles": [
       {
         "path": "Assemblies/MPCompat_MultiplayerSaveOptimization.dll",
-        "sha256": "3444651767ea8497e206dedb3b9965b31f06d274484caec21f9f6c7b387031bb",
-        "assemblyMvid": "842e8850-25be-4ed0-b4d8-1671c388b481"
+        "sha256": "b50b775f8a5d30422a2d070117c0fde2c970f737441b347db9b34545a6cd1d92",
+        "assemblyMvid": "c9c10c18-d9c9-4502-bf92-7c2b8ef7eb25"
       }
     ],
     "rimworld": "1.7.5041 rev1065",
@@ -55,7 +55,59 @@
     ],
     "offline": "passed",
     "live": "pending",
-    "note": "Host callbacks, malformed snapshots, all limits and flags, Scribe round trips and an existing save copy passed. Default records on loaded maps and custom rules on past maps survive. Live timing pending."
+    "note": "Dedicated sync, sliced capture, exception recovery, retry and CT XML validator passed. Native Vanilla Gravship Expanded loader rebuilt default grids and one custom color retained the entire grid. Ranch round trips passed on old and current saves. Live tick gaps, reload and reconnect pending."
   },
-  "compatibilityHistory": []
+  "compatibilityHistory": [
+    {
+      "patchVersion": "0.1.0",
+      "patchFiles": [
+        {
+          "path": "Assemblies/MPCompat_MultiplayerSaveOptimization.dll",
+          "sha256": "3444651767ea8497e206dedb3b9965b31f06d274484caec21f9f6c7b387031bb",
+          "assemblyMvid": "842e8850-25be-4ed0-b4d8-1671c388b481"
+        }
+      ],
+      "rimworld": "1.7.5041 rev1065",
+      "colonyTogether": {
+        "packageId": "Rimworld.Multiplayer",
+        "workshop": "3825809806",
+        "version": "0.64",
+        "files": [
+          {
+            "path": "Assemblies/ColonyTogether.Prototype.dll",
+            "sha256": "0bfecca47dacfd41d7c1840cd866c63be99b570330b709580b59c4eb7df95ebc",
+            "assemblyMvid": "756c567e-e714-4b13-820a-276642c1c53f"
+          },
+          {
+            "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v12.dll",
+            "sha256": "1c2e4a092329c51b8a0e8cb87a8684aee3bd8de5fe65e6f2461d9c8106f11ec8",
+            "assemblyMvid": "67777728-c9ce-437e-958a-817bda76b98a"
+          }
+        ]
+      },
+      "multiplayerApi": 12,
+      "targets": [
+        {
+          "packageId": "Rimworld.Multiplayer",
+          "workshop": "3825809806",
+          "version": "0.64",
+          "files": [
+            {
+              "path": "Assemblies/ColonyTogether.Prototype.dll",
+              "sha256": "0bfecca47dacfd41d7c1840cd866c63be99b570330b709580b59c4eb7df95ebc",
+              "assemblyMvid": "756c567e-e714-4b13-820a-276642c1c53f"
+            },
+            {
+              "path": "Compat/Api/Assemblies/RimworldMultiplayer.Api.v12.dll",
+              "sha256": "1c2e4a092329c51b8a0e8cb87a8684aee3bd8de5fe65e6f2461d9c8106f11ec8",
+              "assemblyMvid": "67777728-c9ce-437e-958a-817bda76b98a"
+            }
+          ]
+        }
+      ],
+      "offline": "passed",
+      "live": "pending",
+      "note": "Host callbacks, malformed snapshots, all limits and flags, Scribe round trips and an existing save copy passed. Default records on loaded maps and custom rules on past maps survive. Live timing pending."
+    }
+  ]
 }

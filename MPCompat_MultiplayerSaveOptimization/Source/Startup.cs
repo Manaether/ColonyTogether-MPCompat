@@ -8,7 +8,7 @@ using RimWorld;
 using RimworldMultiplayer.Api;
 using Verse;
 
-[assembly: AssemblyVersion("0.1.0.0")]
+[assembly: AssemblyVersion("0.2.0.0")]
 [assembly: InternalsVisibleTo("Probe")]
 
 namespace MPCompat_MultiplayerSaveOptimization;
@@ -17,10 +17,12 @@ namespace MPCompat_MultiplayerSaveOptimization;
 public static class Startup
 {
     internal const string Id = "mpcompat.multiplayersaveoptimization";
-    private const string Tag = "[MPCompat_MultiplayerSaveOptimization] ";
+    internal const string Tag = "[MPCompat_MultiplayerSaveOptimization] ";
     private static readonly Guid Core64 = new("756c567e-e714-4b13-820a-276642c1c53f");
     private static FieldInfo nextMapId, authorityComponent, host;
     private static bool disabled;
+
+    internal static bool HasHost => host.GetValue(null) != null;
 
     static Startup()
     {
@@ -62,6 +64,18 @@ public static class Startup
             disabled = true;
             harmony.UnpatchAll(Id);
             Log.Warning(Tag + "Disabled. " + error);
+            return;
+        }
+
+        try
+        {
+            SaveScope.Install(harmony, ct);
+            GravshipGrid.Install(harmony);
+            Log.Message(Tag + "Dedicated save profiling enabled.");
+        }
+        catch (Exception error)
+        {
+            Log.Warning(Tag + "Dedicated save extension unavailable. " + error);
         }
     }
 
