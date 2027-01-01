@@ -1,6 +1,6 @@
 # [AE-MPCompat] - Vehicle Interior Framework
 
-Experimental 0.1.0 for RimWorld 1.7 and the recorded Multiplayer 0.64, Vehicle Framework and [Vehicle Interior Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3184281714) builds. Use a disposable copy of the campaign. Live multiplayer testing is pending.
+Experimental 0.2.0 for RimWorld 1.7 and the recorded Multiplayer 0.64, Vehicle Framework and [Vehicle Interior Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3184281714) builds. Use a disposable copy of the campaign. Live multiplayer testing is pending.
 
 ## Install and retrofit
 
@@ -11,27 +11,54 @@ Experimental 0.1.0 for RimWorld 1.7 and the recorded Multiplayer 0.64, Vehicle F
 
 Creation uses VIF's generator on the original vehicle and consumes no materials. The add-on does not rebuild vehicles, resize existing maps or batch-convert a save. Newly spawned vehicles follow VIF's automatic creation rules. The XML definitions also apply outside multiplayer while the package is enabled. Restore a pre-install backup to roll back safely.
 
-## Default usable floor
+## Driver seat and cargo
 
-These are gameplay estimates based on vehicle footprint, cargo capacity, crew and space taken up by equipment. The longer side follows the native RV. VIF adds a border outside this floor. A prior interior definition takes precedence. Manual VIF settings can override the defaults.
+- In a parked, undrafted vehicle outside caravan packing, select the **driver seat inside the cabin**. Choose **Place cargo box** for a legacy cabin or **Move cargo box** to relocate its existing access point. Pick an empty floor tile with a free adjacent square. The host checks ownership, vehicle, seat, old position and destination. Concurrent requests from the same starting point cannot create two boxes. The outside **Add cargo box** action can also find a free position automatically at home with empty seats.
+- To drive, select an eligible pawn inside, right-click the driver seat and choose **Enter cab**. VIF controls the boarding job, driver eligibility and seat swaps.
+- Select the box and choose **Cargo box**. Deposit a whole loose stack from the floor directly beside it or withdraw a stack to an empty neighboring tile. Diagonal tiles, reserved or forbidden deposits and nested containers are excluded. Transfers require the vehicle to be on a map and outside caravan packing. The box accesses the vehicle inventory, so moving it leaves that inventory intact.
+- The limit uses Vehicle Framework's current cargo capacity, including stat changes. Loose cabin items, vehicle inventory and items in resident and seated pawns' inventories count once. Installed furniture, pawn body weight and contents hidden inside special storage buildings outside VIF's item list are excluded. Moving a stack between cabin and box does not free capacity. If overloaded, take cargo off the vehicle.
+- Packing checks selected totals, individual units and the available capacity at delivery. An uneven fleet or unreachable items can still stall packing. Reduce or redistribute the load if needed. The departure checks include normal caravans, Walk the World, map exits and vehicle launches.
 
-| Floor | Vehicle |
-| --- | --- |
-| 3 × 2 | Prowler, Roadkill, Scytheman |
-| 3 × 3 | Bunsen, Highwayman, Mosquito, Toad, Traveller |
-| 4 × 3 | Bulldog, Burya, Lightning, Marshal, Udar |
-| 5 × 3 | Bang Bus, Wagon, Snatcher, Tango, Badger, Nomad, Springbok |
-| 5 × 4 | Paladin, Smuggler |
-| 7 × 5 | Mule, Roadrunner |
-| 8 × 5 | Hermano |
-| 9 × 5 | Wisent, Louie |
-| 9 × 7 | Goliath |
-| 13 × 7 | Big Rig |
-| 17 × 9 | Cherokee |
-| 7 × 7 | Trawler, from VIF |
-| 11 × 7 | RV, from VIF |
+## Floor plans
 
-No new interior for Dirtbike, Charley, Dinghy, Frog or Warbird. The patch adds no seats and leaves vehicle movement, cargo limits and flight rules to the original mods. Sizing an aircraft does not give it Walk the World land travel.
+The [32 layouts](Defs/VehicleLayouts.xml) follow the [vehicle artwork](tests/LayoutDesign.md). Each envelope excludes the outer wall. Hull tiles model tapered ends, engines, turrets and other unusable areas inside a rectangular pocket map. Floor counts include the standable cargo point and access tiles. The RV and Trawler retain their original envelopes. Matching default sizes enable shaping during multiplayer generation. Existing cabins retain their shape and custom dimensions that differ from the plan retain a rectangular floor.
+
+| Vehicle | Envelope | Floor tiles | Base cargo (kg) | Crew slots | Passenger slots |
+| --- | --- | --- | --- | --- | --- |
+| Badger | 6 × 4 | 18 | 260 | 2 | 4 |
+| Bang Bus | 6 × 4 | 22 | 140 | 1 | 5 |
+| Big Rig | 7 × 5 | 27 | 2200 | 1 | 1 |
+| Bulldog | 6 × 4 | 17 | 100 | 2 | 0 |
+| Bunsen | 5 × 4 | 14 | 80 | 2 | 0 |
+| Burya | 7 × 5 | 22 | 180 | 3 | 0 |
+| Cherokee | 11 × 5 | 47 | 4600 | 2 | 0 |
+| Goliath | 7 × 7 | 32 | 840 | 6 | 4 |
+| Hermano | 7 × 5 | 27 | 800 | 1 | 1 |
+| Highwayman | 5 × 4 | 15 | 180 | 2 | 1 |
+| Lightning | 5 × 3 | 10 | 240 | 1 | 1 |
+| Louie | 7 × 5 | 24 | 780 | 1 | 5 |
+| Marshal | 7 × 5 | 27 | 125 | 3 | 0 |
+| Mosquito | 5 × 4 | 14 | 100 | 1 | 3 |
+| Mule | 5 × 3 | 13 | 600 | 1 | 1 |
+| Nomad | 5 × 4 | 17 | 380 | 1 | 3 |
+| Paladin | 7 × 4 | 23 | 310 | 2 | 6 |
+| Prowler | 4 × 3 | 8 | 220 | 1 | 0 |
+| Roadkill | 4 × 4 | 11 | 60 | 1 | 0 |
+| Roadrunner | 6 × 4 | 20 | 600 | 1 | 1 |
+| RV | 11 × 7 | 69 | 550 | 1 | 1 |
+| Scytheman | 6 × 4 | 15 | 120 | 1 | 0 |
+| Smuggler | 7 × 3 | 16 | 460 | 1 | 3 |
+| Snatcher | 7 × 4 | 26 | 200 | 1 | 5 |
+| Springbok | 5 × 3 | 12 | 300 | 1 | 3 |
+| Tango | 6 × 4 | 19 | 260 | 2 | 4 |
+| Toad | 5 × 5 | 21 | 400 | 1 | 3 |
+| Traveller | 4 × 3 | 9 | 300 | 1 | 1 |
+| Trawler | 7 × 7 | 43 | 750 | 1 | 1 |
+| Udar | 5 × 5 | 18 | 125 | 3 | 0 |
+| Wagon | 5 × 3 | 13 | 320 | 1 | 3 |
+| Wisent | 7 × 5 | 29 | 600 | 1 | 9 |
+
+Dirtbike, Charley, Dinghy, Frog and Warbird remain excluded. Base values are from the recorded vehicle definitions. Upgrades and other mods may change them. These layouts do not add seats or enable land crossings for aircraft.
 
 ## Multiplayer behavior and limitations
 
@@ -43,6 +70,8 @@ No new interior for Dirtbike, Charley, Dinghy, Frog or Warbird. The patch adds n
 ## Live test checklist
 
 Use a guest, another player in the same colony and a separate colony. Try simultaneous retrofit, a foreign request and an occupied vehicle. Verify one map after reconnect. Pack with a seated driver, a pawn on the interior floor and a partial item stack. Change tabs, cancel and retry, travel normally and reform. Check edge and quest travel separately with different colony speeds. Verify pawn count, needs, cargo, exit links and control after return, save and reconnect. Test a destroyed vehicle only on a disposable copy. Check ordinary caravans and the five excluded models too.
+
+In a legacy cabin, have two players place or move the box concurrently. Check one box remains after reconnect. Test a blocked square, a foreign colony, deposit and withdrawal at capacity, upgraded capacity and a one-unit overload. Confirm the same cargo totals after moving the box and travelling. Have a guest enter the cab from inside, drive, disembark and reboard.
 
 ## Offline probes
 

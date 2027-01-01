@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using RimWorld;
 using RimworldMultiplayer.Api;
@@ -11,10 +12,16 @@ internal static partial class CaravanBridge
 {
     // VIF refreshes substitute cargo while packing. Enforce CT ownership when the
     // job picks a source as well as when the host accepts the original selection.
-    private static bool GuardPackingHaul(object __instance, Thing item, bool unloading, ref Job job, ref bool __result)
+    private static bool GuardPackingHaul(object __instance, Thing item, bool unloading, bool allowInventory,
+        ref IEnumerable<Map> destinations, ref Job job, ref bool __result)
     {
         if (!Bridge.Active) return true;
-        if (Bridge.Host && HaulSourceAllowed(__instance, item, unloading)) return true;
+        if (Bridge.Host && HaulSourceAllowed(__instance, item, unloading))
+        {
+            if (allowInventory && !unloading && item is not Pawn)
+                destinations = CargoRoutes.FloorDestinations(destinations);
+            return true;
+        }
         job = null;
         __result = false;
         return false;

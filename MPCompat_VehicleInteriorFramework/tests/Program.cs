@@ -54,15 +54,31 @@ if (args.Contains("--startup"))
     var packs = (System.Collections.IDictionary)AccessTools.Field(watch, "packOf").GetValue(null);
     packs[startup.Assembly] = pack;
     Check(Multiplayer.Available && Multiplayer.HostApiVersion == 12, "supplied facade detects CT API 12");
+    CargoBoxChecks.Setup();
     RuntimeHelpers.RunClassConstructor(startup.TypeHandle);
     Check(Startup.Ready && Harmony.HasAnyPatches(Startup.Id), "CT accepts actions and Harmony hooks");
     Check(Retrofit.Create(1, 2, 3, 7, 5) == 0, "offline retrofit refused");
+    Check(Retrofit.Equip(1, 2, 3, 4) == 0 && !CargoBox.Transfer(1, 2, 3, 4, true), "offline retrofit and box access refused");
+    Check(!CargoPlacement.PositionCargoBox(1, 2, 3, 0, -1, -1, 2, 2) &&
+        !CargoPlacement.PositionCargoBox(1, 2, 3, 4, 2, 2, 3, 3), "offline seat placement and movement refused");
+    Check(Harmony.GetPatchInfo(CargoPlacement.Gizmos)?.Owners.Contains(Startup.Id) == true,
+        "driver seat supports placing and moving cargo access");
+    foreach (var method in new[] {
+        AccessTools.DeclaredMethod(Bridge.Vif("RVwithPD.RemoteBox.EnterRemoteSeat_FloatMenuProvider"), "GetSingleOptionFor"),
+        AccessTools.DeclaredMethod(Bridge.Vif("RVwithPD.RemoteBox.JobDriver_BoardViaCab"), "MakeNewToils"),
+        AccessTools.DeclaredMethod(Bridge.Vif("RVwithPD.RemoteBox.RemoteSeat_Building"), "BoardPawn") })
+        Check(method != null && Harmony.GetPatchInfo(method)?.Owners.Contains(Startup.Id) != true,
+            "native Enter cab path retained for " + method?.Name);
+    foreach (var target in CargoRoutes.Targets())
+        Check(Harmony.GetPatchInfo(target)?.Owners.Contains(Startup.Id) == true, target.Name + " payload check installed");
     Check(CaravanBridge.Apply(null, null, null, null) < 0, "offline caravan request refused");
 }
 else
 {
     Stub(AccessTools.PropertyGetter(typeof(Prefs), "LogVerbose"), nameof(ProbeSession.Off));
     LayoutChecks.Run(ws, Check);
+    PayloadChecks.Run(Check);
+    CargoBoxChecks.Run(Check);
     RetrofitChecks.Run(Check);
     OwnershipChecks.Run(Check);
     CaravanChecks.Run(Check);

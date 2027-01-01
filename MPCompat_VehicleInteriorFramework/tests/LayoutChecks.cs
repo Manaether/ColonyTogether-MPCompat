@@ -42,7 +42,7 @@ internal static class LayoutChecks
         }
 
         Apply();
-        check(Size(defs, "VVE_Mule") == "7x5", "35-cell rectangular Mule");
+        HullChecks.Run(check, defs, native);
         check(Size(defs, "VVE_Trawler") == "7x7", "native Trawler unchanged");
         string[] excluded = { "Dirtbike", "Charley", "Dinghy", "Frog", "Warbird" };
         check(excluded.All(name => Size(defs, "VVE_" + name) == null), "five excluded models");
@@ -53,7 +53,7 @@ internal static class LayoutChecks
         var mule = defs.SelectSingleNode("Defs/Vehicles.VehicleDef[defName='VVE_Mule']/" + comp);
         mule["mapWidth"].InnerText = "9";
         Apply();
-        check(Size(defs, "VVE_Mule") == "9x5", "preserve a preexisting custom layout");
+        check(mule["mapWidth"].InnerText == "9" && mule.ParentNode.SelectNodes("li[@Class='RVwithPD.CompProperties_RVwitPD']").Count == 1, "preserve a preexisting custom layout");
 
         static string Size(XmlDocument doc, string model)
         {

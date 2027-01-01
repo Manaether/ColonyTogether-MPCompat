@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <ThingDef ParentName="BuildingBase">
+    <defName>AE_VIF_CargoBox</defName>
+    <thingClass>MPCompat_VehicleInteriorFramework.CargoBox</thingClass>
+    <label>vehicle cargo box</label>
+    <description>Transfer loose cargo between the floor beside this box and the linked vehicle's inventory.</description>
+    <graphicData>
+      <texPath>Things/Container/Container</texPath>
+      <graphicClass>Graphic_Multi</graphicClass>
+      <drawSize>(1,1)</drawSize>
+    </graphicData>
+    <size>(1,1)</size>
+    <passability>Standable</passability>
+    <rotatable>false</rotatable>
+    <useHitPoints>false</useHitPoints>
+    <stealable>false</stealable>
+    <leaveResourcesWhenKilled>false</leaveResourcesWhenKilled>
+    <filthLeaving IsNull="True" />
+    <building>
+      <ai_chillDestination>false</ai_chillDestination>
+      <isEdifice>false</isEdifice>
+      <isInert>true</isInert>
+      <deconstructible>false</deconstructible>
+    </building>
+  </ThingDef>
+</Defs>

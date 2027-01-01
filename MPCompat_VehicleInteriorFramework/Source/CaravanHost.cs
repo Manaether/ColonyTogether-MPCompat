@@ -127,6 +127,7 @@ internal static partial class CaravanBridge
             !passengers.Any(CanLead) ||
             vehicles.Any(pawn => pawn.Dead || pawn.Downed || CaravanFormingUtility.IsFormingCaravan(pawn)))
             return -5;
+        if (!Payload.ManifestFits(vehicles, rows)) return -6;
         if (!ValidateRoute(origin, vehicles, route, reform, out IntVec3 meet, out IntVec3 exit,
                 out PlanetTile start, out PlanetTile destination))
             return -4;

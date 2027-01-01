@@ -118,7 +118,7 @@ internal static class Travel
     }
 
     private static bool MayCarry(Link link) =>
-        Intact(link) && link.Vehicle.Faction != null && link.Vehicle.Faction == Faction.OfPlayer &&
+        Intact(link) && link.Vehicle.Faction != null && link.Vehicle.Faction == Faction.OfPlayer && Payload.CanDepart(link.Vehicle) &&
         !link.Pocket.mapPawns.AllPawns.Any(p => !p.Dead && p.Faction != link.Vehicle.Faction &&
             p.Faction?.def?.isPlayer == true);
 

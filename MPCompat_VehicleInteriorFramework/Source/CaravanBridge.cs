@@ -162,6 +162,7 @@ internal static partial class CaravanBridge
         -3 => "The crew, cargo, or seats changed. Reopen the caravan dialog and try again.",
         -4 => "The destination or departure point is no longer available.",
         -5 => "The caravan has no available driver for its required vehicle roles.",
+        -6 => "Selected cargo exceeds vehicle capacity.",
         _ => "The host could not start interior caravan packing."
     };
 }

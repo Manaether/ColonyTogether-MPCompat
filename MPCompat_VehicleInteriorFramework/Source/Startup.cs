@@ -23,6 +23,10 @@ public static class Startup
                 Bridge.Assembly("Vehicles").ManifestModule.ModuleVersionId != new Guid("016f1654-e269-4bee-b544-e6a5037db5e8"))
                 throw new NotSupportedException("Unreviewed Multiplayer, Vehicle Framework or Vehicle Interior Framework build.");
             Retrofit.Install(harmony);
+            CargoBox.Install(harmony);
+            CargoPlacement.Install(harmony);
+            Payload.Install(harmony);
+            CargoRoutes.Install(harmony);
             Ownership.Install(harmony);
             Travel.Install(harmony);
             CaravanBridge.Install(harmony);

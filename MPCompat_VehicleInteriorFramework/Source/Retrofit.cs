@@ -24,10 +24,11 @@ internal sealed class Retrofit
     private static readonly MethodInfo enabled = AccessTools.Method(Bridge.Vif("VehicleManager"), "InteriorEnabled", new[] { typeof(string) });
     private static readonly MethodInfo init = AccessTools.Method(Bridge.Vif("RVwithPD.CompRVwithPD"), "initPD", Type.EmptyTypes);
     private static readonly MethodInfo dirty = AccessTools.Method(Bridge.Ct("NativeJournal"), "MarkDirty", new[] { typeof(IEnumerable<Thing>) });
-    private static string action;
+    private static string action, addBoxAction;
     private readonly Game game = Current.Game;
     private readonly int mapId, pawnId, factionId, width, height;
     private readonly string label;
+    private readonly Map existing;
     private bool sent;
 
     private Retrofit(Pawn pawn, IntVec3 floor)
@@ -38,6 +39,7 @@ internal sealed class Retrofit
         width = floor.x;
         height = floor.z;
         label = pawn.LabelShort;
+        existing = Bridge.Interior(pawn);
     }
 
     internal static void Install(Harmony h)
@@ -48,24 +50,37 @@ internal sealed class Retrofit
         Bridge.Require(Multiplayer.RegisterWindowRule(typeof(Prompt), "local"), "retrofit dialog");
         action = Multiplayer.RegisterAction(typeof(Retrofit), nameof(Create), 1, ActionPolicy.None);
         Bridge.Require(action, "create interior");
+        addBoxAction = Multiplayer.RegisterAction(typeof(Retrofit), nameof(Equip), 1, ActionPolicy.None);
+        Bridge.Require(addBoxAction, "add cargo box");
         h.Patch(init, prefix: new HarmonyMethod(typeof(Retrofit), nameof(Begin)),
+            postfix: new HarmonyMethod(typeof(Retrofit), nameof(Finish)),
             finalizer: new HarmonyMethod(typeof(Retrofit), nameof(End)));
         h.Patch(AccessTools.Method(init.DeclaringType, "CompGetGizmosExtra"),
             postfix: new HarmonyMethod(typeof(Retrofit), nameof(Append)));
     }
 
     // Native auto-generation on new vehicles must use the vehicle's colony too.
-    private static bool Begin(ThingComp __instance, out IDisposable __state)
+    private static bool Begin(ThingComp __instance, out Hull.Generation __state)
     {
         __state = null;
         if (!Bridge.Active) return true;
         if (!Bridge.Host || __instance.parent is not Pawn pawn || pawn.Faction?.def?.isPlayer != true ||
             Find.Maps.Count > sbyte.MaxValue || !Unlinked(pawn, Find.Maps)) return false;
-        __state = Multiplayer.ColonyScope(pawn.Faction);
-        return Faction.OfPlayer == pawn.Faction;
+        var scope = Multiplayer.ColonyScope(pawn.Faction);
+        try
+        {
+            if (Faction.OfPlayer != pawn.Faction) return false;
+            __state = new Hull.Generation(__instance, scope);
+            return true;
+        }
+        finally
+        {
+            if (__state == null) scope?.Dispose();
+        }
     }
 
-    private static void End(IDisposable __state) => __state?.Dispose();
+    private static void Finish(Hull.Generation __state) => __state?.Complete();
+    private static void End(Hull.Generation __state) => __state?.Dispose();
 
     internal static bool Unlinked(Pawn pawn, IEnumerable<Map> maps) =>
         Bridge.Interior(pawn) == null && !maps.Any(map => Bridge.Vehicle(map) == pawn);
@@ -73,13 +88,15 @@ internal sealed class Retrofit
     internal static bool Parked(bool pathKnown, bool drafted, bool moving, bool forming, int occupants) =>
         pathKnown && !drafted && !moving && !forming && occupants == 0;
 
-    private static bool Empty(Pawn pawn)
+    internal static bool Stationary(Pawn pawn, bool requireEmpty = false)
     {
         var path = pather.GetValue(pawn);
         return Parked(path != null, drafted.GetValue(pawn) is not false,
-            path == null || moving.GetValue(path) is not false,
-            CaravanFormingUtility.IsFormingCaravan(pawn), (aboard.GetValue(pawn) as ICollection)?.Count ?? -1);
+            path == null || moving.GetValue(path) is not false, CargoBox.Packing(pawn),
+            requireEmpty ? (aboard.GetValue(pawn) as ICollection)?.Count ?? -1 : 0);
     }
+
+    private static bool Empty(Pawn pawn) => Stationary(pawn, requireEmpty: true);
 
     private static ThingComp Portal(ThingWithComps thing) => thing?.AllComps?.FirstOrDefault(portalType.IsInstanceOfType);
 
@@ -88,7 +105,7 @@ internal sealed class Retrofit
         floor = default;
         if (pawn == null || !vehicleType.IsInstanceOfType(pawn) || !pawn.Spawned || pawn.Destroyed || pawn.Dead ||
             pawn.Faction?.def?.isPlayer != true || pawn.Map.Parent is not Settlement || pawn.Map.ParentFaction != pawn.Faction ||
-            !pawn.def.defName.StartsWith("VVE_", StringComparison.Ordinal) || Bridge.Component(pawn) is not { } comp ||
+            Hull.Definition(pawn) == null || Bridge.Component(pawn) is not { } comp ||
             Bridge.Interior(pawn) != null || Portal(pawn) is not { } portal || link.GetValue(portal) != null ||
             enabled.Invoke(null, new object[] { pawn.def.defName }) is not true) return false;
         floor = (IntVec3)size.GetValue(comp.props);
@@ -109,12 +126,23 @@ internal sealed class Retrofit
             yield return gizmo;
         }
         if (!Startup.Ready || !Bridge.Active || __instance.parent is not Pawn pawn ||
-            pawn.Faction != Faction.OfPlayer || !Candidate(pawn, out var floor)) yield break;
+            pawn.Faction != Faction.OfPlayer || !pawn.Spawned || pawn.Dead) yield break;
+        var interior = Bridge.Interior(pawn);
+        IntVec3 floor = default;
+        if (interior == null)
+        {
+            if (!Candidate(pawn, out floor)) yield break;
+        }
+        else if (pawn.Map.Parent is not Settlement || pawn.Map.ParentFaction != pawn.Faction ||
+            !Hull.HasInterior(pawn) || CargoBox.Present(interior)) yield break;
         var command = new Command_Action
         {
-            defaultLabel = Text("Retrofit interior", "Aménager l’intérieur"),
-            defaultDesc = Text($"Create a {floor.x} × {floor.z} interior in this vehicle.",
-                $"Créer un intérieur de {floor.x} × {floor.z} dans ce véhicule."),
+            defaultLabel = interior == null ? Text("Retrofit interior", "Aménager l’intérieur") :
+                Text("Add cargo box", "Ajouter un coffre"),
+            defaultDesc = interior == null ? Text($"Create a shaped interior up to {floor.x} × {floor.z} with a cargo box.",
+                $"Créer un intérieur de {floor.x} × {floor.z} maximum avec un coffre.") :
+                Text("Fit a cargo box on an empty tile. Preserve the existing interior.",
+                    "Placer un coffre sur une case libre en conservant l’intérieur actuel."),
             icon = TexCommand.ForbidOff,
             action = new Retrofit(pawn, floor).Confirm
         };
@@ -137,16 +165,21 @@ internal sealed class Retrofit
     private void Confirm()
     {
         if (sent || !Bridge.Active || game != Current.Game) return;
-        Find.WindowStack.Add(new Prompt(Text(
-            $"Create a permanent {width} × {height} interior in {label}? Keep a backup before saving.",
-            $"Créer un intérieur permanent de {width} × {height} dans {label} ? Gardez une copie de la sauvegarde."), Submit));
+        Find.WindowStack.Add(new Prompt(existing == null ? Text(
+            $"Create a permanent interior up to {width} × {height} in {label}? Keep a backup before saving.",
+            $"Créer un intérieur permanent de {width} × {height} maximum dans {label} ? Gardez une copie de la sauvegarde.") :
+            Text($"Add a cargo box to the existing interior of {label}? The floor plan will stay unchanged.",
+                $"Ajouter un coffre dans {label} sans modifier l’intérieur existant ?"), Submit));
     }
 
     private void Submit()
     {
         if (sent || !Bridge.Active || game != Current.Game) return;
         sent = true;
-        Multiplayer.RequestAction(action, 1, new object[] { mapId, pawnId, factionId, width, height }, Completed);
+        if (existing != null)
+            Multiplayer.RequestAction(addBoxAction, 1, new object[] { mapId, pawnId, factionId, existing.uniqueID }, Completed);
+        else
+            Multiplayer.RequestAction(action, 1, new object[] { mapId, pawnId, factionId, width, height }, Completed);
     }
 
     private void Completed(ActionStatus status, object result, string reason)
@@ -155,7 +188,10 @@ internal sealed class Retrofit
         int code = status == ActionStatus.Completed && result is int value ? value : -1;
         string message = code switch
         {
+            1 when existing != null => Text($"Cargo box ready in {label}.", $"Coffre installé dans {label}."),
             1 => Text($"Interior ready in {label}.", $"Intérieur prêt dans {label}."),
+            0 when existing != null => Text("Check ownership and clear two adjacent interior floor tiles.",
+                "Vérifiez la colonie et libérez deux cases adjacentes dans l’intérieur."),
             0 => Text("Check colony ownership, seats, location and interior settings.",
                 "Vérifiez la colonie, les sièges, la position et les paramètres de l’intérieur."),
             _ => Text("Interior creation unconfirmed. Check the host log before saving.",
@@ -164,24 +200,41 @@ internal sealed class Retrofit
         Messages.Message(message, code == 1 ? MessageTypeDefOf.PositiveEvent : MessageTypeDefOf.RejectInput, historical: false);
     }
 
-    internal static int Create(int mapId, int pawnId, int factionId, int width, int height)
+    internal static int Create(int mapId, int pawnId, int factionId, int width, int height) =>
+        Execute(mapId, pawnId, factionId, width, height, null);
+
+    internal static int Equip(int mapId, int pawnId, int factionId, int interiorId) =>
+        Execute(mapId, pawnId, factionId, 0, 0, interiorId);
+
+    private static int Execute(int mapId, int pawnId, int factionId, int width, int height, int? interiorId)
     {
         if (!Startup.Ready || !Bridge.Host || !UnityData.IsInMainThread || Current.ProgramState != ProgramState.Playing ||
             Scribe.mode != LoadSaveMode.Inactive || MapGenerator.mapBeingGenerated != null ||
-            LongEventHandler.AnyEventNowOrWaiting || Find.Maps.Count > sbyte.MaxValue) return 0;
+            LongEventHandler.AnyEventNowOrWaiting || (interiorId == null && Find.Maps.Count > sbyte.MaxValue)) return 0;
         try
         {
             var map = Find.Maps.SingleOrDefault(m => m.uniqueID == mapId && !m.Disposed && !m.IsPocketMap);
             var pawn = map?.mapPawns.AllPawnsSpawned.SingleOrDefault(p => p.thingIDNumber == pawnId);
             if (pawn?.Faction?.loadID != factionId || !Bridge.Authorized(Multiplayer.CurrentPlayer, pawn, out int colony)) return 0;
             using var scope = Multiplayer.ColonyScope(pawn.Faction);
-            if (Faction.OfPlayer != pawn.Faction || !Bridge.MapAllowed(map, pawn.Faction, colony) || !map.IsPlayerHome ||
-                !Candidate(pawn, out var floor) || width != floor.x || height != floor.z ||
-                !Empty(pawn) || !Unlinked(pawn, Find.Maps)) return 0;
+            if (Faction.OfPlayer != pawn.Faction || !Bridge.MapAllowed(map, pawn.Faction, colony) ||
+                map.Parent is not Settlement || map.ParentFaction != pawn.Faction || !map.IsPlayerHome ||
+                !vehicleType.IsInstanceOfType(pawn) || !Empty(pawn)) return 0;
+            if (interiorId.HasValue)
+            {
+                var existing = Bridge.Interior(pawn);
+                if (existing == null || existing.uniqueID != interiorId.Value || !Find.Maps.Contains(existing) ||
+                    Portal(pawn) is not { } entry || link.GetValue(entry) is not ThingWithComps gate ||
+                    gate.Map != existing || Portal(gate) is not { } reverseGate || link.GetValue(reverseGate) != pawn)
+                    return 0;
+                return CargoBox.Open(pawn, existing) && Hull.AddBox(pawn, existing) ? 1 : 0;
+            }
+            if (!Candidate(pawn, out var floor) || width != floor.x || height != floor.z ||
+                !Unlinked(pawn, Find.Maps)) return 0;
 
             init.Invoke(Bridge.Component(pawn), null);
             var interior = Bridge.Interior(pawn);
-            if (interior == null || !Find.Maps.Contains(interior) || Bridge.Vehicle(interior) != pawn ||
+            if (interior == null || !Find.Maps.Contains(interior) || Bridge.Vehicle(interior) != pawn || !CargoBox.Present(interior) ||
                 link.GetValue(Portal(pawn)) is not ThingWithComps exit || exit.Map != interior ||
                 Portal(exit) is not { } reverse || link.GetValue(reverse) != pawn)
                 throw new InvalidOperationException("VIF did not finish linking the vehicle and its exit.");
