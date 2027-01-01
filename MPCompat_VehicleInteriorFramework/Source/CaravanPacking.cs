@@ -16,7 +16,8 @@ internal static partial class CaravanBridge
         Thing item, bool unloading, bool allowInventory, ref IEnumerable<Map> destinations, ref Job job, ref bool __result)
     {
         if (!Bridge.Active) return true;
-        if (Bridge.Host && !CaravanDeparture.Personal(__instance, ___passengers, item) &&
+        if (Bridge.Host && (item is Pawn || !ForceApproved(__instance)) &&
+            !CaravanDeparture.Personal(__instance, ___passengers, item) &&
             HaulSourceAllowed(__instance, item, unloading, ___reform, ___passengers))
         {
             if (allowInventory && !unloading && item is not Pawn)

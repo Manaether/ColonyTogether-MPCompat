@@ -57,41 +57,34 @@ internal static partial class CaravanBridge
         var onboard = new HashSet<Pawn>();
         var interiorResidents = new HashSet<Pawn>();
         var inventoryOwners = new Dictionary<Thing, Pawn>();
-        var existingCargo = new HashSet<Thing>();
         Track(CaravanFormingUtility.AllReachableColonyItems(origin, true, reform, false));
         var outside = CaravanFormingUtility.AllSendablePawns(origin, true, reform, false, false, false, -1);
         Track(outside);
         foreach (Pawn passenger in ReformPassengers(manifest, reform,
                      outside.Where(p => !api.Vehicle.IsInstanceOfType(p) && Dialog_FormCaravan.CanListInventorySeparately(p))))
-            TrackInventory(passenger, alreadyLoaded: false);
+            TrackOutsideInventory(passenger);
         foreach (Pawn vehicle in vehicles)
         {
             Track(new[] { vehicle });
-            TrackInventory(vehicle);
-            foreach (Pawn pawn in (IEnumerable)api.Aboard.GetValue(vehicle))
+            if (!ReadLoad(vehicle, out var cabin, out var seated, out var cargo)) return -8;
+            onboard.UnionWith(seated);
+            Track(seated);
+            if (cabin != null)
             {
-                onboard.Add(pawn);
-                Track(new[] { pawn });
-                TrackInventory(pawn);
+                interiorResidents.UnionWith(cabin.mapPawns.AllPawnsSpawned);
+                Track(CaravanFormingUtility.AllSendablePawns(cabin, true, false, false, false, false, -1));
             }
-            Map inside = Bridge.Interior(vehicle);
-            if (inside == null) continue;
-            object[] link = { vehicle, null };
-            if (inside.Disposed || Bridge.Vehicle(inside) != vehicle ||
-                api.OpenInterior.Invoke(null, link) is not true || !ReferenceEquals(link[1], inside)) return -8;
-            foreach (Pawn pawn in inside.mapPawns.AllPawnsSpawned)
+            foreach (var stack in cargo)
             {
-                interiorResidents.Add(pawn);
-                TrackInventory(pawn);
+                if (!ControlsStack(sender, faction, stack)) return -2;
+                if (!requested.Contains(stack.thingIDNumber)) continue;
+                if (stack.ParentHolder is Pawn_InventoryTracker pocket)
+                    inventoryOwners.TryAdd(stack, pocket.pawn);
+                byId.TryAdd(stack.thingIDNumber, stack);
             }
-            Track(CaravanFormingUtility.AllSendablePawns(inside, true, false, false, false, false, -1));
-            var floor = inside.listerThings.AllThings.Where(thing => thing.Spawned && thing.def.category == ThingCategory.Item).ToArray();
-            existingCargo.UnionWith(floor);
-            Track(floor);
         }
 
-        if (onboard.Concat(interiorResidents).Any(pawn => !Owned(pawn)) ||
-            existingCargo.Any(thing => !api.Controls(sender, thing))) return -2;
+        if (onboard.Concat(interiorResidents).Any(pawn => !Owned(pawn))) return -2;
         var rows = new List<TransferableOneWay>();
         var passengers = new List<Pawn>();
         Func<Thing, bool> mayLoad = MayLoad;
@@ -166,8 +159,7 @@ internal static partial class CaravanBridge
         }
         return 1;
 
-        bool Owned(Pawn pawn) => pawn.Faction == faction && api.Controls(sender, pawn) &&
-            Bridge.Authorized(sender, pawn, out int actual) && actual == colony;
+        bool Owned(Pawn pawn) => ControlsCrew(sender, faction, colony, pawn);
         bool MayLoad(Thing thing) => api.Controls(sender, thing) &&
             (thing.Faction == null || thing.Faction == faction) && !thing.IsForbidden(faction) &&
             (!reform || thing.ParentHolder is not Pawn_InventoryTracker pocket || pocket.pawn.Map != origin ||
@@ -179,17 +171,34 @@ internal static partial class CaravanBridge
                 if (requested.Contains(thing.thingIDNumber))
                     byId.TryAdd(thing.thingIDNumber, thing);
         }
-        void TrackInventory(Pawn pawn, bool alreadyLoaded = true)
+        void TrackOutsideInventory(Pawn pawn)
         {
             if (pawn.inventory == null) return;
             foreach (Thing thing in pawn.inventory.innerContainer)
             {
-                if (alreadyLoaded) existingCargo.Add(thing);
                 if (!requested.Contains(thing.thingIDNumber)) continue;
                 inventoryOwners.TryAdd(thing, pawn);
                 byId.TryAdd(thing.thingIDNumber, thing);
             }
         }
+    }
+
+    private static bool ControlsCrew(int sender, Faction faction, int colony, Pawn pawn) =>
+        pawn != null && pawn.Faction == faction && api.Controls(sender, pawn) &&
+        Bridge.Authorized(sender, pawn, out int actual) && actual == colony;
+
+    private static bool ControlsStack(int sender, Faction faction, Thing item) =>
+        (item.Faction == null || item.Faction == faction) && api.Controls(sender, item);
+
+    private static bool ReadLoad(Pawn vehicle, out Map cabin, out IEnumerable<Pawn> seated, out IEnumerable<Thing> cargo)
+    {
+        cabin = Bridge.Interior(vehicle);
+        seated = (IEnumerable<Pawn>)api.Aboard.GetValue(vehicle);
+        cargo = Payload.Contents(vehicle);
+        if (cabin == null) return true;
+        object[] link = { vehicle, null };
+        return !cabin.Disposed && Bridge.Vehicle(cabin) == vehicle &&
+            api.OpenInterior.Invoke(null, link) is true && ReferenceEquals(link[1], cabin);
     }
 
     // RimWorld separately lists outside pawn inventory when reforming. Match

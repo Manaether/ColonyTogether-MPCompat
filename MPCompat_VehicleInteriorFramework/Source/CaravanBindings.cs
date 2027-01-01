@@ -121,6 +121,22 @@ internal static partial class CaravanBridge
             bool colonies = active.GetValue(data) is true;
             if (group.Invoke(data, new object[] { sender }) is not int actor || (colonies && actor <= 0))
                 return false;
+            return MayPack(data, actor, colonies, thing);
+        }
+
+        // Tick callbacks have no requesting player. Check the colony that
+        // approved the job, never the player whose command happened to run last.
+        internal bool ColonyControls(int colony, Thing thing)
+        {
+            object host = authority.GetValue(null);
+            object data = host == null ? null : settlement.GetValue(host);
+            if (data == null || thing == null || colony < 0) return false;
+            bool colonies = active.GetValue(data) is true;
+            return colonies == (colony > 0) && MayPack(data, colony, colonies, thing);
+        }
+
+        private bool MayPack(object data, int actor, bool colonies, Thing thing)
+        {
             return May(thing) && (!colonies ||
                 ((IEnumerable<Thing>)descendants.Invoke(null, new object[] { thing })).All(May));
 

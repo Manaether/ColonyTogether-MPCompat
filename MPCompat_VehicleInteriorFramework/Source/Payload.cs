@@ -46,16 +46,23 @@ internal static class Payload
 
     internal static float Capacity(Pawn vehicle) => (float)Stat.Invoke(vehicle, new[] { Cargo.GetValue(null) });
 
-    // Mirror VIF's LoadedItems. Items already contains floor goods, resident inventories
-    // and the vehicle inventory. Seated crew are in handlers and need a separate pass.
-    private static IEnumerable<Thing> Contents(Pawn vehicle)
+    // Single physical inventory for the dialog, normal packing validation and
+    // force approval. Unlike VIF's packing rows this includes personal effects.
+    internal static IEnumerable<Thing> Contents(Pawn vehicle)
     {
+        var seen = new HashSet<Thing>(ReferenceEqualityComparer.Instance);
+        bool Include(Thing t) => t != null && !t.Destroyed && t.def.category == ThingCategory.Item &&
+            t.stackCount > 0 && seen.Add(t);
         foreach (Thing item in (List<Thing>)Items.Invoke(null, new object[] { vehicle }))
-            yield return item;
+            if (Include(item)) yield return item;
+        // InteriorCargo.Items returns an empty list for vehicles without cabins.
+        if (vehicle.inventory != null)
+            foreach (Thing item in vehicle.inventory.innerContainer)
+                if (Include(item)) yield return item;
         foreach (Pawn rider in (IEnumerable<Pawn>)Aboard.GetValue(vehicle))
             if (rider.inventory != null)
                 foreach (Thing item in rider.inventory.innerContainer)
-                    if (item.def.category == ThingCategory.Item) yield return item;
+                    if (Include(item)) yield return item;
     }
 
     internal static float Sum(IEnumerable<Thing> items, Func<Thing, float> mass) =>
@@ -85,6 +92,9 @@ internal static class Payload
 
     internal static bool CanDepart(Pawn vehicle) =>
         !Enabled(vehicle) || Allow(Capacity(vehicle), Used(vehicle), 0, 0, 1) == 1;
+
+    internal static bool DepartureFits(Pawn vehicle, IEnumerable<Thing> actual) =>
+        Allow(Capacity(vehicle), Sum(actual, Mass), 0, 0, 1) == 1;
 
     // The selected counts are final totals. VIF unloads excess goods before loading.
     // Adding the current inventory again would reject legitimate unloading orders.
@@ -147,22 +157,30 @@ internal static class Payload
         if (Enabled(vehicle)) __result = Allow(Capacity(vehicle), Used(vehicle), 0, Mass(item), __result);
     }
 
-    private static void Ready(IEnumerable<Pawn> ___vehicles, ref string ___packingProblem, ref bool __result)
+    private static void Ready(LordJob_FormAndSendCaravan __instance, IEnumerable<Pawn> ___vehicles,
+        ref string ___packingProblem, ref bool __result)
     {
-        if (__result && Bridge.Active && !___vehicles.All(CanDepart))
+        if (!__result || !Bridge.Active) return;
+        int code = CheckDeparture(__instance, ___vehicles);
+        if (code != 1)
         {
             __result = false;
-            ___packingProblem = "TooBigCaravanMassUsage".Translate();
+            ___packingProblem = CaravanBridge.ForceFailure(code);
         }
     }
 
-    private static bool Send(IEnumerable<Pawn> ___vehicles) => !Bridge.Active || ___vehicles.All(CanDepart);
+    private static int CheckDeparture(LordJob_FormAndSendCaravan job, IEnumerable<Pawn> vehicles) =>
+        CaravanBridge.ForceApproved(job) && Bridge.Host ? CaravanBridge.Recheck(job) :
+            vehicles.All(CanDepart) ? 1 : -6;
+
+    private static bool Send(LordJob_FormAndSendCaravan __instance, IEnumerable<Pawn> ___vehicles) =>
+        !Bridge.Active || CheckDeparture(__instance, ___vehicles) == 1;
 
     private static bool Header(ITab __0, ref float curY, float width, ref bool __result)
     {
         if (!Bridge.Active || Selected.Invoke(null, new object[] { __0 }) is not Pawn vehicle || !Enabled(vehicle))
             return true;
-        var goods = Contents(vehicle).Distinct().ToList();
+        var goods = Contents(vehicle).ToList();
         Widgets.Label(new UnityEngine.Rect(0, curY, width, 22f), "MassCarried".Translate(
             Sum(goods, Mass).ToString("0.##"), Capacity(vehicle).ToString("0.##")));
         curY += 22f;

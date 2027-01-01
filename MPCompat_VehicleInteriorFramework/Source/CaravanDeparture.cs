@@ -161,10 +161,10 @@ internal static class CaravanDeparture
         foreach (var (item, amount) in Differences(__0))
             (amount > 0 ? missing : excess).Add((item?.LabelNoCount ?? "?") + " x" + Math.Abs(amount));
         __result += "\n\n" + CargoBox.Text(
-            "The crew will finish current hauls and leave with the cargo aboard. No new item loading or unloading will start.",
-            "L’équipage terminera les transports en cours et partira avec la cargaison à bord. Aucun nouveau chargement ou déchargement ne commencera.");
-        if (missing.Count > 0) __result += "\n\n" + CargoBox.Text("Left behind unless already in transit",
-            "Laissé sur place sauf si déjà en cours de transport") + "\n" + missing.ToLineList("- ");
+            "Stop loading and unloading items. Haulers set goods down on their current map. Leave with what is aboard once the crew, weight and exit checks pass.",
+            "Arrêter le chargement et le déchargement. Les porteurs déposent les objets sur leur carte actuelle. Départ avec le contenu à bord après vérification de l’équipage, du poids et de la sortie.");
+        if (missing.Count > 0) __result += "\n\n" + CargoBox.Text("Missing from the current load",
+            "Manquant à bord") + "\n" + missing.ToLineList("- ");
         if (excess.Count > 0) __result += "\n\n" + CargoBox.Text("Extra cargo aboard",
             "Cargaison supplémentaire à bord") + "\n" + excess.ToLineList("- ");
     }

@@ -43,10 +43,13 @@ internal static class TransitPaths
         return code;
     }
 
+    internal static IDisposable MapScope(Map map) =>
+        map != null && Bridge.Host ? (IDisposable)entering.Invoke(null, new object[] { map }) : null;
+
     private static void StartLocal(Pawn_PathFollower pather, LocalTargetInfo target, PathEndMode mode)
     {
         var map = Owner(pather)?.Map;
-        using var scope = map != null && Bridge.Host ? (IDisposable)entering.Invoke(null, new object[] { map }) : null;
+        using var scope = MapScope(map);
         pather.StartPath(target, mode);
     }
 }

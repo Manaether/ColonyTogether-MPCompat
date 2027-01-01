@@ -24,6 +24,7 @@ internal static class DepartureChecks
         return false;
     }
     private static bool Active(ref bool __result) { __result = true; return false; }
+    private static bool NoWorld(ref int __result) { __result = 1; return false; }
     private static bool Open(ref Map __1, ref bool __result) { __1 = cabin; __result = true; return false; }
     private static bool Spawned(Thing __instance, ref bool __result)
     {
@@ -97,6 +98,10 @@ internal static class DepartureChecks
         ration.holdingOwner = sword.holdingOwner = driver.inventory.innerContainer;
         var spawned = AccessTools.PropertyGetter(typeof(Thing), nameof(Thing.Spawned));
         var active = AccessTools.PropertyGetter(typeof(Bridge), "Active");
+        // This inventory-only fixture has no map owners. ForceCommandChecks
+        // exercises this boundary with real CT settlement records.
+        var live = AccessTools.Method(typeof(CaravanBridge),"Recheck");
+        sandbox.Patch(live,prefix:new HarmonyMethod(typeof(DepartureChecks),nameof(NoWorld)));
         sandbox.Patch(active, prefix: new HarmonyMethod(typeof(DepartureChecks), nameof(Active)));
         sandbox.Patch(spawned, prefix: new HarmonyMethod(typeof(DepartureChecks), nameof(Spawned)));
         sandbox.Patch(api.OpenInterior, prefix: new HarmonyMethod(typeof(DepartureChecks), nameof(Open)));
@@ -132,6 +137,9 @@ internal static class DepartureChecks
             var weighed = (IEnumerable<Thing>)AccessTools.DeclaredMethod(typeof(Payload), "Contents")
                 .Invoke(null, new object[] { mule });
             check(weighed.Contains(sword) && weighed.Contains(ration), "payload still weighs both personal items");
+            mule.inventory.innerContainer.InnerListForReading.Add(sword);
+            check(weighed.Count(t => ReferenceEquals(t, sword)) == 1, "overlapping cabin and seated inventories report a physical stack only once");
+            mule.inventory.innerContainer.InnerListForReading.Remove(sword);
             var meals = plan.transferables[0];
             meals.AnyThing.stackCount = 5;
             check(!Ready() && CaravanDeparture.Differences(plan).Single() == (meals.AnyThing, 3L) && meals.CountToTransfer == 8,
@@ -184,7 +192,13 @@ internal static class DepartureChecks
             var projected = AccessTools.DeclaredMethod(type, "ProjectedCount");
             var canLeave = AccessTools.DeclaredMethod(type, "ReadyToLeave");
             check(!CaravanBridge.ForceApproved(plan) && !Ready(), "normal packing still waits for missing supplies");
-            CaravanBridge.ApproveForce(plan);
+            check(CaravanStatus.Describe(plan).Contains("Missing") && CaravanStatus.Describe(plan).Contains("MealLavish"),
+                "normal packing displays a shortage before unlisted extra items");
+            File.WriteAllText(file,"<plan><aeVifStopItemLoading>true</aeVifStopItemLoading></plan>");
+            Scribe.loader.InitLoading(file);
+            CaravanDeparture.Expose(plan);
+            Scribe.loader.FinalizeLoading();
+            check(CaravanBridge.ForceApproved(plan), "legacy forced jobs load without a saved colony field");
             check(Ready() && meals.CountToTransfer == 8 && meals.AnyThing.stackCount == 5,
                 "confirmed force skips unmet quantities without modifying the order or any physical cargo");
             int Project(TransferableOneWay row) => (int)projected.Invoke(plan, new object[] { row, null, null, null });
@@ -194,6 +208,14 @@ internal static class DepartureChecks
             check(canLeave.Invoke(plan, null) is false, "Force still waits for the selected driver to board");
             aboard.Add(driver);
             check(canLeave.Invoke(plan, null) is true, "the native VIF departure gate passes after boarding with short cargo");
+            check(CaravanStatus.Describe(plan).Contains("Force") && !CaravanStatus.Describe(plan).Contains("MealLavish"),
+                "forced status does not show cargo discrepancies as blocking");
+            var steel = plan.transferables.Last();
+            steel.AnyThing.stackCount += 4;
+            check(canLeave.Invoke(plan,null) is true && Project(steel)==10 && steel.AnyThing.stackCount==14 &&
+                meals.AnyThing.stackCount==5 && pockets.Contains(sword),
+                "shortage, surplus and unlisted inventory coexist without changing actual stock");
+            ForceHaulChecks.Run(plan, mule, driver, origin, meals.AnyThing, check);
             var other = (LordJob_FormAndSendCaravan)RuntimeHelpers.GetUninitializedObject(type);
             check(!CaravanBridge.ForceApproved(other), "forcing a plan cannot change another caravan");
             Scribe.saver.InitSaving(file, "plan");
@@ -204,11 +226,16 @@ internal static class DepartureChecks
             Scribe.loader.FinalizeLoading();
             check(CaravanBridge.ForceApproved(other), "forced departure persists through a Scribe round trip");
             check(CaravanBridge.ForceOnHost(-1, -1, -1) < 0, "offline or stale force command is rejected");
+            var failure = AccessTools.DeclaredMethod(typeof(CaravanBridge), "ForceFailure");
+            check(failure != null && new[] {-1,-2,-3,-4,-5,-6,-7,-8,-9,-10}.Select(n =>
+                (string)failure.Invoke(null,new object[]{n})).Distinct().Count()==10,
+                "guest can distinguish busy, authority, plan, vehicle, crew, mass, map, cabin, cargo and completed blockers");
         }
         finally
         {
             sandbox.Unpatch(api.OpenInterior, HarmonyPatchType.Prefix, sandbox.Id);
             sandbox.Unpatch(active, HarmonyPatchType.Prefix, sandbox.Id);
+            sandbox.Unpatch(live, HarmonyPatchType.Prefix, sandbox.Id);
             sandbox.Unpatch(spawned, HarmonyPatchType.Prefix, sandbox.Id);
             cabin = null;
             origin = null;
